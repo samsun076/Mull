@@ -128,6 +128,6 @@ launcher's icon), `web/public/favicon.svg` and `web/src/assets/mark.svg`. Then b
 
 - Every new endpoint goes in `docs/api.md` in the same change.
 - Every request needs the token cookie and Mull's own Host and Origin. Keep tokens out of logs.
-- Mull uses the user's own `claude` or `codex` in a clean room: no tools, none of their `CLAUDE.md`, hooks, plugins or
+- Mull uses the user's own `claude` or `codex` in a clean room: no tools (Codex: a read-only shell in the Video's folder), none of their `CLAUDE.md`, hooks, plugins or
   MCP servers, and API keys stripped from its environment. Keep it that way.
 - The repo is public: no secrets, tokens or personal data in commits, issues or logs.
