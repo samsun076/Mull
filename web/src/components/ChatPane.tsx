@@ -382,7 +382,7 @@ export function ChatPane({
                   void send()
                 }
               }}
-              className="h-ask-line w-full resize-none border-0 bg-transparent text-ask outline-none"
+              className="h-ask-line w-full resize-none border-0 bg-transparent text-ask outline-none placeholder:text-placeholder"
             />
             <div className="mt-1 flex items-center">
               {stop && forceFor === answer ? (
@@ -939,7 +939,7 @@ function ChatLocked({ broke, opens }: { broke: boolean; opens: string }) {
               disabled
               aria-label="Ask about this Video"
               placeholder="Ask about this Video…"
-              className="h-ask-line w-full resize-none border-0 bg-transparent text-ask outline-none"
+              className="h-ask-line w-full resize-none border-0 bg-transparent text-ask outline-none placeholder:text-placeholder"
             />
             <div className="mt-1 flex items-center">
               <span className="ml-auto grid size-send place-items-center rounded-pill bg-card2 text-dim">

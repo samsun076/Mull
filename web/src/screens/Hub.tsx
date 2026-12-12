@@ -225,7 +225,7 @@ export function Hub({
                     {name === 'Kept' && count > 0 && (
                       <>
                         {' '}
-                        <span className="text-tab-count opacity-60">{count}</span>
+                        <span className="text-tab-count tab-count-fade">{count}</span>
                       </>
                     )}
                   </button>
