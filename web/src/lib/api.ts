@@ -30,6 +30,8 @@ export type Episode = {
   show_url?: string | null
   /** Finished while no window was open, and not opened since. */
   new?: boolean
+  /** The current Summary's verdict and TL;DR (Home's chip). Null: no Summary, or one written before Worth it?. */
+  worth_it?: { verdict: Verdict; tldr: string[] } | null
 }
 
 /** No AI set up, signed out, or at its usage limit (`resets_at`: Unix seconds, if known). */
@@ -319,9 +321,25 @@ export async function nameSpeakers(
 /** A ▶ link in the Summary: the Transcript line's start, its Speaker (id, and name as it is now) and a short quote. */
 export type SummaryLink = { text: string; time: number; speaker_id: string; speaker: string; quote: string }
 
-/** An Episode's Summary (see docs/api.md, Summary): the 6 parts. */
+/** TL;DR is enough · Watch the best part · Worth the full watch. */
+export type Verdict = 'tldr' | 'best_part' | 'full'
+
+/** Worth it?, the Summary's first part: is this Video worth my time? */
+export type WorthIt = {
+  /** 1–3 short lines: what you'd know if you watched it all. */
+  tldr: string[]
+  for: string
+  /** The one stretch most worth watching (seconds), or null if none stands out. */
+  best_part: { start: number; end: number; why: string | null } | null
+  verdict: Verdict
+  reason: string
+}
+
+/** An Episode's Summary (see docs/api.md, Summary): the 7 parts. */
 export type Summary = {
   written: string
+  /** Missing in a Summary written before Worth it? existed (the Summary tab offers a Rewrite). */
+  worth_it?: WorthIt | null
   /** Which AI wrote it: "claude" */
   ai: string
   theme: string

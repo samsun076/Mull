@@ -34,6 +34,7 @@ def test_pasting_a_video_link_makes_the_episode_folder(opened, episode_folder):
         "waiting_for_ai": None,
         "opened": None,
         "ready_at": None,
+        "worth_it": None,
         "show_url": "https://www.youtube.com/channel/UCESLZhusAkFfsNsApnjF_Cg",
         "new": False,
     }

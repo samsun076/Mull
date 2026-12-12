@@ -486,7 +486,9 @@ def create_app(
             picked = summary.switch(folder, given.version, transcript, episode)
             if not picked:
                 raise HTTPException(404, "No such version")
-            return {"summary": summary.shown(picked, transcript), "older": summary.older(folder)}
+            shown = {"summary": summary.shown(picked, transcript), "older": summary.older(folder)}
+        line.note(id, worth_it=summary.brief(picked))  # Home's verdict chip
+        return shown
 
     @app.post("/api/episodes/{id}/ad-breaks/not-an-ad")
     def not_an_ad(id: str, given: AdBreak) -> dict:

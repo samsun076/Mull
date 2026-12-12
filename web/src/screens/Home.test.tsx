@@ -225,6 +225,29 @@ test('In the works lists what is being made; Ready for you lists what finished a
   ])
 })
 
+test('a verdict chip shows on Ready for you rows and on cards; hovering it shows the TL;DR', async () => {
+  const worth = { verdict: 'best_part', tldr: ['AI takes over slowly.', 'No rule gets broken.'] }
+  library = [
+    card('fresh', 'Lex Fridman', { opened: null, worth_it: worth }),
+    card('seen', 'Lex Fridman', { worth_it: { verdict: 'full', tldr: ['Every minute counts.'] } }),
+    card('old', 'Lex Fridman', { worth_it: null }), // a Summary written before Worth it?
+  ]
+  render(<App />)
+
+  const ready = await screen.findByRole('region', { name: 'Ready for you' })
+  const chip = within(ready).getByText('Watch the best part')
+  fireEvent.mouseEnter(chip)
+  expect(screen.getByRole('tooltip')).toHaveTextContent('AI takes over slowly.No rule gets broken.')
+  fireEvent.mouseLeave(chip)
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+  const [fresh, seen, old] = within(screen.getByRole('region', { name: 'Lex Fridman' })).getAllByRole('article')
+  expect(within(fresh).getByText('Watch the best part')).toBeInTheDocument()
+  fireEvent.mouseEnter(within(seen).getByText('Worth the full watch'))
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Every minute counts.')
+  expect(old).not.toHaveTextContent(/TL;DR is enough|Watch the best part|Worth the full watch/)
+})
+
 test('Pick up where you left off: the last opened Video, its counts and its last Chat\'s Recap', async () => {
   library = [
     card('older', 'Acquired', { opened: '2026-12-01T09:00:00+00:00' }),

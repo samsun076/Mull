@@ -49,6 +49,13 @@ const written: Summary = {
   quotes: [{ text: 'We hand them the keys.', time: 1142, speaker_id: 'S2', speaker: 'Paul' }],
   starters: ['Why would a takeover look boring?', 'What would change his odds?', 'What should labs do first?'],
   ad_breaks: [],
+  worth_it: {
+    tldr: ['AI takes over by a slow handover.', 'No rule gets broken.'],
+    for: 'People who wonder how AI could go wrong',
+    best_part: { start: 750, end: 1500, why: 'The boring takeover, step by step' },
+    verdict: 'best_part',
+    reason: 'The middle has the whole argument.',
+  },
 }
 const older = { version: '2026-12-03-09-00-00', written: '2026-12-03T09:00:00+00:00', ai: 'claude', theme: 'An older take.' }
 let episode: Episode
@@ -87,7 +94,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const part = (name: string) => screen.getByRole('region', { name })
 
-test('the Summary tab shows the 6 parts, and its ▶ links play the moment', async () => {
+test('the Summary tab shows the 7 parts, and its ▶ links play the moment', async () => {
   render(<App />)
 
   expect(await screen.findByText('The likeliest way AI goes wrong is a slow handover.')).toBeInTheDocument()
@@ -102,6 +109,45 @@ test('the Summary tab shows the 6 parts, and its ▶ links play the moment', asy
   expect(part('Best quotes')).toHaveTextContent('We hand them the keys.')
   expect(within(part('Best quotes')).getByRole('button', { name: 'Play from 19:02' })).toBeInTheDocument()
   expect(screen.queryByText('YouTube intro chapter')).not.toBeInTheDocument() // chapters only until the Summary exists
+})
+
+test('Worth it? comes first: the verdict and why, the TL;DR, who it is for, and the Best part with ▶', async () => {
+  render(<App />)
+
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+  expect(worth.compareDocumentPosition(part('Theme')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(worth).getByText('Watch the best part')).toBeInTheDocument()
+  expect(worth).toHaveTextContent('The middle has the whole argument.')
+  expect(within(worth).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'AI takes over by a slow handover.',
+    'No rule gets broken.',
+  ])
+  expect(worth).toHaveTextContent("Who it's forPeople who wonder how AI could go wrong")
+  expect(worth).toHaveTextContent('12:30–25:00')
+  expect(worth).toHaveTextContent('The boring takeover, step by step')
+  fireEvent.click(within(worth).getByRole('button', { name: 'Play from 12:30' }))
+  expect(FakePlayer.made.at(-1)!.seeks).toEqual([750])
+})
+
+test('Worth it? with no Best part leaves that line out', async () => {
+  summary = { ...written, worth_it: { ...written.worth_it!, best_part: null, verdict: 'tldr' } }
+  render(<App />)
+
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+  expect(within(worth).getByText('TL;DR is enough')).toBeInTheDocument()
+  expect(worth).not.toHaveTextContent('Best part')
+})
+
+test('an old Summary without Worth it? offers "Rewrite to get Worth it?", which rewrites it', async () => {
+  summary = { ...written, worth_it: undefined }
+  render(<App />)
+  await screen.findByText('The likeliest way AI goes wrong is a slow handover.')
+  expect(screen.queryByRole('region', { name: 'Worth it?' })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Rewrite to get Worth it?' }))
+
+  expect(await screen.findByRole('button', { name: 'Rewriting…' })).toBeDisabled()
+  expect(asked).toContain(`POST /api/episodes/${ready.id}/summary/rewrite`)
 })
 
 test('Mentioned shows the top 8, then Show more and Show less', async () => {

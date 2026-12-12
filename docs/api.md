@@ -78,7 +78,8 @@ An **Episode card**:
   "opened": null,
   "ready_at": null,
   "show_url": "https://www.youtube.com/channel/UCESLZhusAkFfsNsApnjF_Cg",
-  "new": false
+  "new": false,
+  "worth_it": null
 }
 ```
 
@@ -95,6 +96,7 @@ An **Episode card**:
 - `added`: when it was pasted (ISO time, UTC). `opened`: when its Hub was last opened (see `POST /api/episodes/{id}/opened`), or `null` if never.
 - `show_url`: the Show on YouTube (Home's **More from ‹Show›** tile), or `null` if YouTube didn't say.
 - `ready_at`: when it last became `ready` (ISO time, UTC), or `null`. An `opened` before it (the Hub opened while the Episode was still being made) doesn't count as opened since it was ready: Home still shows it in **Ready for you**. A Rewrite of an older Episode that has no `ready_at` fills it in (it was ready).
+- `worth_it`: the current Summary's verdict and TL;DR, `{ "verdict": "tldr" | "best_part" | "full", "tldr": [ "…" ] }` (Home's verdict chip; hover shows the TL;DR), or `null` with no Summary or one written before Worth it? existed. Saved in `episode.json` whenever a Summary becomes current (written, rewritten, or an older version picked).
 - `new`: it became `ready` while no app window was open, and hasn't been opened since then (Home shows **New**). The line saves `ready_at` and `finished_away` in `episode.json` when an Episode becomes ready.
 
 Episodes are processed **one at a time, in paste order** (the line). Get the audio downloads `bestaudio[acodec=opus]/bestaudio` with no re-encode into the Episode folder as `audio.<ext>`. If it fails, the app updates yt-dlp and tries once more by itself; only then is the Episode `failed`.
@@ -122,7 +124,9 @@ Guess Speaker names (`names`, spec §6.5) runs right after, behind the scenes: o
 Write the Summary (`summary`, spec §6.6) runs after the names: one AI job, run like the names job, with up to 10 min. The same job finds the **Ad breaks**. Just before it (so also on each Rewrite and Retry) the app fetches SponsorBlock's `sponsor` and `selfpromo` segments for the video, once, never polling: `GET https://sponsor.ajay.app/api/skipSegments/<first 5 hex chars of sha256(video id)>?categories=["sponsor","selfpromo"]` (the privacy endpoint: SponsorBlock can't tell which video it was; the app keeps only that video's segments). No segments, a 404 or no answer just means no hints, never "no ads". The AI is told the prompt (`summary-prompt.md` in the settings folder if it exists, else the default that ships with the app in `src/mull/summary-prompt.md`) followed by a fixed format, so the prompt can change how it writes but never which parts exist. It is asked with the YouTube title, channel, description and chapters (hints only), the SponsorBlock segments (`[00:12:20]–[00:14:47] sponsor`, hints only), the stretches the user said are **Not an ad** (if any, "treat them as normal talk"), the Speakers (`S2 = Paul Christiano (guest)`), then the whole Transcript, one `[hh:mm:ss] S1: <text>` per line. It answers JSON:
 
 ```json
-{ "theme": "…",
+{ "worth_it": { "tldr": [ "…", "…" ], "for": "…", "best_part": { "from": "00:12:30", "to": "00:25:00", "why": "…" } | null,
+                "verdict": "tldr" | "best_part" | "full", "reason": "…" },
+  "theme": "…",
   "key_points": [ { "text": "…", "at": "00:06:12" } ],
   "topics": [ { "at": "00:00:00", "title": "…", "gist": "…" } ],
   "guests": [ { "speaker": "S2", "name": "…", "bio": "…" } ],
@@ -143,6 +147,7 @@ The app checks it (spec §6.6 Time links):
 - A Best quote is kept only if it is said **word for word** (case and punctuation aside) in one Transcript line and in the raw speech-to-text output (`raw/speech-to-text.json`), ignoring only what clean-up removed (fillers like "uh" and "um", and a word said twice in a row), and runs at most 3 sentences; its time and Speaker are that line's, even if the AI gave another time. It is saved **as said, before clean-up**: the raw words of that stretch, fillers, stutters and their own punctuation included ("We hand them the, um, keys…"), not as the AI or the Transcript wrote it. Fewer than 3 left after the checks (word for word, at most 3 sentences, outside the Ad breaks) is bad output.
 - A Mentioned `url` is kept only if that URL is written in the YouTube description (scheme, `www.`, case and a trailing `/` aside), and is saved as the description writes it; otherwise the item stays, as plain text. A Mentioned time that points at nothing is dropped (the item stays, with no time). The guest's own work goes first.
 - A guest who is the host (`role: "host"`) is dropped; no guests hides the Guest bio part.
+- **Worth it?** (`worth_it`): a missing part, an empty TL;DR, Who it's for or reason, a `verdict` that isn't one of `tldr` (TL;DR is enough), `best_part` (Watch the best part) or `full` (Worth the full watch), `best_part` as the verdict with no Best part, or a Best part whose `from` or `to` points at no Transcript line (a time outside the Episode) or that ends before it starts, is **bad output**. The TL;DR is cut to 3 lines. A Best part becomes whole Transcript lines, like an Ad break.
 
 Bad output is tried once more without a word. If that is bad too, the Episode is `failed` at `summary` with "The Summary didn't come out right." / "Press Retry to write it again." (`details`: why, and both replies), and Retry writes it again. A try that broke another way is retried the same way, and the message says what happened to the last one: "Claude stopped before the Summary was done." (it crashed), "Claude took too long to write the Summary." (no answer in 10 min; `MULL_SUMMARY_SECONDS` changes that), "Claude couldn't write the Summary." (it answered with an error). A Transcript too big for the AI fails at once: "This Transcript is too big for Claude." / "Pick a model with more room in Settings › AI, or another AI, then Retry." Debug only: `MULL_FAIL_SUMMARY=1` makes every Summary fail as bad output (no AI is asked). Signed out or a usage limit mid-way: it waits (above). Otherwise it writes `summary.json` (below) and `summary.md` (the readable twin: each part as a heading, time links as YouTube links at that second; rewritten whenever Speaker names change), and adds `"summary": "<AI id>"` to `models` (and `"ai"` to `summary.json`) and `"summary"` to `timings`.
 
@@ -215,6 +220,7 @@ The Episode's Summary and its older versions, `{ "summary": <Summary> | null, "o
 {
   "written": "2026-12-04T10:00:00+00:00",
   "ai": "claude",
+  "worth_it": { "tldr": [ "…" ], "for": "…", "best_part": { "start": 750.0, "end": 1500.0, "why": "…" } | null, "verdict": "best_part", "reason": "…" },
   "theme": "…",
   "key_points": [ { "text": "…", "time": 372.0, "speaker_id": "S2", "speaker": "Paul Christiano", "quote": "<that line's first sentence>" } ],
   "topics": [ { "start": 0.0, "end": 1120.0, "title": "Intro", "gist": "…" } ],
@@ -228,6 +234,7 @@ The Episode's Summary and its older versions, `{ "summary": <Summary> | null, "o
 
 An **Older version**, the one current most recently first (at most 2): `{ "version": "2026-12-04-10-00-00", "written": "…", "ai": "claude", "theme": "…" }`. `version` names it for **switch**.
 
+- `worth_it` is missing in a Summary written before Worth it? existed; the Summary tab then offers **Rewrite to get Worth it?** (a normal Rewrite). `summary.md` starts with it when there is one.
 - A Topic ends where the next one starts; the last one where the Transcript ends.
 - `guests[].name`: the Speaker's name as it is now, else the AI's name for them. `speaker_id` is `null` for a guest who doesn't speak. `[]`: no guest.
 - `ad_breaks`: in seconds, in order, as whole Transcript lines; the Hub folds the lines that start inside one into a grey bar and shows it as a grey "Ad" block in the Topic timeline. Those the user said are Not an ad are left out here (`summary.json` keeps the AI's own list).
