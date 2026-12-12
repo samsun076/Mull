@@ -241,10 +241,11 @@ Alternatives for Dave:
   never feed Chat or the Summary.
 - **Line order.** Worth it? first is an AI job, so it may overlap the next Episode's Mac work (spec §6, "The line"), like
   the Summary.
-- **Found while testing (not this ticket):** on `build/v1` the speaker-label helper download fails with **HTTP 404**.
-  `speakers.py` `pinned()` points at `github.com/samsun076/Mull/releases/…`, but the repo and its `helper-v0.1.0`
-  release are still at `samsun076/Pod_Convo`. A fresh install stops at Setup › models ("Couldn't download the
-  speaker-label helper"). We used `MULL_HELPER_URL` to get round it.
+- **Found while testing (not this ticket, now gone):** early on 2026-12-12 the speaker-label helper download failed
+  with **HTTP 404**. `speakers.py` `pinned()` already pointed at `github.com/samsun076/Mull/releases/…` while the
+  repo was still `samsun076/Pod_Convo`, so Setup › models stopped ("Couldn't download the speaker-label helper"). We
+  used `MULL_HELPER_URL` to get round it. Later that day the repo was renamed to `samsun076/Mull`, and the URL
+  returns 200. Lesson: a code change that points at a renamed repo must land after the rename.
 - **Summaries of long Episodes are slow and can fail.** 1 h 36 min failed on a bad time link after ~9 min (after its
   one silent retry). Retry then worked in 4.6 min. This is a
   separate issue. Worth it? first makes it hurt less, because the verdict is already there.
