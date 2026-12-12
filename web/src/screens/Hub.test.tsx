@@ -72,6 +72,17 @@ test('the Hub shows the video with its title, Show, date and length', async () =
   expect(screen.getByText('Nothing kept yet. Press Keep under any Chat answer.')).toBeInTheDocument()
 })
 
+test('the title, meta and tabs scroll with the reading area; the video stays out of it', async () => {
+  render(<App />)
+
+  const reading = await screen.findByRole('region', { name: 'Reading' })
+  expect(within(reading).getByRole('heading', { name: ready.title })).toBeInTheDocument()
+  expect(within(reading).getByText('Dwarkesh Patel · Dec 4, 2026 · 1 h 39 m')).toBeInTheDocument()
+  expect(within(reading).getByRole('tablist')).toBeInTheDocument()
+  expect(within(reading).getByRole('tabpanel')).toBeInTheDocument()
+  expect(reading).not.toContainElement(screen.getByRole('region', { name: 'Video' }))
+})
+
 test('clicking a time in the Transcript jumps the video there and plays; the playing paragraph is marked', async () => {
   render(<App />)
   fireEvent.click(await screen.findByRole('tab', { name: 'Transcript' }))
