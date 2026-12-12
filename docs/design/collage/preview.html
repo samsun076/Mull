@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home collage · Mull</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #111113;
+    --label: #f5f5f6;
+    --secondary: #b6b6be;
+    --quiet: #9c9ca6;
+    --line: #ffffff20;
+    --track: #202023;
+    --on: #404047;
+    --accent: #ff9778;
+    --tint: #ff75431c;
+  }
+  [data-theme="mist"], [data-theme="linen"] {
+    color-scheme: light;
+    --page: #fff;
+    --label: #111827;
+    --secondary: #485365;
+    --quiet: #576477;
+    --line: #14223f24;
+    --track: #e9edf4;
+    --on: white;
+    --accent: #b53b08;
+    --tint: #f4632214;
+  }
+  [data-theme="linen"] {
+    --page: #fffdf8;
+    --label: #221d19;
+    --secondary: #544c44;
+    --quiet: #71675d;
+    --track: #ede8df;
+    --line: #38291926;
+  }
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--label);
+    font: 14px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { width: min(1320px, 92%); margin: auto; padding-bottom: 54px }
+  h1, h2, p, figure { margin: 0 }
+  button {
+    font: inherit;
+    color: inherit;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+  header, .toolbar, .controls, .group, .choice, .brand, .hint, .lightbox {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  header, .toolbar, .hint, .lightbox { justify-content: space-between }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 18px 0;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  .brand { color: var(--label); font-size: 16px; font-weight: 750; letter-spacing: -.03em }
+  .brand span { font-weight: 500; font-size: 13px; letter-spacing: 0; color: var(--quiet) }
+  .brand span::before { content: "/"; margin: 0 12px 0 2px; opacity: .6 }
+  h1 { letter-spacing: -.045em; font-size: clamp(28px, 2.55vw, 36px); line-height: 1.1 }
+  .toolbar { margin: 25px 0 23px }
+  .controls { gap: 20px; flex-wrap: wrap }
+  .group { color: var(--secondary); font-size: 13px; font-weight: 500 }
+  .choice { gap: 2px; background: var(--track); padding: 3px; border-radius: 11px }
+  .choice button {
+    font-size: 13px;
+    font-weight: 550;
+    border-radius: 8px;
+    min-width: 39px;
+    padding: 6px 12px;
+    line-height: 1.4;
+    color: var(--secondary);
+  }
+  .choice button:hover { color: var(--label) }
+  .choice button[aria-pressed="true"] {
+    color: var(--label);
+    background: var(--on);
+    box-shadow: 0 1px 4px #0002;
+  }
+  .swatch {
+    display: inline-block;
+    vertical-align: -1px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-right: 6px;
+    box-shadow: inset 0 0 0 1px #0002, 0 0 0 1px #ffffff25;
+  }
+  .comparison { display: grid; gap: 18px }
+  figure {
+    display: grid;
+    grid-template-columns: 218px minmax(0, 1fr);
+    align-items: center;
+    gap: 34px;
+  }
+  h2 { font-size: 21px; letter-spacing: -.035em; line-height: 1.25 }
+  .badge {
+    vertical-align: 3px;
+    font-size: 11px;
+    font-weight: 650;
+    color: var(--accent);
+    letter-spacing: 0;
+    background: var(--tint);
+    padding: 4px 8px;
+    border-radius: 99px;
+    margin-left: 6px;
+    white-space: nowrap;
+  }
+  p { margin-top: 7px; color: var(--secondary); text-wrap: pretty }
+  .note { color: var(--quiet); font-size: 12px; margin-top: 12px; font-variant-numeric: tabular-nums }
+  .shot {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1440 / 265;
+    border-radius: 14px;
+    outline: 1px solid var(--line);
+    outline-offset: -1px;
+    overflow: hidden;
+    cursor: zoom-in;
+  }
+  .shot:is(:hover, :focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px }
+  img { display: block; width: 100%; height: auto }
+  .hint { margin: 18px 0 28px; color: var(--quiet); font-size: 13px; flex-wrap: wrap }
+  .notes {
+    padding-top: 22px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .notes h2 { font-size: 16px; letter-spacing: -.015em }
+  details { margin-top: 30px; color: var(--quiet); font-size: 13px }
+  summary { cursor: pointer; width: fit-content }
+  details p { max-width: 87ch }
+  a { color: inherit; text-underline-offset: 3px }
+  dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: var(--page);
+    color: var(--label);
+  }
+  dialog[open] { display: flex; flex-direction: column }
+  body:has(dialog[open]) { overflow: hidden }
+  .lightbox { padding: 12px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line) }
+  #close { padding: 5px 8px; font-size: 14px; color: var(--secondary); margin-left: auto }
+  #close:hover { color: var(--label) }
+  #canvas { display: block; overflow: auto; cursor: zoom-in; flex: 1; min-height: 0 }
+  #canvas img { margin: auto; width: 100%; height: 100%; object-fit: contain }
+  #canvas.actual { cursor: zoom-out }
+  #canvas.actual img { width: 1440px; height: 900px }
+  #canvas:focus-visible { outline-offset: -4px }
+  @media (max-width: 960px) {
+    .toolbar { flex-wrap: wrap; gap: 16px }
+    figure { grid-template-columns: 1fr; gap: 10px }
+    figcaption { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px }
+    figcaption p { margin: 0 }
+    .note { margin: 0 }
+    .notes { grid-template-columns: 1fr; gap: 24px }
+    .comparison { gap: 26px }
+    .lightbox .controls { order: 1 }
+  }
+  @media (max-width: 680px) {
+    header { padding: 14px 0 }
+    .toolbar { margin: 19px 0 }
+    .controls { gap: 8px; width: 100%; justify-content: space-between }
+    .group { justify-content: space-between; width: 100% }
+    .choice button { min-width: 35px; padding: 7px 10px }
+    .note, .keys { display: none }
+    .shot { border-radius: 7px }
+    .lightbox { padding: 9px; gap: 6px }
+    .swatch { margin-right: 4px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="20" height="20"><title>Mull</title><defs><linearGradient id="mulledm-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb03a"/><stop offset=".55" stop-color="#ff5c39"/><stop offset="1" stop-color="#f04a24"/></linearGradient><linearGradient id="mulledm-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient><radialGradient id="mulledm-shine" cx=".3" cy=".1" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="mulledm-glyph" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb03a"/><stop offset="1" stop-color="#ff5c39"/></linearGradient><filter id="mulledm-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter><filter id="mulledm-gshadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".22"/></filter></defs><rect width="1024" height="1024" rx="358.4" fill="url(#mulledm-bg)"/><path d="M215.2 461.6 L691.2 461.6 L691.2 761.2 Q691.2 901.2 551.2 901.2 L355.2 901.2 Q215.2 901.2 215.2 761.2Z" fill="#fff"/><path d="M691.2 551.2 L747.2 551.2 Q848 551.2 848 652 Q848 752.8 747.2 752.8 L691.2 752.8" fill="none" stroke="#fff" stroke-width="67.2" stroke-linejoin="round"/><path d="M402.8 579.2 L537.2 671.6 L402.8 764Z" fill="#f04a24" stroke="#f04a24" stroke-width="36.4" stroke-linejoin="round"/><path d="M453.2 369.2 C391.6 313.2 514.8 257.2 453.2 201.2 C411.2 162 467.2 125.6 456 106" fill="none" stroke="#fff" stroke-width="64.4" stroke-linecap="round"/></svg> Mull <span>Design review</span></div>
+    <span>Home &nbsp; / &nbsp; 38</span>
+  </header>
+  <div class="toolbar">
+    <h1>Home collage</h1>
+    <div class="controls"></div>
+  </div>
+  <div class="comparison">
+    <figure>
+      <figcaption>
+        <h2>Margins <span class="badge">My pick</span></h2>
+        <p>Let saved thumbnails fill two tilted grids beside the paste box, leaving the centre clear.</p>
+        <p class="note" id="edgesNote"></p>
+      </figcaption>
+      <button class="shot" data-open="edges"><img width="1440" height="900" alt=""></button>
+    </figure>
+    <figure>
+      <figcaption>
+        <h2>Top strip</h2>
+        <p>Group recent Videos from different Channels in a row that fades out above the heading.</p>
+        <p class="note" id="stripNote"></p>
+      </figcaption>
+      <button class="shot" data-open="strip"><img width="1440" height="900" alt=""></button>
+    </figure>
+    <figure>
+      <figcaption>
+        <h2>Today</h2>
+        <p>Home picks up the colours of one Video. The collage appears only during Setup.</p>
+        <p class="note" id="todayNote"></p>
+      </figcaption>
+      <button class="shot" data-open="today"><img width="1440" height="900" alt=""></button>
+    </figure>
+  </div>
+  <div class="hint">
+    <span>Click a screenshot to see the full Home screen.</span>
+    <span class="keys">← → &nbsp; Change library size &nbsp; · &nbsp; 1 / 2 / 3 &nbsp; Change theme</span>
+  </div>
+  <section class="notes" aria-label="Design notes">
+    <div>
+      <h2>Why Margins</h2>
+      <p>The tilt recalls Setup. Even one Video makes Home feel personal, and the next one changes just one tile. Even bold lettering in a thumbnail stays well away from the heading.</p>
+    </div>
+    <div>
+      <h2>From the first Video to twelve</h2>
+      <p>Start with warm CSS gradients. Fill the left and right grids in turn. From Video 13, replace the oldest tile. Keep a softer version of the usual glow and fade the grids out before the Channel filters.</p>
+    </div>
+    <div>
+      <h2>When to pick Top strip</h2>
+      <p>For narrower windows, use the space between the logo and Search. Keep today’s Home until three thumbnails are saved. Put the newest Video in the middle. Work outwards with the latest from each other Channel, then fill any gaps with recent Videos.</p>
+    </div>
+  </section>
+  <details>
+    <summary>Tile sizes, motion and capture notes</summary>
+    <p><b>Margins</b> uses two 3 × 2 grids at −6°. At this width, tiles are 143 × 80 px with an 8 px gap and 1.2 px blur. Peak opacity is 32% in dark, 24% in Mist and 20% in Linen. Below 1,100 px, keep today’s Home.</p>
+    <p><b>Top strip</b> uses level 166 × 93 px tiles with a 7 px gap and 1.25 px blur. Peak opacity is 45%, 32% and 23% respectively. The glow softens behind the strip. Below 720 px, keep today’s Home.</p>
+    <p>Use each Video’s local <code>thumbnail.jpg</code> at most once in the collage. Skip missing images. On addition, crossfade changed tiles in place over 240 ms, or swap instantly with reduced motion. Keep everything still otherwise. Both collages scroll away with Home, ignore clicks and stay out of the accessibility tree. See the <a href="collage.css">prototype CSS</a>.</p>
+    <p>Chrome screenshots at 1440 × 900, 1×. Mull’s packaged React app at <code>1f53196</code> ran with staged local responses from temporary Video folders. Status, settings and Chat data are fictional. All thumbnail artwork was drawn in code. The comparisons above crop the top 265 px of each capture. Open one to compare the cards and filters too.</p>
+  </details>
+</main>
+<dialog aria-label="Full Home comparison">
+  <div class="lightbox">
+    <div class="choice" id="design" role="group" aria-label="Direction"></div>
+    <div class="controls"></div>
+    <button id="close">Close ×</button>
+  </div>
+  <button id="canvas" aria-label="Toggle actual size"><img id="full" width="1440" height="900" alt=""></button>
+</dialog>
+<script>
+  const $ = id => document.getElementById(id)
+  const dialog = document.querySelector('dialog')
+  const designs = {edges: 'Margins', strip: 'Top strip', today: 'Today'}
+  const themes = {dark: 'Dark', mist: 'Mist', linen: 'Linen'}
+  const colours = {dark: '#101013', mist: '#d1e2ff', linen: '#fae8ce'}
+  const sizes = ['0','1','3','25']
+  const state = {theme: 'dark', count: '25', design: 'edges'}
+  const captions = {
+    edges: ['12 gradient tiles', '1 thumbnail · 11 gradients', '3 thumbnails · 9 gradients', '12 newest thumbnails'],
+    strip: ['Same as today', 'Same as today', '3 Channels · 3 thumbnails', '4 Channels · 7 thumbnails'],
+    today: ['Plain background', 'First Video glow', 'Last opened Video glow', 'Last opened Video glow']
+  }
+
+  function choose(parent, key, labels) {
+    for (const [value, label] of Object.entries(labels)) {
+      const button = document.createElement('button')
+      if (key === 'theme') {
+        const dot = document.createElement('i')
+        dot.className = 'swatch'
+        dot.style.background = colours[value]
+        button.append(dot)
+      }
+      button.append(label)
+      button.dataset.key = key
+      button.value = value
+      button.onclick = () => {
+        state[key] = value
+        render()
+      }
+      parent.append(button)
+    }
+  }
+  for (const bar of document.querySelectorAll('.controls')) {
+    for (const [key, name] of [['count','Videos'], ['theme','Theme']]) {
+      const group = document.createElement('div')
+      group.className = 'group'
+      group.setAttribute('role','group')
+      group.setAttribute('aria-label',name)
+      const buttons = document.createElement('div')
+      buttons.className = 'choice'
+      choose(buttons, key, key === 'theme' ? themes : Object.fromEntries(sizes.map(n => [n,n])))
+      group.append(name, buttons)
+      bar.append(group)
+    }
+  }
+  choose($('design'), 'design', designs)
+
+  function show(img, design) {
+    img.src = 'shots/' + design + '-' + state.count + '-' + state.theme + '.webp'
+    img.alt = designs[design] + ', ' + themes[state.theme] + ', ' + state.count + (state.count === '1' ? ' Video' : ' Videos')
+  }
+  function render() {
+    document.documentElement.dataset.theme = state.theme
+    for (const b of document.querySelectorAll('button[data-key]')) {
+      b.setAttribute('aria-pressed', state[b.dataset.key] === b.value)
+    }
+    for (const b of document.querySelectorAll('[data-open]')) {
+      const design = b.dataset.open
+      show(b.firstElementChild, design)
+      $(design + 'Note').textContent = captions[design][sizes.indexOf(state.count)]
+    }
+    if (dialog.open) show($('full'), state.design)
+  }
+  for (const b of document.querySelectorAll('[data-open]')) {
+    b.onclick = () => {
+      state.design = b.dataset.open
+      $('canvas').classList.remove('actual')
+      dialog.showModal()
+      render()
+    }
+  }
+  $('close').onclick = () => dialog.close()
+  $('canvas').onclick = () => $('canvas').classList.toggle('actual')
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const key = event.key
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const dir = key === 'ArrowRight' ? 1 : -1
+      state.count = sizes[(sizes.indexOf(state.count) + dir + sizes.length) % sizes.length]
+    } else if (['1','2','3'].includes(key)) {
+      state.theme = Object.keys(themes)[Number(key)-1]
+    } else return
+    event.preventDefault()
+    render()
+  })
+  render()
+</script>
+</body>
+</html>
