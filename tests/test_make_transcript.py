@@ -84,7 +84,7 @@ def test_when_both_engines_fail_the_card_turns_red_with_what_broke(opened, speec
     wait_for(lambda: status(client, "1bR0gtecoHU")["status"] == "failed")
     card = status(client, "1bR0gtecoHU")
     assert card["step"] == "transcript"
-    assert card["error"]["message"] == "Pod_Convo couldn't make the Transcript."
+    assert card["error"]["message"] == "Mull couldn't make the Transcript."
     assert "Metal: command buffer failed" in card["error"]["details"]
     assert "out of memory" in card["error"]["details"]
 

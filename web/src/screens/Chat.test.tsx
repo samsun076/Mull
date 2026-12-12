@@ -162,9 +162,9 @@ test('a saved Chat shows again: the question in a bubble, the answer with ▶ ti
 
 test('asking: the question is sent, the answer streams in under a quiet status line, then it is saved', async () => {
   render(<App />)
-  expect(await screen.findByText('Ask anything about this Episode.')).toBeInTheDocument()
+  expect(await screen.findByText('Ask anything about this Video.')).toBeInTheDocument()
 
-  const box = screen.getByRole('textbox', { name: 'Ask about this Episode' })
+  const box = screen.getByRole('textbox', { name: 'Ask about this Video' })
   fireEvent.change(box, { target: { value: 'What is his main worry?' } })
   fireEvent.keyDown(box, { key: 'Enter' })
 
@@ -259,7 +259,7 @@ test('with no `claude` installed, an empty Chat shows how to install it instead 
   signedIn = null
   render(<App />)
 
-  expect(await screen.findByText("Pod_Convo couldn't find Claude.")).toBeInTheDocument()
+  expect(await screen.findByText("Mull couldn't find Claude.")).toBeInTheDocument()
   expect(screen.getByText('curl -fsSL https://claude.ai/install.sh | bash')).toBeInTheDocument()
   expect(screen.queryByRole('list', { name: 'Starter questions' })).not.toBeInTheDocument()
   signedIn = true // installed, in Terminal
@@ -277,7 +277,7 @@ test('a Chat that could not be deleted says so and stays', async () => {
   fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
 
-  expect(await screen.findByText("Pod_Convo couldn't delete this Chat.")).toBeInTheDocument()
+  expect(await screen.findByText("Mull couldn't delete this Chat.")).toBeInTheDocument()
   expect(screen.getByText(/He worries about a slow handover/)).toBeInTheDocument()
 })
 
@@ -289,7 +289,7 @@ test('signed out: Chat says so with Sign in, keeps what was typed, and says "Sen
   render(<App />)
 
   expect(await screen.findByText("Claude isn't signed in.")).toBeInTheDocument()
-  const box = screen.getByRole('textbox', { name: 'Ask about this Episode' })
+  const box = screen.getByRole('textbox', { name: 'Ask about this Video' })
   fireEvent.change(box, { target: { value: 'Who is the guest?' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send' })) // never disabled…
   await act(async () => {})
@@ -443,7 +443,7 @@ test('before the Summary exists, an empty Chat offers 3 plain questions', async 
   const offered = await screen.findByRole('list', { name: 'Starter questions' })
   expect(within(offered).getAllByRole('button').map((b) => b.textContent)).toEqual([
     "What's the main idea?",
-    'What did the guest disagree with?',
+    'Is it worth watching all of it?',
     'Give me the best 5 minutes',
   ])
 })
@@ -498,9 +498,9 @@ test('the Chat name in the header is a menu of every Chat, newest first, plus Ne
 
   fireEvent.click(header())
   fireEvent.click(screen.getByRole('menuitem', { name: /New Chat/ }))
-  expect(screen.getByText('Ask anything about this Episode.')).toBeInTheDocument()
+  expect(screen.getByText('Ask anything about this Video.')).toBeInTheDocument()
   expect(header()).toHaveTextContent('New Chat')
-  const box = screen.getByRole('textbox', { name: 'Ask about this Episode' })
+  const box = screen.getByRole('textbox', { name: 'Ask about this Video' })
   fireEvent.change(box, { target: { value: 'A third one?' } })
   fireEvent.keyDown(box, { key: 'Enter' })
   await screen.findByText('A third one?', { selector: '[data-role=user]' })
@@ -548,7 +548,7 @@ test('Ask about this on a Topic starts a new Chat named after it, with the curso
 
   expect(header()).toHaveTextContent('What “takeover” actually means')
   expect(screen.getByRole('region', { name: 'Chat' })).toHaveTextContent('“What “takeover” actually means”, 3:41–16:05.')
-  const box = screen.getByRole('textbox', { name: 'Ask about this Episode' })
+  const box = screen.getByRole('textbox', { name: 'Ask about this Video' })
   expect(box).toHaveFocus()
   const asked = () => posted.filter((p) => !p.url.endsWith('/leave')) // leaving a Chat only asks for its Recap
   expect(asked()).toEqual([])
@@ -603,7 +603,7 @@ test('Start fresh Chat opens a new Chat continued from the old one, with a link 
   const chat = screen.getByRole('region', { name: 'Chat' })
   expect(chat).toHaveTextContent('Continued from “Odds he gives”')
   expect(posted).toContainEqual({ url: `/api/episodes/${episode.id}/chats/c2/leave`, body: {} }) // its Recap is due
-  const box = screen.getByRole('textbox', { name: 'Ask about this Episode' })
+  const box = screen.getByRole('textbox', { name: 'Ask about this Video' })
   fireEvent.change(box, { target: { value: 'Go on?' } })
   fireEvent.keyDown(box, { key: 'Enter' })
   await screen.findByText('Go on?', { selector: '[data-role=user]' })

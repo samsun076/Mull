@@ -43,7 +43,7 @@ export function InTheWorks({
       )}
       {works.length === 0 && ready.length === 0 && (
         <Part title="In the works">
-          <li className="text-note text-muted-foreground">Nothing is being made. Paste a link to add an Episode.</li>
+          <li className="text-note text-muted-foreground">Nothing is being made. Paste a link to add a Video.</li>
         </Part>
       )}
     </div>

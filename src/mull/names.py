@@ -16,9 +16,9 @@ FIRST = 10 * 60  # seconds of Transcript the AI reads
 ROLES = ("host", "guest")
 LONGEST = 60  # characters in a name
 
-INSTRUCTIONS = """You name the Speakers of one podcast Episode.
+INSTRUCTIONS = """You name the Speakers of one video.
 
-You get the Episode's YouTube title, channel and description, then the first minutes of its Transcript. Each line
+You get the video's YouTube title, channel and description, then the first minutes of its Transcript. Each line
 starts with its time and a Speaker id (S1, S2…). The ids come from a model that told the voices apart; it does not
 know who anyone is.
 
@@ -28,7 +28,7 @@ Reply with JSON only, no other words, like:
 - One entry per Speaker id that talks in the lines you get.
 - "name": the person's name as the title, description or talk gives it. If you are not sure who it is, null.
   Never invent a name.
-- "role": "host" (runs the Show, asks the questions) or "guest", or null if unclear.
+- "role": "host" (runs the channel or show, asks the questions) or "guest", or null if unclear.
 """
 
 

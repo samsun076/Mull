@@ -286,7 +286,7 @@ def create_app(
         with writing():
             found = library().find(id)
             if not found:
-                raise HTTPException(404, "No such Episode")
+                raise HTTPException(404, "No such Video")
             yield found
 
     ai = AI(engines, lambda: ais()[1], model)
@@ -428,21 +428,21 @@ def create_app(
     def get_episode(id: str) -> dict:
         found = library().find(id)
         if not found:
-            raise HTTPException(404, "No such Episode")
+            raise HTTPException(404, "No such Video")
         return {"episode": card(found[1]), "youtube": youtube_info(found[1])}
 
     @app.post("/api/episodes/{id}/opened")
     def episode_opened(id: str) -> dict:
         episode = line.opened(id)
         if not episode:
-            raise HTTPException(404, "No such Episode")
+            raise HTTPException(404, "No such Video")
         return {"episode": card(episode)}
 
     @app.get("/api/episodes/{id}/transcript")
     def transcript(id: str) -> dict:
         found = library().find(id)
         if not found:
-            raise HTTPException(404, "No such Episode")
+            raise HTTPException(404, "No such Video")
         folder, episode = found
         done = bool(episode.get("transcript_done"))  # words + Speakers + clean-up
         made = {"speakers": [], "lines": []}
@@ -459,7 +459,7 @@ def create_app(
     def get_summary(id: str) -> dict:
         found = library().find(id)
         if not found:
-            raise HTTPException(404, "No such Episode")
+            raise HTTPException(404, "No such Video")
         made = summary.load(found[0])
         if not made:
             return {"summary": None, "older": []}
@@ -470,10 +470,10 @@ def create_app(
     def rewrite_summary(id: str) -> dict:
         """Rewrite: Write the Summary runs again, at the end of the line. The current one becomes an older version."""
         if not library().find(id):
-            raise HTTPException(404, "No such Episode")
+            raise HTTPException(404, "No such Video")
         episode = line.again(id, WriteSummary.id)
         if not episode:
-            raise HTTPException(409, "The Summary can be rewritten once the Episode is ready")
+            raise HTTPException(409, "The Summary can be rewritten once the Video is ready")
         return {"episode": card(episode)}
 
     @app.post("/api/episodes/{id}/summary/switch")
@@ -531,13 +531,13 @@ def create_app(
     def retry(id: str) -> dict:
         episode = line.retry(id)
         if not episode:
-            raise HTTPException(409, "Only a failed Episode can be retried")
+            raise HTTPException(409, "Only a failed Video can be retried")
         return {"episode": card(episode)}
 
     @app.post("/api/episodes/{id}/cancel")
     def cancel(id: str) -> dict:
         if not library().find(id):
-            raise HTTPException(404, "No such Episode")
+            raise HTTPException(404, "No such Video")
         if not line.cancel(id):
             raise HTTPException(409, "The Transcript is done, so it can't be cancelled")
         return {}
@@ -546,7 +546,7 @@ def create_app(
         try:
             return call()
         except NotFound:
-            raise HTTPException(404, "No such Episode or Chat")
+            raise HTTPException(404, "No such Video or Chat")
         except Locked:
             raise HTTPException(409, "Chat opens when the Transcript is done.")
         except NotAnswer:
@@ -622,12 +622,12 @@ def create_app(
             # one waiting for the models isn't being processed: it starts (wherever it is) once they are there
             if not still or any(episode["status"] in working and not waits_for_models(episode)
                                 for _, episode in old.episodes()):
-                raise HTTPException(409, "An Episode is being processed. Move the folder once it's done.")
+                raise HTTPException(409, "A Video is being processed. Move the folder once it's done.")
             if to.resolve() != old.root.resolve():
                 try:
                     originals = old.move(to)
                 except OSError as error:
-                    raise HTTPException(500, f"Couldn't move the Episodes: {error.strerror or error}. "
+                    raise HTTPException(500, f"Couldn't move the Videos: {error.strerror or error}. "
                                              "Nothing was deleted.")
                 settings.save(settings_dir, episode_folder=str(to))  # in use from here on; then the old copies go
         left = Library.remove_originals(originals)

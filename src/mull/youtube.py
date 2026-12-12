@@ -17,8 +17,8 @@ CHANNEL_PREFIXES = ("/@", "/channel/", "/c/", "/user/")
 VIDEO_PREFIXES = ("/shorts/", "/live/", "/embed/", "/v/")
 
 NOT_YOUTUBE = "That isn't a YouTube link. Paste a link to one YouTube video."
-PLAYLIST = "That's a playlist link. Paste a link to one Episode instead."
-CHANNEL = "That's a channel link. Paste a link to one Episode instead."
+PLAYLIST = "That's a playlist link. Paste a link to one video instead."
+CHANNEL = "That's a channel link. Paste a link to one video instead."
 LIVE = "This video is still live. Try again once it's finished."
 UPCOMING = "This video isn't out yet. Try again once it's finished."
 NO_ANSWER = "YouTube didn't give us this video. Check the link and your internet, then try again."

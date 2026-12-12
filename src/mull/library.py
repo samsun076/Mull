@@ -36,7 +36,7 @@ def safe_name(text: str, limit: int = MAX_NAME) -> str:
 
 def folder_name(meta: dict) -> tuple[str, str]:
     """(Show folder, Episode folder) for yt-dlp metadata: `<Show>/<upload date> <title> [<id>]`."""
-    show = safe_name(meta.get("channel") or meta.get("uploader") or "Unknown Show")
+    show = safe_name(meta.get("channel") or meta.get("uploader") or "Unknown Channel")
     date = meta.get("upload_date") or ""
     date = f"{date[:4]}-{date[4:6]}-{date[6:8]}" if len(date) == 8 else "Undated"
     return show, f"{date} {safe_name(meta.get('title') or 'Untitled')} [{meta['id']}]"
@@ -123,7 +123,7 @@ class Library:
             "id": meta["id"],
             "url": meta.get("webpage_url") or f"https://www.youtube.com/watch?v={meta['id']}",
             "title": meta.get("title") or "Untitled",
-            "show": meta.get("channel") or meta.get("uploader") or "Unknown Show",
+            "show": meta.get("channel") or meta.get("uploader") or "Unknown Channel",
             "show_url": meta.get("channel_url"),
             "upload_date": meta.get("upload_date"),
             "duration": meta.get("duration") or 0,
@@ -220,7 +220,7 @@ def _markdown(episode: dict) -> str:
     lines = [
         f"# {episode['title']}",
         "",
-        f"**Show:** {episode['show']}  ",
+        f"**Channel:** {episode['show']}  ",
         f"**Published:** {date[:4]}-{date[4:6]}-{date[6:8]}  " if len(date) == 8 else "**Published:** unknown  ",
         f"**Length:** {_clock(episode['duration'])}  ",
         f"**Link:** {episode['url']}",

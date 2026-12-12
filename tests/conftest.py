@@ -153,7 +153,7 @@ def ytdlp() -> FakeYtDlp:
 
 @pytest.fixture
 def episode_folder(tmp_path):
-    return tmp_path / "Pod_Convo"
+    return tmp_path / "Mull"
 
 
 @pytest.fixture
@@ -436,7 +436,7 @@ def settings_dir(tmp_path, episode_folder):
 @pytest.fixture
 def start_server(settings_dir, ytdlp, missing_thumbnails, mac, steps, speech, speakers, claude, codex, sponsorblock,
                  models):
-    """Starts a real Pod_Convo server on 127.0.0.1 (temp settings, fake YouTube, Mac, speech engines and speaker-label
+    """Starts a real Mull server on 127.0.0.1 (temp settings, fake YouTube, Mac, speech engines and speaker-label
     helper, `claude`, SponsorBlock and model downloads). `start.stop()` stops it."""
     running = []
 
@@ -473,7 +473,7 @@ def start_server(settings_dir, ytdlp, missing_thumbnails, mac, steps, speech, sp
 
 @pytest.fixture
 def server(start_server):
-    """A real Pod_Convo server on 127.0.0.1, with a temp settings folder and a fake YouTube."""
+    """A real Mull server on 127.0.0.1, with a temp settings folder and a fake YouTube."""
     return start_server()
 
 

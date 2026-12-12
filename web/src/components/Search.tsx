@@ -6,7 +6,7 @@ import { clock, length } from '@/lib/format'
 import { openHub, openMoment } from '@/lib/route'
 
 const OPEN = 'mull:search'
-const LABEL = 'Search Episodes and Transcripts'
+const LABEL = 'Search Videos and Transcripts'
 const WAIT_MS = 150 // after the last key, before asking the server
 
 /** Opens the search window (as ⌘K does). */

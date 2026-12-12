@@ -60,7 +60,7 @@ test('Home shows the heading over the paste box', () => {
   expect(
     screen.getByRole('heading', { name: 'What are we talking about tonight?' }),
   ).toBeInTheDocument()
-  expect(screen.getByPlaceholderText('Paste a YouTube podcast link')).toBeInTheDocument()
+  expect(screen.getByPlaceholderText('Paste a YouTube link')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument()
 })
 
@@ -70,7 +70,7 @@ test('pasting a link in the box adds it: a toast and a card that is In line', as
 
   expect(await screen.findByText('Added.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Open it' })).toBeInTheDocument()
-  const card = await screen.findByRole('region', { name: 'Your first Episode' }) // the only one: shown big
+  const card = await screen.findByRole('region', { name: 'Your first Video' }) // the only one: shown big
   expect(card).toHaveTextContent('Databricks CEO: AGI Is Already Here')
   expect(card).toHaveTextContent('All-In Podcast')
   expect(card).toHaveTextContent('In line')
@@ -105,35 +105,35 @@ test('a refused link shows one red line and no card', async () => {
   expect(screen.queryByText('Added.')).not.toBeInTheDocument()
 })
 
-test('a long Episode asks first; Add sends it again, Cancel drops it', async () => {
+test('a long Video asks first; Add sends it again, Cancel drops it', async () => {
   const long = 'https://youtu.be/longlonglon'
   answers[long] = { status: 409, body: { confirm: 'This is 10 h long and will take a while. Add anyway?' } }
   render(<App />)
   pasteInto(document.body, long)
   expect(await screen.findByText('This is 10 h long and will take a while. Add anyway?')).toBeInTheDocument()
 
-  const ask = screen.getByRole('group', { name: 'Long Episode' })
+  const ask = screen.getByRole('group', { name: 'Long Video' })
   fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByText(/Add anyway/)).not.toBeInTheDocument()
 
   pasteInto(document.body, long)
   await screen.findByText(/Add anyway/)
   answers[long] = { status: 201, body: { episode } }
-  const askAgain = screen.getByRole('group', { name: 'Long Episode' })
+  const askAgain = screen.getByRole('group', { name: 'Long Video' })
   fireEvent.click(within(askAgain).getByRole('button', { name: 'Add' }))
   expect(await screen.findByText('Added.')).toBeInTheDocument()
   expect(posted.at(-1)).toEqual({ link: long, long_ok: true })
 })
 
-test('a not-English Episode card carries the warning', async () => {
+test('a not-English Video card carries the warning', async () => {
   const warning = 'Made for English. This Transcript may be rough.'
   library = [{ ...episode, warning }]
   render(<App />)
-  expect(await screen.findByRole('region', { name: 'Your first Episode' })).toHaveTextContent(warning)
+  expect(await screen.findByRole('region', { name: 'Your first Video' })).toHaveTextContent(warning)
   library = [card('other', 'Acquired'), { ...card('rough', 'All-In'), warning }]
   cleanup()
   render(<App />)
-  expect(await screen.findByRole('article', { name: 'Episode rough' })).toHaveTextContent(warning)
+  expect(await screen.findByRole('article', { name: 'Video rough' })).toHaveTextContent(warning)
 })
 
 test('the same video again opens its Hub with "Already in your library"', async () => {
@@ -144,7 +144,7 @@ test('the same video again opens its Hub with "Already in your library"', async 
 
   expect(await screen.findByText('Already in your library')).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Databricks CEO: AGI Is Already Here' })).toBeInTheDocument()
-  expect(screen.queryByPlaceholderText('Paste a YouTube podcast link')).not.toBeInTheDocument()
+  expect(screen.queryByPlaceholderText('Paste a YouTube link')).not.toBeInTheDocument()
 })
 
 test('Open it on the toast opens the Hub', async () => {
@@ -161,7 +161,7 @@ function card(id: string, show: string, more: Record<string, unknown> = {}) {
   return {
     ...episode,
     id,
-    title: `Episode ${id}`,
+    title: `Video ${id}`,
     show,
     status: 'ready',
     can_cancel: false,
@@ -173,7 +173,7 @@ function card(id: string, show: string, more: Record<string, unknown> = {}) {
   }
 }
 
-test('each Show gets a shelf of its Episodes, ending in More from ‹Show› on YouTube', async () => {
+test('each Channel gets a shelf of its Videos, ending in More from ‹Channel› on YouTube', async () => {
   library = [
     card('lex1', 'Lex Fridman'),
     card('acq1', 'Acquired'),
@@ -184,10 +184,10 @@ test('each Show gets a shelf of its Episodes, ending in More from ‹Show› on 
 
   const lex = await screen.findByRole('region', { name: 'Lex Fridman' })
   expect(within(lex).getAllByRole('article').map((a) => a.getAttribute('aria-label'))).toEqual([
-    'Episode lex1',
-    'Episode lex2',
+    'Video lex1',
+    'Video lex2',
   ])
-  expect(within(lex).getByText('2 Episodes')).toBeInTheDocument()
+  expect(within(lex).getByText('2 Videos')).toBeInTheDocument()
   expect(within(lex).getByRole('link', { name: /More from Lex Fridman/ })).toHaveAttribute(
     'href',
     'https://www.youtube.com/@LexFridman',
@@ -220,12 +220,12 @@ test('In the works lists what is being made; Ready for you lists what finished a
 
   const ready = screen.getByRole('region', { name: 'Ready for you' })
   expect(titles(ready)).toEqual([
-    expect.stringMatching(/Episode away.*Finished while you were away/),
-    expect.stringMatching(/Episode fresh.*Not opened yet/),
+    expect.stringMatching(/Video away.*Finished while you were away/),
+    expect.stringMatching(/Video fresh.*Not opened yet/),
   ])
 })
 
-test('Pick up where you left off: the last opened Episode, its counts and its last Chat\'s Recap', async () => {
+test('Pick up where you left off: the last opened Video, its counts and its last Chat\'s Recap', async () => {
   library = [
     card('older', 'Acquired', { opened: '2026-12-01T09:00:00+00:00' }),
     card('last', 'Dwarkesh Patel', { duration: 5926, opened: '2026-12-09T21:00:00+00:00' }),
@@ -242,7 +242,7 @@ test('Pick up where you left off: the last opened Episode, its counts and its la
   render(<App />)
 
   const pick = await screen.findByRole('region', { name: 'Pick up where you left off' })
-  expect(pick).toHaveTextContent('Episode last')
+  expect(pick).toHaveTextContent('Video last')
   expect(await within(pick).findByText('3 Chats')).toBeInTheDocument()
   expect(within(pick).getByText('2 Kept answers')).toBeInTheDocument()
   expect(within(pick).getByText('1 h 39 m')).toBeInTheDocument()
@@ -263,18 +263,18 @@ test('a card says New if it finished while you were away, else when it was last 
   render(<App />)
   const shelf = await screen.findByRole('region', { name: 'Acquired' })
   const [away, today, before] = within(shelf).getAllByRole('article')
-  expect(away).toHaveTextContent(/^Acquired\s*NewEpisode away/)
+  expect(away).toHaveTextContent(/^Acquired\s*NewVideo away/)
   expect(away).toHaveTextContent('1 h 02 m · Not opened yet')
   expect(today).toHaveTextContent('1 h 02 m · Opened today')
   expect(before).toHaveTextContent('1 h 02 m · Opened Nov 21')
   vi.useRealTimers()
 })
 
-test('Show chips pick one Show\'s shelf; All brings every shelf back', async () => {
+test('Channel chips pick one Show\'s shelf; All brings every shelf back', async () => {
   library = [card('lex1', 'Lex Fridman'), card('acq1', 'Acquired'), card('lex2', 'Lex Fridman')]
   render(<App />)
   await screen.findByRole('region', { name: 'Acquired' })
-  const chips = screen.getByRole('group', { name: 'Shows' })
+  const chips = screen.getByRole('group', { name: 'Channels' })
   expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['All 3', 'Lex Fridman 2', 'Acquired 1'])
 
   fireEvent.click(within(chips).getByRole('button', { name: 'Acquired 1' }))
@@ -286,7 +286,7 @@ test('Show chips pick one Show\'s shelf; All brings every shelf back', async () 
   expect(screen.getByRole('region', { name: 'Lex Fridman' })).toBeInTheDocument()
 })
 
-test('List shows dense rows and a Shows sidebar, and stays List after a reload', async () => {
+test('List shows dense rows and a Channels sidebar, and stays List after a reload', async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-11T20:00:00'))
   library = [
@@ -299,18 +299,18 @@ test('List shows dense rows and a Shows sidebar, and stays List after a reload',
 
   const rows = screen.getAllByRole('row').slice(1) // under the column names
   expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
-    ['', 'Episode lex1Lex Fridman', '1 h 02 m', 'Dec 4', 'Not opened yet'],
-    ['', 'Episode acq1Acquired', '1 h 02 m', 'Nov 2', 'Dec 2'],
-    ['', 'Episode lex2Lex Fridman · Getting the audio · 10%', '1 h 02 m', 'Dec 1', '—'],
+    ['', 'Video lex1Lex Fridman', '1 h 02 m', 'Dec 4', 'Not opened yet'],
+    ['', 'Video acq1Acquired', '1 h 02 m', 'Nov 2', 'Dec 2'],
+    ['', 'Video lex2Lex Fridman · Getting the audio · 10%', '1 h 02 m', 'Dec 1', '—'],
   ])
-  const sidebar = screen.getByRole('navigation', { name: 'Shows' })
+  const sidebar = screen.getByRole('navigation', { name: 'Channels' })
   fireEvent.click(within(sidebar).getByRole('button', { name: 'Acquired 1' }))
   expect(screen.getAllByRole('row')).toHaveLength(2)
   expect(screen.queryByRole('region', { name: 'Acquired' })).not.toBeInTheDocument() // no shelves in List
 
   first.unmount()
   render(<App />)
-  expect(await screen.findByRole('navigation', { name: 'Shows' })).toBeInTheDocument()
+  expect(await screen.findByRole('navigation', { name: 'Channels' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
   vi.useRealTimers()
 })
@@ -323,16 +323,16 @@ test('an empty Home shows the heading, the paste box and how it works in 3 boxes
     'Your Mac writes the Transcript',
     'Read the Summary, then ask',
   ])
-  expect(screen.getByPlaceholderText('Paste a YouTube podcast link')).toBeInTheDocument()
-  expect(screen.queryByRole('group', { name: 'Shows' })).not.toBeInTheDocument()
+  expect(screen.getByPlaceholderText('Paste a YouTube link')).toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Channels' })).not.toBeInTheDocument()
 })
 
-test('while the very first Episode is made, Home shows it big with While you wait tips', async () => {
+test('while the very first Video is made, Home shows it big with While you wait tips', async () => {
   library = [card('lego', 'Acquired', { status: 'working', step: 'transcript', progress: 46, can_cancel: true, opened: null })]
-  gets['/api/settings'] = { default_ai: 'claude', ais: [{ id: 'claude', name: 'Claude (my login)', set_up: true }], episode_folder: '/Users/me/Pod_Convo', models_download: { state: 'ready' } }
+  gets['/api/settings'] = { default_ai: 'claude', ais: [{ id: 'claude', name: 'Claude (my login)', set_up: true }], episode_folder: '/Users/me/Mull', models_download: { state: 'ready' } }
   render(<App />)
 
-  const first = await screen.findByRole('region', { name: 'Your first Episode' })
+  const first = await screen.findByRole('region', { name: 'Your first Video' })
   expect(first).toHaveTextContent('Making the Transcript · 46% · about 20 s left')
   expect(first).toHaveTextContent("Chat opens when it's done.")
   const tips = screen.getByRole('region', { name: 'While you wait' })
@@ -342,7 +342,7 @@ test('while the very first Episode is made, Home shows it big with While you wai
     'Close the window if you like',
   ])
   expect(await within(tips).findByText('Claude (my login) is set up')).toBeInTheDocument()
-  expect(within(tips).getByText('Episodes saved to ~/Pod_Convo')).toBeInTheDocument()
+  expect(within(tips).getByText('Videos saved to ~/Mull')).toBeInTheDocument()
   expect(within(tips).getByText('Models ready')).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Acquired' })).not.toBeInTheDocument()
 
@@ -350,15 +350,15 @@ test('while the very first Episode is made, Home shows it big with While you wai
   expect(location.hash).toBe('#/episode/lego')
 })
 
-test('a first Episode waiting for the models says so in one sentence', async () => {
+test('a first Video waiting for the models says so in one sentence', async () => {
   library = [card('lego', 'Acquired', { status: 'waiting', step: 'transcript', note: 'Waiting for models…', progress: null, can_cancel: true, opened: null })]
   render(<App />)
-  const first = await screen.findByRole('region', { name: 'Your first Episode' })
+  const first = await screen.findByRole('region', { name: 'Your first Video' })
   expect(first).toHaveTextContent("Waiting for models… Chat opens when it's done.")
   expect(first).not.toHaveTextContent('….')
 })
 
-test('a toast says when Chat opens, and another when the Episode is ready', async () => {
+test('a toast says when Chat opens, and another when the Video is ready', async () => {
   library = [card('acq1', 'Acquired'), card('lego', 'Acquired', { status: 'working', step: 'transcript', can_cancel: true })]
   render(<App />)
   await screen.findByRole('region', { name: 'Acquired' })
@@ -366,7 +366,7 @@ test('a toast says when Chat opens, and another when the Episode is ready', asyn
 
   act(() => FakeSource.emit('episode', { ...lego, step: 'speakers', progress: 100, steps_done: ['audio', 'transcript', 'speakers'], can_cancel: false }))
   const chat = await screen.findByRole('status')
-  expect(chat).toHaveTextContent('Chat is open. Episode lego')
+  expect(chat).toHaveTextContent('Chat is open. Video lego')
   fireEvent.click(within(chat).getByRole('button', { name: 'Open it' }))
   expect(location.hash).toBe('#/episode/lego')
 
@@ -374,10 +374,10 @@ test('a toast says when Chat opens, and another when the Episode is ready', asyn
   act(() => FakeSource.emit('episode', { ...lego, status: 'working', step: 'summary', progress: 50, can_cancel: false }))
   act(() => FakeSource.emit('episode', { ...lego, status: 'ready', step: null, can_cancel: false }))
   expect(await screen.findByText('Ready.')).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('Ready. Episode lego')
+  expect(screen.getByRole('status')).toHaveTextContent('Ready. Video lego')
 })
 
-test('an Episode opened while it worked is still Ready for you once it finishes', async () => {
+test('a Video opened while it worked is still Ready for you once it finishes', async () => {
   library = [
     card('early', 'Acquired', { opened: '2026-12-10T10:00:00+00:00', ready_at: '2026-12-10T11:00:00+00:00', new: true }),
     card('after', 'Acquired', { opened: '2026-12-10T12:00:00+00:00', ready_at: '2026-12-10T11:00:00+00:00' }),
@@ -385,20 +385,20 @@ test('an Episode opened while it worked is still Ready for you once it finishes'
   render(<App />)
   const ready = await screen.findByRole('region', { name: 'Ready for you' })
   expect(within(ready).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
-    expect.stringMatching(/Episode early.*Finished while you were away/),
+    expect.stringMatching(/Video early.*Finished while you were away/),
   ])
 })
 
-test('a Rewrite or Retry of an Episode that was ready once does not bring back the first-Episode Home', async () => {
+test('a Rewrite or Retry of a Video that was ready once does not bring back the first-Video Home', async () => {
   const wasReady = { ready_at: '2026-12-10T11:00:00+00:00', opened: '2026-12-10T12:00:00+00:00' }
   library = [card('lego', 'Acquired', { ...wasReady, status: 'working', step: 'summary', progress: 30 })]
   render(<App />)
   expect(await screen.findByRole('region', { name: 'In the works' })).toHaveTextContent('Writing the Summary · 30%')
-  expect(screen.queryByRole('region', { name: 'Your first Episode' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Your first Video' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'While you wait' })).not.toBeInTheDocument()
 })
 
-test('with Episodes but none opened, Start here shows the newest ready one and opens its Hub', async () => {
+test('with Videos but none opened, Start here shows the newest ready one and opens its Hub', async () => {
   library = [
     card('making', 'Acquired', { status: 'working', step: 'transcript', progress: 46, can_cancel: true, opened: null }),
     card('ready2', 'Lex Fridman', { opened: null }),
@@ -408,7 +408,7 @@ test('with Episodes but none opened, Start here shows the newest ready one and o
 
   const start = await screen.findByRole('region', { name: 'Start here' })
   expect(start).toHaveTextContent('Start here · Lex Fridman')
-  expect(start).toHaveTextContent('Episode ready2')
+  expect(start).toHaveTextContent('Video ready2')
   expect(screen.queryByRole('region', { name: 'Pick up where you left off' })).not.toBeInTheDocument()
   fireEvent.click(within(start).getByRole('button', { name: 'Open Hub' }))
   expect(location.hash).toBe('#/episode/ready2')
@@ -422,7 +422,7 @@ test('with none ready, Start here shows the one working with its step and % (bef
   ]
   render(<App />)
   const start = await screen.findByRole('region', { name: 'Start here' })
-  expect(start).toHaveTextContent('Episode making')
+  expect(start).toHaveTextContent('Video making')
   expect(start).toHaveTextContent('Making the Transcript · 46%')
   cleanup()
 
@@ -431,25 +431,25 @@ test('with none ready, Start here shows the one working with its step and % (bef
     card('broke1', 'Acquired', { status: 'failed', step: 'audio', opened: null, error: { message: 'No.', advice: '', details: '' } }),
   ]
   render(<App />)
-  expect(await screen.findByRole('region', { name: 'Start here' })).toHaveTextContent('Episode broke2')
+  expect(await screen.findByRole('region', { name: 'Start here' })).toHaveTextContent('Video broke2')
 })
 
-test('once an Episode was opened, Pick up takes the left half instead of Start here', async () => {
+test('once a Video was opened, Pick up takes the left half instead of Start here', async () => {
   library = [card('ready2', 'Lex Fridman', { opened: null }), card('ready1', 'Acquired', { opened: null })]
   render(<App />)
   await screen.findByRole('region', { name: 'Start here' })
 
   act(() => FakeSource.emit('episode', { ...(library[1] as object), opened: '2026-12-12T10:00:00+00:00' }))
   const pick = await screen.findByRole('region', { name: 'Pick up where you left off' })
-  expect(pick).toHaveTextContent('Episode ready1')
+  expect(pick).toHaveTextContent('Video ready1')
   expect(screen.queryByRole('region', { name: 'Start here' })).not.toBeInTheDocument()
 })
 
-test("the More from ‹Show› tile has the Show's newest thumbnail behind its +", async () => {
+test("the More from ‹Channel› tile has the Channel's newest thumbnail behind its +", async () => {
   library = [card('lex2', 'Lex Fridman'), card('acq1', 'Acquired'), card('lex1', 'Lex Fridman')]
   render(<App />)
   const lex = await screen.findByRole('region', { name: 'Lex Fridman' })
   const more = within(lex).getByRole('link', { name: /More from Lex Fridman/ })
   expect(more.querySelector('img')).toHaveAttribute('src', '/api/episodes/lex2/thumbnail.jpg')
-  expect(more).toHaveTextContent('Opens the Show on YouTube ↗')
+  expect(more).toHaveTextContent('Opens the Channel on YouTube ↗')
 })

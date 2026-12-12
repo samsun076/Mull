@@ -1,4 +1,4 @@
-"""The repo's licence, and credit for everything Pod_Convo installs or ships."""
+"""The repo's licence, and credit for everything Mull installs or ships."""
 
 import json
 import re

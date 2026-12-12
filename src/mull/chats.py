@@ -19,7 +19,7 @@ from mull.library import Library, safe_name, writing
 FRESH_AT = 0.8  # a Chat this full (of what its AI can hold) offers Start fresh Chat
 RECAP_SECONDS = 120  # longest the AI may take to write a Recap
 RECAP_WAIT = 90  # longest a question waits for other Chats' Recaps being written, so its AI sees them
-RECAP_INSTRUCTIONS = """You write the Recap of one Chat about a podcast Episode: a few short lines (4 at most) on what \
+RECAP_INSTRUCTIONS = """You write the Recap of one Chat about a video: a few short lines (4 at most) on what \
 the user asked and what was found, so a later Chat can pick up from it. Keep the [hh:mm:ss] times of the key moments. \
 Plain sentences: no headings, lists or Markdown. Write only the Recap.
 """
@@ -58,10 +58,10 @@ def system_prompt(episode: dict, transcript: dict, made: dict | None = None, top
         written = ""
     date = episode.get("upload_date") or ""
     out = [
-        "You answer questions about one podcast Episode, using its Transcript below.",
+        "You answer questions about one video, using its Transcript below.",
         "",
-        f"Episode: {episode['title']}",
-        f"Show: {episode['show']}",
+        f"Video: {episode['title']}",
+        f"Channel: {episode['show']}",
         *([f"Published: {date[:4]}-{date[4:6]}-{date[6:8]}"] if len(date) == 8 else []),
         f"Speakers: {', '.join(_with_role(s, names) for s in transcript['speakers'])}",
         "(If the user renames a Speaker during the Chat, a note at the start of their next message says so. Use the"
@@ -77,7 +77,7 @@ def system_prompt(episode: dict, transcript: dict, made: dict | None = None, top
         *([f'- This Chat is about the Topic "{topic["title"]}", from [{links.clock(topic["start"])}] to'
            f" [{links.clock(topic['end'])}]. Answer about that stretch first; the user may move on to other parts."]
           if topic else []),
-        *(["- Skip Ad breaks (marked [Ad break starts] … [Ad break ends]: paid ads and the Show plugging itself)."
+        *(["- Skip Ad breaks (marked [Ad break starts] … [Ad break ends]: paid ads and the channel plugging itself)."
            " Use them only when the user asks about ads or sponsors."] if ad_breaks else []),
         "",
         *(["This Chat goes on from an earlier session that was lost. What was said in it so far:", earlier, ""]
@@ -85,7 +85,7 @@ def system_prompt(episode: dict, transcript: dict, made: dict | None = None, top
         *([f'This Chat continues the user\'s Chat "{continued[0]}", which got too long. Pick up from it.',
            *([continued[1]] if continued[1] else []), ""] if continued else []),
         *([_recaps_heading(), *[f'- "{r["name"]}": {r["recap"]}' for r in recaps.values()], ""] if recaps else []),
-        *(["The Episode's Summary (written from the Transcript):", "", written, ""] if written else []),
+        *(["The video's Summary (written from the Transcript):", "", written, ""] if written else []),
         "Transcript:",
     ]
     in_ad = False
@@ -110,7 +110,7 @@ def _renames(heard: dict[str, str], now: dict[str, str]) -> str:
 
 
 def _recaps_heading() -> str:
-    return ("Recaps of the user's other Chats about this Episode. If the user asks about another Chat, use them; you"
+    return ("Recaps of the user's other Chats about this video. If the user asks about another Chat, use them; you"
             " may say \"we covered that in <Chat>\":")
 
 
@@ -125,7 +125,7 @@ def _new_recaps(heard: dict[str, dict], now: dict[str, dict]) -> str:
 
 def _for_recap(chat: dict, episode: dict) -> str:
     """A Chat as plain text, for the AI writing its Recap."""
-    out = [f"Episode: {episode['title']}", f"Chat: {chat['name']}", ""]
+    out = [f"Video: {episode['title']}", f"Chat: {chat['name']}", ""]
     if chat.get("recap"):
         out += [f"Its Recap so far: {chat['recap']}", ""]
     for message in chat["messages"]:
@@ -156,7 +156,7 @@ def markdown(chat: dict, episode: dict) -> str:
     url = _url(episode)
     ai = AI_NAMES.get(chat["ai"], chat["ai"])
 
-    out = [f"# {chat['name']}", "", f"**Episode:** {episode['title']}  ", f"**AI:** {ai} · your login  ",
+    out = [f"# {chat['name']}", "", f"**Video:** {episode['title']}  ", f"**AI:** {ai} · your login  ",
            f"**Started:** {chat['started']}", ""]
     if chat.get("continued_from"):
         gone = " _(deleted)_" if chat["continued_from"].get("gone") else ""
@@ -177,7 +177,7 @@ def kept_markdown(kept: list[dict], episode: dict, names: dict[str, str]) -> str
     """The people-readable twin of kept.json, newest first. Times link to YouTube at that second."""
     url = _url(episode)
     kept = [_shown(entry, names) for entry in kept]
-    out = ["# Kept answers", "", f"**Episode:** {episode['title']}", ""]
+    out = ["# Kept answers", "", f"**Video:** {episode['title']}", ""]
     for entry in reversed(kept):
         out += [f"## {entry['question']}", "", links.linked(entry["answer"], url), ""]
         out += [f"- **{m['speaker']}** [{links.clock(m['time'])}]({url}&t={int(m['time'])}s) “{m['quote']}”"

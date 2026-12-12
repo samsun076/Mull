@@ -180,6 +180,6 @@ def test_a_failed_move_from_pod_convo_is_shown_in_settings(opened, settings_dir)
     _, client = opened
     assert client.get("/api/settings").json()["move_problem"] is None
     saved = json.loads((settings_dir / "settings.json").read_text())
-    problem = "Mull couldn't move your Videos from ~/Pod_Convo to ~/Mull, so it is still using ~/Pod_Convo."
+    problem = "Mull couldn't move your Videos from ~/Mull to ~/Mull, so it is still using ~/Mull."
     (settings_dir / "settings.json").write_text(json.dumps(saved | {"move_problem": problem}))
     assert client.get("/api/settings").json()["move_problem"] == problem

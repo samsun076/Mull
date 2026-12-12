@@ -61,9 +61,9 @@ def test_short_links_and_other_video_link_shapes_are_accepted(opened, ytdlp):
 def test_playlist_channel_and_foreign_links_are_refused_without_asking_youtube(opened, ytdlp, episode_folder):
     _, client = opened
     cases = {
-        "https://www.youtube.com/playlist?list=PL123": "That's a playlist link. Paste a link to one Episode instead.",
-        "https://www.youtube.com/@allin": "That's a channel link. Paste a link to one Episode instead.",
-        "https://www.youtube.com/channel/UCESLZhusAkFfsNsApnjF_Cg": "That's a channel link. Paste a link to one Episode instead.",
+        "https://www.youtube.com/playlist?list=PL123": "That's a playlist link. Paste a link to one video instead.",
+        "https://www.youtube.com/@allin": "That's a channel link. Paste a link to one video instead.",
+        "https://www.youtube.com/channel/UCESLZhusAkFfsNsApnjF_Cg": "That's a channel link. Paste a link to one video instead.",
         "https://example.com": "That isn't a YouTube link. Paste a link to one YouTube video.",
         "hello there": "That isn't a YouTube link. Paste a link to one YouTube video.",
     }
@@ -78,13 +78,13 @@ def test_youtube_errors_become_one_plain_line_and_no_folder(opened, ytdlp, episo
     _, client = opened
     errors = {
         "privatevid1": ("ERROR: [youtube] privatevid1: Private video. Sign in if you've been granted access to this video",
-                        "This video is private, so Pod_Convo can't get it."),
+                        "This video is private, so Mull can't get it."),
         "membersonly": ("ERROR: [youtube] membersonly: Join this channel to get access to members-only content like this video, and other exclusive perks.",
-                        "This video is for channel members only, so Pod_Convo can't get it."),
+                        "This video is for channel members only, so Mull can't get it."),
         "agegated123": ("ERROR: [youtube] agegated123: Sign in to confirm your age. This video may be inappropriate for some users.",
-                        "This video is age-restricted and needs a YouTube sign-in, so Pod_Convo can't get it."),
+                        "This video is age-restricted and needs a YouTube sign-in, so Mull can't get it."),
         "removedvid1": ("ERROR: [youtube] removedvid1: Video unavailable. This video has been removed by the uploader",
-                        "This video was removed, so Pod_Convo can't get it."),
+                        "This video was removed, so Mull can't get it."),
         "premiere123": ("ERROR: [youtube] premiere123: Premieres in 2 hours",
                         "This video isn't out yet. Try again once it's finished."),
     }

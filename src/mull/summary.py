@@ -45,7 +45,7 @@ FORMAT = """Reply with JSON only, no other words, in exactly this shape:
   words.
 - "starters": 3 short questions a listener would want to ask about this Episode, each answerable from the
   Transcript. Not about any Ad break.
-- "ad_breaks": every stretch where someone reads a paid ad, or the Show plugs itself (Patreon, merch, "subscribe").
+- "ad_breaks": every stretch where someone reads a paid ad, or the channel plugs itself (Patreon, merch, "subscribe").
   A guest talking about their own work is not an ad. "from" is the time of its first Transcript line, "to" the time
   of its last. SponsorBlock times, if any, are hints from people: check them against the Transcript, and look for
   ads they missed. [] if there are none. Nothing in the other parts may come from an Ad break.

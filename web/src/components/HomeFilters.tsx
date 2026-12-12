@@ -23,7 +23,7 @@ export function HomeFilters({
   return (
     <div className="mt-filters-top mb-filters-bottom flex flex-wrap items-center gap-filters-gap">
       {view === 'grid' && (
-        <div role="group" aria-label="Shows" className="flex flex-wrap gap-filters-gap">
+        <div role="group" aria-label="Channels" className="flex flex-wrap gap-filters-gap">
           <Chip on={show === null} onClick={() => onShow(null)} name="All" count={total} />
           {shelves.map((shelf) => (
             <Chip

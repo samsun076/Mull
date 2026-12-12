@@ -60,7 +60,8 @@ export function Setup() {
         <div className="w-full max-w-setup rounded-setup bg-glass p-setup-pad shadow-setup backdrop-blur-setup backdrop-saturate-140">
           <h1 className="mb-setup-title font-display text-setup-title">Let’s get you set up.</h1>
           <p className="mb-setup-lead text-setup-lead text-muted-foreground">
-            Three things. You can start using it right away; these finish on their own.
+            Mull over any video: read it, ask it, and decide if it’s worth watching. Three things first. You can
+            start using it right away; these finish on their own.
           </p>
           <ul className="flex flex-col gap-setup-rows">
             <Row name="Tools" mark={<Check className="size-icon-sm" strokeWidth={2.6} />} done

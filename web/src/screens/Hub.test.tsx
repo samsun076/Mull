@@ -61,7 +61,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const player = () => FakePlayer.made.at(-1)!
 
-test('the Hub shows the video with its title, Show, date and length', async () => {
+test('the Hub shows the video with its title, Channel, date and length', async () => {
   render(<App />)
 
   expect(await screen.findByRole('heading', { name: ready.title })).toBeInTheDocument()
@@ -175,7 +175,7 @@ test('opening the Hub tells the server, so Home can say when it was last opened'
   expect(posted).toEqual([`/api/episodes/${ready.id}/opened`])
 })
 
-test('an Episode that turns ready while its Hub is open counts as opened again', async () => {
+test('a Video that turns ready while its Hub is open counts as opened again', async () => {
   episode = working
   const posted: string[] = []
   const answer = fetch

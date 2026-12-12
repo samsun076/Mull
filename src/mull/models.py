@@ -18,7 +18,7 @@ RETRY_SECONDS = 10
 FAILED = {
     "id": "models",
     "message": "Mull couldn't download its models.",
-    "advice": "New Episodes wait until it can. Check your internet, then Retry.",
+    "advice": "New Videos wait until it can. Check your internet, then Retry.",
     "button": "Retry",
 }
 

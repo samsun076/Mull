@@ -116,7 +116,7 @@ def test_only_a_failed_update_is_shown(opened, ytdlp):
     add(client, "1bR0gtecoHU")
     wait_for(lambda: client.get("/api/problems").json()["problems"] != [])
     [problem] = client.get("/api/problems").json()["problems"]
-    assert problem["message"] == "Pod_Convo couldn't update its YouTube downloader."
+    assert problem["message"] == "Mull couldn't update its YouTube downloader."
     assert "Failed to fetch" in problem["details"]
     assert problem["button"] == "Try again"
 

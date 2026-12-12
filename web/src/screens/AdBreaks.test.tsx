@@ -7,8 +7,8 @@ import { FakePlayer, FakeYT } from '../test-fakes'
 /** Ad breaks (spec §6.6, §9): folded grey bars in the Transcript, grey "Ad" blocks in the Topic timeline. */
 const ready: Episode = {
   id: '2MVPbYbZ7ao',
-  title: 'An Episode with ads',
-  show: 'Some Show',
+  title: 'A Video with ads',
+  show: 'Some Channel',
   duration: 3600,
   status: 'ready',
   step: null,
@@ -25,7 +25,7 @@ const transcript = {
   speakers: [{ id: 'S1', name: 'Host', role: 'host', confirmed: true }],
   lines: [
     { speaker: 'S1', start: 0, end: 110, text: 'Welcome to the show.' },
-    { speaker: 'S1', start: 110, end: 150, text: 'This Episode is brought to you by AG1.' },
+    { speaker: 'S1', start: 110, end: 150, text: 'This Video is brought to you by AG1.' },
     { speaker: 'S1', start: 150, end: 220, text: 'Go to drinkag1.com slash show.' },
     { speaker: 'S1', start: 220, end: 400, text: 'Back to the conversation.' },
   ],
@@ -88,12 +88,12 @@ test('in the Transcript, an Ad break is one folded grey bar; clicking it opens t
   const bar = await screen.findByRole('button', { name: 'Ad · 1:50' })
   expect(screen.getByText('Welcome to the show.')).toBeInTheDocument()
   expect(screen.getByText('Back to the conversation.')).toBeInTheDocument()
-  expect(screen.queryByText('This Episode is brought to you by AG1.')).not.toBeInTheDocument()
+  expect(screen.queryByText('This Video is brought to you by AG1.')).not.toBeInTheDocument()
 
   fireEvent.click(bar)
 
   expect(bar).toHaveAttribute('aria-expanded', 'true')
-  expect(screen.getByText('This Episode is brought to you by AG1.')).toBeInTheDocument()
+  expect(screen.getByText('This Video is brought to you by AG1.')).toBeInTheDocument()
   expect(screen.getByText('Go to drinkag1.com slash show.')).toBeInTheDocument()
 })
 
@@ -103,12 +103,12 @@ test('Not an ad turns it back into normal talk and offers Rewrite Summary right 
 
   fireEvent.click(await screen.findByRole('button', { name: 'Not an ad' }))
 
-  expect(await screen.findByText('This Episode is brought to you by AG1.')).toBeInTheDocument()
+  expect(await screen.findByText('This Video is brought to you by AG1.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Ad · 1:50' })).not.toBeInTheDocument()
   expect(asked).toContain(`POST /api/episodes/${ready.id}/ad-breaks/not-an-ad {"start":110}`)
   const offer = screen.getByRole('status', { name: 'Not an ad' })
   const before = screen.getByText('Welcome to the show.')
-  const after = screen.getByText('This Episode is brought to you by AG1.')
+  const after = screen.getByText('This Video is brought to you by AG1.')
   expect(before.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(offer.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Rewrite Summary' }))
