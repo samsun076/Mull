@@ -1,0 +1,13 @@
+node_modules/
+public/
+out/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.webm
+*.jpg
+*.png
+.env*
+takes.json
