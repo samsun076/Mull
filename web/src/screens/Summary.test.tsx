@@ -171,6 +171,16 @@ test('the Guest part is hidden when there is no guest', async () => {
   expect(screen.queryByRole('region', { name: 'Guest' })).not.toBeInTheDocument()
 })
 
+test('a short video\'s Summary hides the parts it has none of: Topic timeline, Guest, Mentioned, Best quotes', async () => {
+  summary = { ...written, topics: [], guests: [], mentioned: [], quotes: [] }
+  render(<App />)
+
+  await screen.findByRole('region', { name: 'Key points' })
+  for (const name of ['Topic timeline', 'Guest', 'Mentioned', 'Best quotes']) {
+    expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
+  }
+})
+
 test('signed out, the Summary waits with Sign in and Open Settings; YouTube chapters show meanwhile', async () => {
   summary = null
   episode = {
