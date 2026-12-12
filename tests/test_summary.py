@@ -283,7 +283,7 @@ def test_after_the_names_the_ai_writes_the_summary_and_it_is_saved_as_json_and_m
     assert shown["quotes"][0] == {"text": "Today we talk.", "time": 2.5, "speaker_id": "S2", "speaker": "Ali Ghodsi"}
     assert len(shown["quotes"]) == 3  # the same quote twice counts once; one never said is dropped
     assert shown["guests"] == [{"speaker_id": "S2", "name": "Ali Ghodsi", "bio": "Runs Databricks."}]
-    [_, asked] = [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
+    [_, _, asked] = [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
     assert "[00:00:02] S2: Today we talk." in asked and "S2 = Ali Ghodsi (guest)" in asked
     folder = the_folder(episode_folder)
     assert json.loads((folder / "summary.json").read_text())["theme"] == shown["theme"]
@@ -487,7 +487,7 @@ def test_sponsorblock_hints_go_to_the_ai_and_the_ad_breaks_it_finds_are_saved(op
 
     wait_for(lambda: status(client, ID)["status"] == "ready")
 
-    [_, asked] = [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
+    [_, _, asked] = [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
     assert "SponsorBlock" in asked and "[00:00:00]–[00:00:02] sponsor" in asked
     [ad] = summary(client)["ad_breaks"]
     assert ad["start"] == 0.0 and 0 < ad["end"] <= 2.5
@@ -600,3 +600,159 @@ def test_a_damaged_older_version_file_is_skipped(tmp_path):
         {"written": "2026-12-03T10:00:00", "ai": "claude", "theme": "An older take."}))
 
     assert [o["theme"] for o in older(tmp_path)] == ["An older take."]
+
+
+# ── Worth it? first (ticket 33): its own short AI job before the rest of the Summary ──
+
+EARLY = {"tldr": ["Ali says AGI is already here."], "for": "AI watchers", "best_part": None, "verdict": "full",
+         "reason": "Every minute is good."}
+WORTH_IT_ONLY = json.dumps({"worth_it": EARLY})
+REST = json.dumps({k: v for k, v in json.loads(SUMMARY).items() if k != "worth_it"})
+SLOW_REST = {"answer": REST, "seconds": 2}  # the rest of the Summary takes a while
+
+
+def asked(claude) -> list[str]:
+    return [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
+
+
+def test_worth_it_comes_first_so_the_verdict_chip_shows_before_the_rest_of_the_summary(opened, claude):
+    _, client = opened
+    claude.set(answers=[NAMES, WORTH_IT_ONLY, SLOW_REST])
+    add(client, ID)
+
+    wait_for(lambda: card(client)["worth_it"] is not None)
+
+    assert card(client)["worth_it"] == {"verdict": "full", "tldr": ["Ali says AGI is already here."]}
+    episode = status(client, ID)
+    assert (episode["status"], episode["step"], episode["note"]) == (
+        "working", "summary", "Writing the rest of the Summary")
+    got = client.get(f"/api/episodes/{ID}/summary").json()
+    assert got["summary"] is None and got["worth_it"]["reason"] == "Every minute is good."
+
+    wait_for(lambda: status(client, ID)["status"] == "ready", seconds=10)
+    assert summary(client)["worth_it"] == got["worth_it"]  # the early one is saved in the Summary
+    assert client.get(f"/api/episodes/{ID}/summary").json()["worth_it"] is None
+    [_, first, rest] = asked(claude)
+    assert "Every minute is good." in rest and "Every minute is good." not in first
+
+
+def test_both_jobs_start_with_the_same_instructions_and_the_whole_transcript_so_the_prompt_cache_helps(opened, claude):
+    _, client = opened
+    claude.set(answers=[NAMES, WORTH_IT_ONLY, REST])
+    add(client, ID)
+
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+
+    [_, first, rest] = asked(claude)
+    transcript = "[00:00:00] S1: Welcome back.\n[00:00:02] S2: Today we talk.\n"
+    assert first.startswith("Transcript:\n" + transcript) and rest.startswith("Transcript:\n" + transcript)
+    shared = first.index("Write only Worth it?")
+    assert rest[:shared] == first[:shared]
+    runs = claude.runs()
+    assert runs[-1]["prompt"] == runs[-2]["prompt"]
+
+
+def test_a_rest_reply_that_writes_worth_it_again_keeps_the_early_one(opened, claude):
+    _, client = opened
+    claude.set(answers=[NAMES, WORTH_IT_ONLY, SUMMARY])  # SUMMARY has its own Worth it?
+    add(client, ID)
+
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+
+    assert summary(client)["worth_it"]["reason"] == "Every minute is good."
+    assert card(client)["worth_it"]["verdict"] == "full"
+
+
+def test_a_bad_worth_it_is_retried_once_then_the_summary_didnt_come_out_right(opened, claude):
+    _, client = opened
+    claude.set(answers=[NAMES, "Sure!", json.dumps({"worth_it": EARLY | {"verdict": "maybe"}})])
+    add(client, ID)
+
+    wait_for(lambda: status(client, ID)["status"] == "failed")
+
+    episode = status(client, ID)
+    assert (episode["step"], episode["error"]["message"]) == ("summary", "The Summary didn't come out right.")
+    assert episode["worth_it"] is None
+    assert len(asked(claude)) == 3  # the names, then Worth it? twice; the rest never asked
+
+    claude.set(answers=[WORTH_IT_ONLY, REST])
+    claude.forget()
+    client.post(f"/api/episodes/{ID}/retry")
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+    assert summary(client)["worth_it"]["reason"] == "Every minute is good."
+
+
+def test_after_a_bad_rest_retry_writes_only_the_rest_again(opened, claude):
+    _, client = opened
+    claude.set(answers=[NAMES, WORTH_IT_ONLY, "Oops", "Oops again"])
+    add(client, ID)
+    wait_for(lambda: status(client, ID)["status"] == "failed")
+    assert card(client)["worth_it"]["verdict"] == "full"  # the early verdict stays on show
+
+    claude.set(answer=REST)
+    claude.forget()
+    client.post(f"/api/episodes/{ID}/retry")
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+
+    [only] = asked(claude)
+    assert "Every minute is good." in only
+    assert summary(client)["worth_it"]["reason"] == "Every minute is good."
+
+
+def test_rewrite_writes_both_again_worth_it_first_and_older_versions_switch_both(opened, claude):
+    _, client = opened
+    claude.set(answers=[NAMES, WORTH_IT_ONLY, json.dumps(json.loads(REST) | {"theme": "First."})])
+    add(client, ID)
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+
+    second = EARLY | {"verdict": "tldr", "reason": "The TL;DR says it."}
+    claude.set(answers=[json.dumps({"worth_it": second}), json.dumps(json.loads(REST) | {"theme": "Second."})])
+    claude.forget()
+    client.post(f"/api/episodes/{ID}/summary/rewrite")
+    wait_for(lambda: status(client, ID)["status"] == "ready" and summary(client)["theme"] == "Second.")
+
+    assert len(asked(claude)) == 2
+    assert summary(client)["worth_it"]["reason"] == "The TL;DR says it."
+    assert card(client)["worth_it"]["verdict"] == "tldr"
+    [first] = client.get(f"/api/episodes/{ID}/summary").json()["older"]
+    client.post(f"/api/episodes/{ID}/summary/switch", json={"version": first["version"]})
+    now = summary(client)
+    assert (now["theme"], now["worth_it"]["reason"]) == ("First.", "Every minute is good.")
+    assert card(client)["worth_it"]["verdict"] == "full"
+
+
+def test_with_the_ai_signed_out_there_is_no_early_job_and_the_card_just_waits(opened, claude):
+    _, client = opened
+    claude.set(signed_out=True)
+    add(client, ID)
+
+    wait_for(lambda: status(client, ID)["status"] == "waiting_ai")
+
+    episode = status(client, ID)
+    assert episode["worth_it"] is None and episode["note"] is None
+    assert client.get(f"/api/episodes/{ID}/summary").json() == {"summary": None, "worth_it": None, "older": []}
+
+
+def test_with_no_ai_set_up_there_is_no_early_job(opened, models, claude, codex):
+    _, client = opened
+    models.finish()
+    claude.path.unlink()  # neither AI is installed
+    codex.path.unlink()
+    add(client, ID)
+
+    wait_for(lambda: status(client, ID)["status"] == "waiting_ai")
+
+    episode = status(client, ID)
+    assert episode["waiting_for_ai"]["reason"] == "no_ai" and episode["worth_it"] is None
+    assert client.get(f"/api/episodes/{ID}/summary").json()["worth_it"] is None
+
+
+def test_youtube_is_never_asked_for_captions(opened, claude, ytdlp):
+    _, client = opened
+    claude.set(answers=[NAMES, WORTH_IT_ONLY, REST])
+    add(client, ID)
+
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+
+    every_arg = [arg for call in ytdlp.calls + ytdlp.download_args for arg in call]
+    assert not [arg for arg in every_arg if "sub" in arg or "caption" in arg]

@@ -315,14 +315,17 @@ PRESS_RETRY = "Press Retry to write it again."
 TOO_BIG = "This Transcript is too big for {ai}."
 FAIL_SWITCH = "MULL_FAIL_SUMMARY"
 PICK_ROOMIER = "Pick a model with more room in Settings › AI, or another AI, then Retry."
+WRITING_THE_REST = "Writing the rest of the Summary"
 
 
 class WriteSummary(Step):
-    """6.6 Write the Summary: one AI job, after the names. The reply is checked (see summary.checked); bad output is
-    tried once more without a word, then the Episode shows "The Summary didn't come out right." with Retry. With no
-    AI it waits, like the names. The same job finds the Ad breaks, with SponsorBlock's segments as hints. Saved as
-    summary.json + summary.md; a Rewrite runs it again, and the Summary it replaces goes into old-summaries/ (3
-    versions in all)."""
+    """6.6 Write the Summary, after the names, in two AI jobs with the same instructions and the Transcript first (so
+    the prompt cache helps): Worth it? alone first, so Home's verdict chip shows minutes after paste; then every other
+    part, given that Worth it?. Each reply is checked (see summary.checked); bad output is tried once more without a
+    word, then the Episode shows "The Summary didn't come out right." with Retry. The early Worth it? is kept
+    (worth-it.json), so a Retry or a restart writes only the rest. With no AI it waits, like the names. The second job
+    finds the Ad breaks, with SponsorBlock's segments as hints. Saved as summary.json + summary.md; a Rewrite runs both
+    again, and the Summary it replaces goes into old-summaries/ (3 versions in all)."""
 
     id = "summary"
 
@@ -341,8 +344,33 @@ class WriteSummary(Step):
         raw = json.loads((job.folder / "raw" / "speech-to-text.json").read_text())
         instructions = summary.instructions(self._settings_dir)
         hints = self._sponsorblock(job.episode["id"])  # fetched just before each job (and so each Rewrite)
-        asked = summary.question(job.episode, transcript, hints)
+        given = summary.question(job.episode, transcript, hints)
         started = time.monotonic()
+        current = summary.load(job.folder)  # the Summary a Rewrite replaces; None for the first one
+        worth_it = summary.early(job.folder, current)
+        if worth_it is None:
+            worth_it, _ = self._write(instructions, given + summary.WORTH_IT_ASK, job,
+                                      lambda text: summary.checked_worth_it(text, transcript))
+            with writing():
+                summary.save_early(job.folder, worth_it, current)
+            if current is None:  # a Rewrite keeps the current Summary's verdict until the new one is saved
+                job.episode["worth_it"] = summary.brief({"worth_it": worth_it})  # Home's verdict chip, early
+        job.progress(None, WRITING_THE_REST)  # saved, so the chip and these words show now
+        made, ai = self._write(instructions, given + summary.rest_ask(worth_it), job,
+                               lambda text: summary.checked(text, transcript, raw, job.episode.get("description") or "",
+                                                            summary.not_ads(transcript), worth_it))
+        made = {"written": datetime.now(UTC).isoformat(timespec="microseconds"), "ai": ai} | made
+        with writing():  # names may have changed meanwhile, but not while it is written
+            now = json.loads((job.folder / "transcript.json").read_text())
+            summary.replace(job.folder, made, now, job.episode)  # a Rewrite: the old one is kept as an older one
+            summary.forget_early(job.folder)
+        job.episode["worth_it"] = summary.brief(made)  # Home's verdict chip
+        job.episode.setdefault("models", {})["summary"] = ai
+        job.episode.setdefault("timings", {})["summary"] = round(time.monotonic() - started, 1)
+
+    def _write(self, instructions: str, asked: str, job: Job, check: Callable[[str], dict]) -> tuple[dict, str]:
+        """One AI job: its checked reply and the AI that wrote it. Tried once more without a word if it broke; then
+        StepFailed. WaitForAI and Cancelled go through."""
         problems = []
         ai = self._ai.name()
         message = DIDNT_COME_OUT  # what the last try's trouble says to the user
@@ -361,18 +389,8 @@ class WriteSummary(Step):
                     f"{ai} took too long to write the Summary."
                 continue
             try:
-                made = summary.checked(reply.text, transcript, raw, job.episode.get("description") or "",
-                                       summary.not_ads(transcript))
+                return check(reply.text), reply.ai
             except summary.BadOutput as bad:
                 problems.append(f"{bad}\n\n{reply.text}")
                 message = DIDNT_COME_OUT
-                continue
-            made = {"written": datetime.now(UTC).isoformat(timespec="microseconds"), "ai": reply.ai} | made
-            with writing():  # names may have changed meanwhile, but not while it is written
-                now = json.loads((job.folder / "transcript.json").read_text())
-                summary.replace(job.folder, made, now, job.episode)  # a Rewrite: the old one is kept as an older one
-            job.episode["worth_it"] = summary.brief(made)  # Home's verdict chip
-            job.episode.setdefault("models", {})["summary"] = reply.ai
-            job.episode.setdefault("timings", {})["summary"] = round(time.monotonic() - started, 1)
-            return
         raise StepFailed(message, PRESS_RETRY, "\n\n---\n\n".join(problems))

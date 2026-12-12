@@ -134,8 +134,9 @@ export function SummaryView({
   )
 }
 
-/** Worth it?: the verdict and why, the TL;DR, who it's for, and the Best part with ▶ (if one stands out). */
-function WorthItPart({ worth, player }: { worth: WorthIt; player: Player }) {
+/** Worth it?: the verdict and why, the TL;DR, who it's for, and the Best part with ▶ (if one stands out). Also shown
+ * on its own while the rest of the first Summary is written. */
+export function WorthItPart({ worth, player }: { worth: WorthIt; player: Player }) {
   const best = worth.best_part
   return (
     <Part title="Worth it?">
