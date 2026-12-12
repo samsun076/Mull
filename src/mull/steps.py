@@ -356,7 +356,7 @@ class WriteSummary(Step):
             if current is None:  # a Rewrite keeps the current Summary's verdict until the new one is saved
                 job.episode["worth_it"] = summary.brief({"worth_it": worth_it})  # Home's verdict chip, early
         job.progress(None, WRITING_THE_REST)  # saved, so the chip and these words show now
-        made, ai = self._write(instructions, given + summary.rest_ask(worth_it), job,
+        made, ai = self._write(instructions, given + summary.rest_ask(worth_it, transcript), job,
                                lambda text: summary.checked(text, transcript, raw, job.episode.get("description") or "",
                                                             summary.not_ads(transcript), worth_it))
         made = {"written": datetime.now(UTC).isoformat(timespec="microseconds"), "ai": ai} | made
