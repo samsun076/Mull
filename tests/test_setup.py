@@ -78,6 +78,7 @@ def test_a_download_stopped_by_a_restart_carries_on_at_the_next_start(opened, mo
     start_server.stop()
 
     models.finish()
+    wait_for(lambda: models.answered >= 1)  # the stopped server's download comes back, but that server is gone
     start_server()
     wait_for(lambda: json.loads((settings_dir / "settings.json").read_text()).get("models_ready") is True)
     wait_for(lambda: json.loads((settings_dir / "settings.json").read_text()).get("best_model_ready") is True)
