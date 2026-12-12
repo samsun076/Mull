@@ -406,6 +406,8 @@ export async function switchSummary(
 
 /** Settings (spec §11, docs/api.md Settings). Saved by the server in settings.json as soon as they change. */
 export type Look = 'system' | 'light' | 'dark'
+/** How Mull looks whenever it is light (Settings › Look › Light style). Mist is the default. */
+export type LightStyle = 'mist' | 'linen'
 export type Quality = 'fast' | 'best'
 export type Model = { id: string; name: string }
 export type SettingsAI = { id: string; name: string; set_up: boolean; models: Model[]; model: string }
@@ -419,6 +421,7 @@ export type Settings = {
   /** The models every Episode needs, as on the Setup page. */
   models_download: ModelsState
   look: Look
+  light_style: LightStyle
   episode_folder: string
   episodes: number
   version: string
@@ -429,6 +432,7 @@ export type SettingsChange = Partial<{
   models: Record<string, string>
   transcript_quality: Quality
   look: Look
+  light_style: LightStyle
 }>
 export type SummaryPrompt = { prompt: string; edited: boolean }
 

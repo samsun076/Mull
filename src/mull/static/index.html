@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Mull</title>
+    <!-- Boot: the server writes the saved Look and light style on <html> (data-look, data-light). This turns the Look
+         into light or dark before first paint, so the page never flashes the wrong theme. lib/theme.ts takes over. -->
+    <script>
+      (function () {
+        var root = document.documentElement
+        var forced = new URLSearchParams(location.search).get('theme')
+        var look = root.dataset.look
+        var mac = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
+        var dark = forced ? forced === 'dark' : look === 'dark' || (look !== 'light' && mac)
+        root.classList.toggle('dark', dark)
+      })()
+    </script>
     <script type="module" crossorigin src="/assets/app.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index.css">
   </head>

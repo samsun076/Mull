@@ -20,7 +20,7 @@ The opening URL. `mull` prints one at start (its code works for 10 min); the lau
 The lasting token is made once and kept in `token` in the settings folder (mode 0600, readable only by the user), so a window left open keeps working after the server restarts.
 
 ### `GET /` and `GET /assets/*`
-The prebuilt web app (HTML, JS, CSS, fonts).
+The prebuilt web app (HTML, JS, CSS, fonts). The page (`/` or `/index.html`, never cached) carries the saved Look on `<html>` as `data-look="system|light|dark"` and `data-light="mist|linen"`; its inline boot script turns the Look into light or dark before first paint, so it never flashes the wrong theme.
 
 ### `GET /api/events`
 Live updates as Server-Sent Events (`text/event-stream`). Each event:
@@ -463,6 +463,7 @@ Settings (spec §11) save as soon as they change, in `settings.json` in the sett
   "best_model": { "state": "missing", "percent": null, "error": null },
   "models_download": <Models>,
   "look": "system",
+  "light_style": "mist",
   "episode_folder": "/Users/you/Mull",
   "episodes": 12,
   "version": "0.1.0",
@@ -473,11 +474,12 @@ Settings (spec §11) save as soon as they change, in `settings.json` in the sett
 - `model`: the Model picked for that AI. "Recommended" passes no model, so the AI uses its own default. For Claude the others go to `claude --model <id>` for every new helper (Chats, Recaps, Speaker names, Summaries).
 - `best_model`: the Best Transcript model (4.3 GB). `state`: `missing` · `downloading` (`percent` 0–100) · `ready` · `failed` (`error`: why). Picked but not all here when the server starts (it stopped mid-download): the download carries on by itself.
 - `models_download`: the models every Episode needs, as `models` in `GET /api/setup`.
+- `look`: Settings › Look › Mode (`system` · `light` · `dark`). `light_style`: how Mull looks whenever it is light (`mist`, the default, · `linen`).
 - `episodes`: how many Episodes are in the Episode folder.
 - `move_problem`: `null`, or one sentence saying Mull couldn't move a folder from its old name (Pod_Convo) to its own, so it still uses the old one. On start, `mull` renames `~/Library/Application Support/Pod_Convo/` to `…/Mull/` and the Episode folder `~/Pod_Convo/` to `~/Mull/` (only while settings point at that old default), once, never copying or deleting; not while Pod_Convo itself is still running. A later start that manages it clears this.
 
 #### `PATCH /api/settings`
-Change any of `default_ai`, `models` (`{ "<AI id>": "<model id>" }`), `transcript_quality` (`fast` · `best`), `look` (`system` · `light` · `dark`). `200` with the settings as `GET` gives them. `422` a value it doesn't have, or a Default AI that isn't set up.
+Change any of `default_ai`, `models` (`{ "<AI id>": "<model id>" }`), `transcript_quality` (`fast` · `best`), `look` (`system` · `light` · `dark`), `light_style` (`mist` · `linen`). `200` with the settings as `GET` gives them. `422` a value it doesn't have, or a Default AI that isn't set up.
 
 Picking `best` starts downloading the Best model in the background (also again after a failed download: that is Retry); `best_model` events show its progress. The quality only changes Transcripts not yet made.
 

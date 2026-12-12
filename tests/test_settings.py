@@ -20,6 +20,25 @@ def test_settings_start_from_the_defaults(opened, settings_dir, episode_folder):
     assert got["default_ai"] == "claude"
 
 
+def test_the_light_style_is_mist_until_linen_is_picked(opened, settings_dir):
+    _, client = opened
+    assert client.get("/api/settings").json()["light_style"] == "mist"
+    assert client.patch("/api/settings", json={"light_style": "linen"}).json()["light_style"] == "linen"
+    assert json.loads((settings_dir / "settings.json").read_text())["light_style"] == "linen"
+    assert client.patch("/api/settings", json={"light_style": "classic"}).status_code == 422
+
+
+def test_the_page_starts_in_the_saved_look_and_light_style(opened):
+    """No flash: the page itself says the Look and light style, so it paints in them before any script asks."""
+    _, client = opened
+    assert '<html lang="en" data-look="system" data-light="mist">' in client.get("/").text
+    client.patch("/api/settings", json={"look": "light", "light_style": "linen"})
+    page = client.get("/")
+    assert '<html lang="en" data-look="light" data-light="linen">' in page.text
+    assert page.headers["content-type"].startswith("text/html")
+    assert '<html lang="en" data-look="light" data-light="linen">' in client.get("/index.html").text
+
+
 def test_a_change_is_saved_in_settings_json_and_kept(opened, settings_dir):
     _, client = opened
     changed = client.patch("/api/settings", json={"look": "dark", "transcript_quality": "fast"}).json()

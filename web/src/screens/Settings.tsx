@@ -17,6 +17,7 @@ import {
   resetSummaryPrompt,
   saveSummaryPrompt,
   type BestModel,
+  type LightStyle,
   type ModelsState,
   type Settings as SettingsData,
   type SettingsAI,
@@ -26,7 +27,7 @@ import { about, size } from '@/lib/format'
 import { onLive } from '@/lib/live'
 import { openHome } from '@/lib/route'
 import { useSignIn } from '@/lib/signin'
-import { setLook } from '@/lib/theme'
+import { setLightStyle, setLook } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 const SECTIONS = ['AI', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About'] as const
@@ -107,17 +108,28 @@ export function Settings() {
           <Group name="Storage">{settings && <StorageSection settings={settings} moved={setSettings} />}</Group>
           <Group name="Look">
             {settings && (
-              <Row title="Theme">
-                <Segmented
-                  label="Theme"
-                  options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const}
-                  value={settings.look}
-                  onPick={(look) => {
-                    setLook(look)
-                    void change({ look })
-                  }}
-                />
-              </Row>
+              <>
+                <Row title="Mode">
+                  <Segmented
+                    label="Mode"
+                    options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const}
+                    value={settings.look}
+                    onPick={(look) => {
+                      setLook(look)
+                      void change({ look })
+                    }}
+                  />
+                </Row>
+                <Row title="Light style" small="How Mull looks whenever it’s light, also on System when the Mac is.">
+                  <LightStyles
+                    value={settings.light_style}
+                    onPick={(style) => {
+                      setLightStyle(style)
+                      void change({ light_style: style })
+                    }}
+                  />
+                </Row>
+              </>
             )}
           </Group>
           <Group name="About">{settings && <AboutSection version={settings.version} />}</Group>
@@ -177,6 +189,51 @@ function Segmented<T extends string>({ label, options, value, onPick }: {
         </button>
       ))}
     </div>
+  )
+}
+
+const LIGHT_STYLES = [['mist', 'Mist'], ['linen', 'Linen']] as const
+
+/** Mist / Linen, each with a live mini preview in its own colours. */
+function LightStyles({ value, onPick }: { value: LightStyle; onPick: (style: LightStyle) => void }) {
+  return (
+    <div role="group" aria-label="Light style" className="flex gap-styles-gap">
+      {LIGHT_STYLES.map(([id, name]) => (
+        <button
+          key={id}
+          aria-pressed={value === id}
+          onClick={() => value !== id && onPick(id)}
+          className={cn(
+            'flex flex-col items-center gap-style-label rounded-lg p-style-pad text-settings-small font-medium text-muted-foreground',
+            value === id && 'text-foreground shadow-style-on',
+          )}
+        >
+          <StylePreview style={id} />
+          {name}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** A tiny page in one light style (theme.css gives [data-light-swatch] that style's tokens): a card with two lines of
+ * text on its background, an accent bar and a quiet one. */
+function StylePreview({ style }: { style: LightStyle }) {
+  return (
+    <span
+      aria-hidden
+      data-light-swatch={style}
+      className="flex h-swatch-height w-swatch flex-col gap-swatch-gap rounded-md bg-background p-swatch-pad shadow-hairline"
+    >
+      <span className="flex flex-1 flex-col justify-center gap-swatch-gap rounded-sm bg-card px-swatch-pad shadow-swatch">
+        <i className="h-swatch-line w-3/4 rounded-pill bg-foreground" />
+        <i className="h-swatch-line w-1/2 rounded-pill bg-muted-foreground" />
+      </span>
+      <span className="flex gap-swatch-gap">
+        <i className="h-swatch-line w-1/3 rounded-pill bg-primary" />
+        <i className="h-swatch-line flex-1 rounded-pill bg-card2" />
+      </span>
+    </span>
   )
 }
 

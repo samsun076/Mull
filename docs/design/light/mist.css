@@ -1,0 +1,32 @@
+/* Mist · keep the photograph in Home, lift the input out of it. */
+:root:not(.dark) {
+  --bg: #f3f6fb;
+  --bg2: #ffffff;
+  --card: #ffffff;
+  --card2: #e2e9f4;
+  --line: rgb(28 43 75 / 15%);
+  --line2: rgb(28 43 75 / 20%);
+  --ink: #111827;
+  --muted: #404d65;
+  /* Inherit some label colour so the count reverses with the active Channel. */
+  --dim: color-mix(in srgb, currentColor 54%, #838da0);
+  --accent: #c13904;
+  --on: #fff;
+  --soft: #fff0e7;
+  --chip: #fff3ed;
+  --chip-ink: #903208;
+  --red: #b41439;
+  --redsoft: #ffe8ee;
+  /* A warning may sit on the always-black first Video or a pale shelf. */
+  --amber: oklch(from currentColor calc(0.33 + 0.55 * l) 0.12 70);
+  --ambersoft: #ffefd3;
+  --green: #096443;
+  --greensoft: #d9f5e8;
+  --pop: #fff;
+  --glass: rgb(255 255 255 / 89%);
+  --scrim: rgb(13 24 47 / 31%);
+  --sh: inset 0 1px 0 white, 0 2px 4px rgb(24 40 74 / 8%), 0 14px 36px -8px rgb(24 40 74 / 20%);
+  --speaker: #52617b;
+  --home-glow-opacity: 0.28;
+  --more-thumb-opacity: 0.2;
+}

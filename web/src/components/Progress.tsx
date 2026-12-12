@@ -8,7 +8,7 @@ export function Progress({ value, className }: { value: number; className?: stri
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={cn('h-bar overflow-hidden rounded-pill bg-line-strong', className)}
+      className={cn('h-bar overflow-hidden rounded-pill bg-track', className)}
     >
       <div className="h-full rounded-pill bg-primary transition-[width]" style={{ width: `${value}%` }} />
     </div>

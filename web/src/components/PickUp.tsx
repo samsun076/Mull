@@ -95,7 +95,7 @@ export function StartHere({ episode }: { episode: Episode }) {
         <>
           {episode.status === 'working' && episode.progress !== null && (
             <div className="h-big-bar overflow-hidden rounded-pill bg-big-pill">
-              <div className="h-full rounded-pill bg-primary transition-[width]" style={{ width: `${episode.progress}%` }} />
+              <div className="h-full rounded-pill bg-big-bar transition-[width]" style={{ width: `${episode.progress}%` }} />
             </div>
           )}
           <small className="text-note font-medium text-big-muted">{statusText(episode)}</small>
