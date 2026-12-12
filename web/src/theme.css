@@ -1,5 +1,5 @@
 /*
- * Pod_Convo theme · look D ("Mix").
+ * Mull theme · look D ("Mix").
  * THE one file for every colour, font, size and spacing. Light and dark both live here.
  * Values copied from prototypes/final-look.prototype.html?variant=D (branch prototype/look-and-feel).
  * Components use only the Tailwind names mapped at the bottom (bg-background, text-hero, h-paste…).
@@ -36,13 +36,13 @@
   --amber: #c27c0e;
   --ambersoft: color-mix(in srgb, var(--amber) 14%, var(--bg)); /* a banner that waits (an AI to sign in) */
   --green: #15803d;
+  --greensoft: color-mix(in srgb, var(--green) 14%, var(--bg)); /* Worth the full watch */
   --pop: #fff;
   --glass: rgba(255, 255, 255, 0.7);
   --scrim: rgba(0, 0, 0, 0.18); /* behind the "Delete this Chat?" box */
   --sh: 0 0 0 1px var(--line);
   --speaker: #7a7a85; /* an unnamed Speaker's round mark */
   --video-bg: #000;
-  --logo-end: #ffb03a;
   --home-glow-opacity: 0.38; /* Home's thumbnail glow */
   --more-thumb-opacity: 0.3; /* the Show's thumbnail behind More from ‹Show› */
   color-scheme: light;
@@ -69,13 +69,13 @@
   --amber: #ffbb3d;
   --ambersoft: color-mix(in srgb, var(--amber) 14%, var(--bg));
   --green: #3ddc84;
+  --greensoft: color-mix(in srgb, var(--green) 14%, var(--bg));
   --pop: #1a1a1d;
   --glass: rgba(18, 18, 20, 0.72);
   --scrim: rgba(0, 0, 0, 0.5);
   --sh: 0 0 0 1px var(--line);
   --speaker: #7a7a85;
   --video-bg: #000;
-  --logo-end: #ffb03a;
   --home-glow-opacity: 0.55;
   --more-thumb-opacity: 0.35;
   color-scheme: dark;
@@ -150,6 +150,13 @@
   --color-amber: var(--amber);
   --color-amber-soft: var(--ambersoft);
   --color-green: var(--green);
+  /* Worth it?'s verdicts: TL;DR is enough (quiet), Watch the best part (accent), Worth the full watch (green) */
+  --color-verdict-tldr: var(--line2); /* see-through, so it shows on a card and on the grey Worth it? box */
+  --color-verdict-tldr-foreground: var(--ink);
+  --color-verdict-best: var(--chip);
+  --color-verdict-best-foreground: var(--chip-ink);
+  --color-verdict-full: var(--greensoft);
+  --color-verdict-full-foreground: var(--green);
   --color-glass: var(--glass);
   --color-ink: var(--ink); /* the on-state of pill tabs: ink on bg */
   --color-speaker: var(--speaker);
@@ -239,12 +246,15 @@
   --text-moment: 12px; /* moment cards under an answer */
   --text-moment--line-height: 1.4;
   --text-moment-head: 11.5px;
+  --text-verdict: 11.5px; /* Worth it?'s verdict chip (Home, and the Summary tab) */
+  --text-verdict--line-height: 1.4;
+  --text-verdict--font-weight: 600;
   --text-tip: 12.5px; /* the box a ▶ chip shows on hover */
   --text-tip--line-height: 1.45;
   --text-kept-q: 13px; /* a Kept answer's question */
   --text-kept: 14.5px; /* a Kept answer */
   --text-kept--line-height: 1.62;
-  --text-logo: 17px; /* "Pod_Convo" in the top bar */
+  --text-logo: 17px; /* "Mull" in the top bar */
   --text-logo--letter-spacing: -0.02em;
   --text-logo--font-weight: 800;
   /* Home */
@@ -291,7 +301,7 @@
   --text-setup-title--font-weight: 800;
   --text-setup-lead: 14.5px;
   --text-cmd: 12px; /* the install command, mono */
-  --text-stopped: 26px; /* "Pod_Convo stopped." */
+  --text-stopped: 26px; /* "Mull stopped." */
   --text-stopped--letter-spacing: -0.025em;
   --text-stopped--font-weight: 800;
 
@@ -392,6 +402,12 @@
   --spacing-chapter-y: 7px;
   /* the Summary */
   --spacing-summary-gap: 28px; /* between its parts */
+  --spacing-worth: 16px; /* inside the Worth it? box */
+  --spacing-worth-gap: 10px; /* between its lines */
+  --spacing-worth-label: 92px; /* "Who it's for", "Best part" */
+  --spacing-tldr-x: 18px; /* the TL;DR's bullets */
+  --spacing-verdict-x: 8px;
+  --spacing-verdict-y: 2px;
   --spacing-kp-gap: 12px;
   --spacing-kp-y: 9px;
   --spacing-kp-num: 16px;
@@ -512,9 +528,7 @@
   --spacing-badge-gap: 6px;
   /* the top bar's logo */
   --spacing-logo: 20px;
-  --spacing-logo-glyph: 12px;
   --spacing-logo-gap: 8px;
-  --radius-logo: 7px;
   /* Settings */
   --container-settings: 980px;
   --spacing-settings-nav: 180px; /* the section list */
@@ -619,11 +633,6 @@
 }
 @utility setup-glow {
   background: radial-gradient(closest-side, var(--soft), transparent);
-}
-
-/* The logo's square: the orange accent fading to amber, as in the mockup. */
-@utility logo-mark {
-  background-image: linear-gradient(135deg, var(--accent), var(--logo-end));
 }
 
 /* Home's thumbnail glow: stronger in dark. */

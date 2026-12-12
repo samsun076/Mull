@@ -1,6 +1,6 @@
 """Speaker names (spec §6.5): the AI guesses them after Find who is speaking; the user confirms, renames or merges."""
 
-from pod_convo.names import question
+from mull.names import question
 
 
 def line(speaker, start, text):

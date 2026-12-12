@@ -5,8 +5,8 @@ import { search, type Found } from '@/lib/api'
 import { clock, length } from '@/lib/format'
 import { openHub, openMoment } from '@/lib/route'
 
-const OPEN = 'pod-convo:search'
-const LABEL = 'Search Episodes and Transcripts'
+const OPEN = 'mull:search'
+const LABEL = 'Search Videos and Transcripts'
 const WAIT_MS = 150 // after the last key, before asking the server
 
 /** Opens the search window (as ⌘K does). */

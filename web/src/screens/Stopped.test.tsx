@@ -33,8 +33,8 @@ test('server gone while a window is open: the Stopped page, which reconnects by 
   up = false
   await act(async () => streamDrops())
 
-  expect(screen.getByRole('heading', { name: 'Pod_Convo stopped.' })).toBeInTheDocument()
-  expect(screen.getByText(/Open it again from the Pod_Convo launcher/)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Mull stopped.' })).toBeInTheDocument()
+  expect(screen.getByText(/Open it again from the Mull launcher/)).toBeInTheDocument()
   expect(screen.getByText('This page reconnects by itself if it comes back.')).toBeInTheDocument()
 
   await act(async () => vi.advanceTimersByTime(3000))
@@ -49,14 +49,14 @@ test('a dropped stream with the server still up is not the Stopped page', async 
   render(<App />)
   await act(async () => streamDrops())
   await act(async () => vi.advanceTimersByTime(1000))
-  expect(screen.queryByRole('heading', { name: 'Pod_Convo stopped.' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Mull stopped.' })).not.toBeInTheDocument()
 })
 
 test('the Stopped page reloads as soon as the live stream is back', async () => {
   render(<App />)
   up = false
   await act(async () => streamDrops())
-  expect(screen.getByRole('heading', { name: 'Pod_Convo stopped.' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Mull stopped.' })).toBeInTheDocument()
 
   act(() => FakeSource.emit('hello', {}))
   expect(reload).toHaveBeenCalledTimes(1)

@@ -7,7 +7,7 @@ import { useRef, useState, type PointerEvent } from 'react'
 export const MIN_LEFT = 25
 export const MAX_LEFT = 70
 export const DEFAULT_LEFT = 42
-const KEY = 'pod_convo.hub_left'
+const KEY = 'mull.hub_left'
 
 export const clampLeft = (percent: number) => Math.min(MAX_LEFT, Math.max(MIN_LEFT, percent))
 

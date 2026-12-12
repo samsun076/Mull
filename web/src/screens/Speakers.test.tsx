@@ -118,13 +118,13 @@ test('a failed Save keeps the form open with an error; a failed Looks right says
   const bar = await screen.findByRole('status', { name: 'Speaker names' })
 
   fireEvent.click(within(bar).getByRole('button', { name: 'Looks right' }))
-  expect(await within(bar).findByText("Pod_Convo couldn't save the names. Try again.")).toBeInTheDocument()
+  expect(await within(bar).findByText("Mull couldn't save the names. Try again.")).toBeInTheDocument()
 
   fireEvent.click(within(bar).getByRole('button', { name: 'Edit' }))
   const form = screen.getByRole('form', { name: 'Edit Speaker names' })
   fireEvent.change(within(form).getByRole('textbox', { name: 'Speaker 2' }), { target: { value: 'Paul' } })
   fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
 
-  expect(await within(form).findByText("Pod_Convo couldn't save the names. Try again.")).toBeInTheDocument()
+  expect(await within(form).findByText("Mull couldn't save the names. Try again.")).toBeInTheDocument()
   expect(within(form).getByRole('textbox', { name: 'Speaker 2' })).toHaveValue('Paul')
 })

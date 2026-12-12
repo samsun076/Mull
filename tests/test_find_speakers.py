@@ -8,7 +8,7 @@ from conftest import TOKEN
 from test_line import add, episode_json, settled, status, wait_for
 from test_make_transcript import episode_dir
 
-from pod_convo.server import COOKIE
+from mull.server import COOKIE
 
 
 @pytest.fixture
@@ -76,7 +76,7 @@ def test_when_both_fail_the_card_turns_red_and_the_audio_is_kept_for_retry(opene
     wait_for(lambda: status(client, "1bR0gtecoHU")["status"] == "failed")
     card = status(client, "1bR0gtecoHU")
     assert card["step"] == "speakers"
-    assert card["error"]["message"] == "Pod_Convo couldn't find who is speaking."
+    assert card["error"]["message"] == "Mull couldn't find who is speaking."
     assert "Nemotron 3 crashed" in card["error"]["details"] and "out of memory" in card["error"]["details"]
     assert (episode_dir(episode_folder, "1bR0gtecoHU") / "audio.webm").exists()
 

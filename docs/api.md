@@ -1,20 +1,20 @@
-# Pod_Convo API
+# Mull API
 
 The web app talks to the server **only** through the endpoints below. Anything not listed here is not part of the API.
 
 ## Safety rules (every request)
 
-- The server listens on `127.0.0.1` only, on one fixed port: **47474** (`POD_CONVO_PORT` overrides it, for development only).
+- The server listens on `127.0.0.1` only, on one fixed port: **47474** (`MULL_PORT` overrides it, for development only).
 - The `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`.
 - If an `Origin` header is sent, it must be `http://127.0.0.1:<port>` or `http://localhost:<port>`.
-- Every request except `GET /open` must carry the `pod_convo_token` cookie.
+- Every request except `GET /open` must carry the `mull_token` cookie.
 - A request that breaks any rule gets **`403`** with a short plain-text body.
 
 ## Endpoints
 
 ### `GET /open?code=<code>`
-The opening URL. `pod-convo` prints one at start (its code works for 10 min); the launcher gets a fresh one from `POST /api/code`. A code works **once**. The URL never carries the lasting token.
-- Good code: sets the `pod_convo_token` cookie (HttpOnly, SameSite=Strict) to the lasting token and redirects (`303`) to `/`.
+The opening URL. `mull` prints one at start (its code works for 10 min); the launcher gets a fresh one from `POST /api/code`. A code works **once**. The URL never carries the lasting token.
+- Good code: sets the `mull_token` cookie (HttpOnly, SameSite=Strict) to the lasting token and redirects (`303`) to `/`.
 - Wrong, used or expired code: `403`.
 
 The lasting token is made once and kept in `token` in the settings folder (mode 0600, readable only by the user), so a window left open keeps working after the server restarts.
@@ -48,7 +48,7 @@ The stream starts with `hello` (`{}`), then sends every event the server publish
 
 Each open stream counts as one open window. The server quits itself after 30 min with no stream open, no Episode in line, working or waiting (also waiting for a usage limit to lift; not waiting for sign-in or an AI), and no models downloading.
 
-When the stream drops and the server doesn't answer, the web app shows the full "Pod_Convo stopped." page. It reloads once the server is back: when the stream says `hello` again, or when asking every second gets an answer.
+When the stream drops and the server doesn't answer, the web app shows the full "Mull stopped." page. It reloads once the server is back: when the stream says `hello` again, or when asking every second gets an answer.
 
 ### `GET /api/episodes`
 Every Episode in the library, newest added first. Found by **scanning folders** (`<Episode folder>/<Show>/<Episode>/episode.json`); there is no index file, so a copied-in Episode folder shows up.
@@ -78,7 +78,8 @@ An **Episode card**:
   "opened": null,
   "ready_at": null,
   "show_url": "https://www.youtube.com/channel/UCESLZhusAkFfsNsApnjF_Cg",
-  "new": false
+  "new": false,
+  "worth_it": null
 }
 ```
 
@@ -95,20 +96,21 @@ An **Episode card**:
 - `added`: when it was pasted (ISO time, UTC). `opened`: when its Hub was last opened (see `POST /api/episodes/{id}/opened`), or `null` if never.
 - `show_url`: the Show on YouTube (Home's **More from ‹Show›** tile), or `null` if YouTube didn't say.
 - `ready_at`: when it last became `ready` (ISO time, UTC), or `null`. An `opened` before it (the Hub opened while the Episode was still being made) doesn't count as opened since it was ready: Home still shows it in **Ready for you**. A Rewrite of an older Episode that has no `ready_at` fills it in (it was ready).
+- `worth_it`: the current Summary's verdict and TL;DR, `{ "verdict": "tldr" | "best_part" | "full", "tldr": [ "…" ] }` (Home's verdict chip; hover shows the TL;DR), or `null` with no Summary or one written before Worth it? existed. Saved in `episode.json` whenever a Summary becomes current (written, rewritten, or an older version picked).
 - `new`: it became `ready` while no app window was open, and hasn't been opened since then (Home shows **New**). The line saves `ready_at` and `finished_away` in `episode.json` when an Episode becomes ready.
 
 Episodes are processed **one at a time, in paste order** (the line). Get the audio downloads `bestaudio[acodec=opus]/bestaudio` with no re-encode into the Episode folder as `audio.<ext>`. If it fails, the app updates yt-dlp and tries once more by itself; only then is the Episode `failed`.
 
-Make the Transcript (`transcript`) runs local speech-to-text (Cohere Transcribe 2 Nano via mlx-audio, `verbatim`; Best = the 2B model, `"transcript_quality": "best"` in `settings.json`). Models download on first use into `<settings folder>/models/`. If the main engine fails, the hidden fallback (mlx-whisper large-v3-turbo) runs silently; only if both fail is the Episode `failed` ("Pod_Convo couldn't make the Transcript."). It writes into the Episode folder:
+Make the Transcript (`transcript`) runs local speech-to-text (Cohere Transcribe 2 Nano via mlx-audio, `verbatim`; Best = the 2B model, `"transcript_quality": "best"` in `settings.json`). Models download on first use into `<settings folder>/models/`. If the main engine fails, the hidden fallback (mlx-whisper large-v3-turbo) runs silently; only if both fail is the Episode `failed` ("Mull couldn't make the Transcript."). It writes into the Episode folder:
 - `raw/speech-to-text.json`: the engine's own output (segments with word times).
 - `transcript.json`: `{ "speakers": [ {"id": "S1", "name": null, "role": null, "confirmed": false} ], "lines": [ {"speaker": "S1", "start": 0.0, "end": 21.4, "text": "…", "words": [ {"text": "Welcome", "start": 0.0, "end": 0.4}, … ] }, … ] }`. Built from words and cleaned (see Find who is speaking below); a new line (paragraph) at every Speaker change, and at a sentence end followed by a ≥1 s pause, or a ≥0.3 s pause once the paragraph is 30 s long. One Speaker until Find who is speaking runs.
 - `.transcript-so-far.json` (only while it runs): the same shape as `transcript.json`, built from what has been heard so far (Cohere reports each 35 s window as it goes; the Whisper fallback only at the end). Removed once `transcript.json` is written.
 - `transcript.md`: the readable twin; each paragraph starts with a link `[hh:mm:ss](https://www.youtube.com/watch?v=<id>&t=<s>s)`.
 - `episode.json` gains `"models": {"speech_to_text": "<model repo>"}` and `"timings": {"transcript": <seconds>}`.
 
-Debug only: start the server with `POD_CONVO_FAIL_SPEECH=1` to make the main engine fail, so the fallback runs.
+Debug only: start the server with `MULL_FAIL_SPEECH=1` to make the main engine fail, so the fallback runs.
 
-Find who is speaking (`speakers`) runs the speaker-label helper (Nemotron 3 offline; the helper switches to community-1 by itself if Nemotron 3 fails, and if the whole run breaks the app tries community-1 silently). Only if both fail is the Episode `failed` ("Pod_Convo couldn't find who is speaking."); if the helper itself can't be downloaded, "Pod_Convo couldn't download its speaker-label helper." (or it waits for the internet). Then the Transcript is rebuilt from the words in `raw/speech-to-text.json`:
+Find who is speaking (`speakers`) runs the speaker-label helper (Nemotron 3 offline; the helper switches to community-1 by itself if Nemotron 3 fails, and if the whole run breaks the app tries community-1 silently). Only if both fail is the Episode `failed` ("Mull couldn't find who is speaking."); if the helper itself can't be downloaded, "Mull couldn't download its speaker-label helper." (or it waits for the internet). Then the Transcript is rebuilt from the words in `raw/speech-to-text.json`:
 - each word gets the Speaker who talks most during it; a word in no turn takes the nearest one; 1–2 words flipped to another Speaker in the middle of a sentence go back (a short reply like "Yeah." stays);
 - at most 8 Speakers; one with under 1 min of talk (or under 5% of all talk, for short Episodes) is merged into the nearest Speaker; Speakers are numbered `S1`, `S2`… in the order they first speak;
 - clean-up, fixed rules, words never reworded and each kept word keeps its own time: fillers (`um, uh, uhm, er, erm, hmm, mm, mhm`) dropped with the commas and capitals around them fixed; a word said exactly twice in a row merged (not 3+ times, not on-purpose repeats like "no, no", "very, very"); fake full stops and capitals at Cohere's 35 s window edges mended; a Speaker cut off mid-sentence ends with "—" and the next Speaker starts with a capital.
@@ -119,10 +121,12 @@ Guess Speaker names (`names`, spec §6.5) runs right after, behind the scenes: o
 
 **Waiting for an AI** (spec §4 No AI yet): with no AI set up, the Default AI signed out, or at its usage limit, Guess Speaker names (and so the Summary behind it) or Write the Summary **waits**: the Episode gets `status: "waiting_ai"` with `waiting_for_ai`, and the line moves on to the next Episode (the Transcript is already done, so Chat works). Meanwhile names stay "Speaker N" and the user can still name them with Edit. It carries on by itself: the line looks again every 30 s at most (asking the Default AI whether it is signed in at most once a minute; a usage limit only once `resets_at` has passed, or 30 min if it didn't say), and at once whenever `GET /api/<ai>/sign-in` finds that AI signed in (the web app checks on window focus and after **Sign in**). The Episode then goes back in line in its old place.
 
-Write the Summary (`summary`, spec §6.6) runs after the names: one AI job, run like the names job, with up to 10 min. The same job finds the **Ad breaks**. Just before it (so also on each Rewrite and Retry) the app fetches SponsorBlock's `sponsor` and `selfpromo` segments for the video, once, never polling: `GET https://sponsor.ajay.app/api/skipSegments/<first 5 hex chars of sha256(video id)>?categories=["sponsor","selfpromo"]` (the privacy endpoint: SponsorBlock can't tell which video it was; the app keeps only that video's segments). No segments, a 404 or no answer just means no hints, never "no ads". The AI is told the prompt (`summary-prompt.md` in the settings folder if it exists, else the default that ships with the app in `src/pod_convo/summary-prompt.md`) followed by a fixed format, so the prompt can change how it writes but never which parts exist. It is asked with the YouTube title, channel, description and chapters (hints only), the SponsorBlock segments (`[00:12:20]–[00:14:47] sponsor`, hints only), the stretches the user said are **Not an ad** (if any, "treat them as normal talk"), the Speakers (`S2 = Paul Christiano (guest)`), then the whole Transcript, one `[hh:mm:ss] S1: <text>` per line. It answers JSON:
+Write the Summary (`summary`, spec §6.6) runs after the names: one AI job, run like the names job, with up to 10 min. The same job finds the **Ad breaks**. Just before it (so also on each Rewrite and Retry) the app fetches SponsorBlock's `sponsor` and `selfpromo` segments for the video, once, never polling: `GET https://sponsor.ajay.app/api/skipSegments/<first 5 hex chars of sha256(video id)>?categories=["sponsor","selfpromo"]` (the privacy endpoint: SponsorBlock can't tell which video it was; the app keeps only that video's segments). No segments, a 404 or no answer just means no hints, never "no ads". The AI is told the prompt (`summary-prompt.md` in the settings folder if it exists, else the default that ships with the app in `src/mull/summary-prompt.md`) followed by a fixed format, so the prompt can change how it writes but never which parts exist. It is asked with the YouTube title, channel, description and chapters (hints only), the SponsorBlock segments (`[00:12:20]–[00:14:47] sponsor`, hints only), the stretches the user said are **Not an ad** (if any, "treat them as normal talk"), the Speakers (`S2 = Paul Christiano (guest)`), then the whole Transcript, one `[hh:mm:ss] S1: <text>` per line. It answers JSON:
 
 ```json
-{ "theme": "…",
+{ "worth_it": { "tldr": [ "…", "…" ], "for": "…", "best_part": { "from": "00:12:30", "to": "00:25:00", "why": "…" } | null,
+                "verdict": "tldr" | "best_part" | "full", "reason": "…" },
+  "theme": "…",
   "key_points": [ { "text": "…", "at": "00:06:12" } ],
   "topics": [ { "at": "00:00:00", "title": "…", "gist": "…" } ],
   "guests": [ { "speaker": "S2", "name": "…", "bio": "…" } ],
@@ -143,8 +147,9 @@ The app checks it (spec §6.6 Time links):
 - A Best quote is kept only if it is said **word for word** (case and punctuation aside) in one Transcript line and in the raw speech-to-text output (`raw/speech-to-text.json`), ignoring only what clean-up removed (fillers like "uh" and "um", and a word said twice in a row), and runs at most 3 sentences; its time and Speaker are that line's, even if the AI gave another time. It is saved **as said, before clean-up**: the raw words of that stretch, fillers, stutters and their own punctuation included ("We hand them the, um, keys…"), not as the AI or the Transcript wrote it. Fewer than 3 left after the checks (word for word, at most 3 sentences, outside the Ad breaks) is bad output.
 - A Mentioned `url` is kept only if that URL is written in the YouTube description (scheme, `www.`, case and a trailing `/` aside), and is saved as the description writes it; otherwise the item stays, as plain text. A Mentioned time that points at nothing is dropped (the item stays, with no time). The guest's own work goes first.
 - A guest who is the host (`role: "host"`) is dropped; no guests hides the Guest bio part.
+- **Worth it?** (`worth_it`): a missing part, an empty TL;DR, Who it's for or reason, a `verdict` that isn't one of `tldr` (TL;DR is enough), `best_part` (Watch the best part) or `full` (Worth the full watch), `best_part` as the verdict with no Best part, or a Best part whose `from` or `to` points at no Transcript line (a time outside the Episode) or that ends before it starts, is **bad output**. The TL;DR is cut to 3 lines. A Best part becomes whole Transcript lines, like an Ad break.
 
-Bad output is tried once more without a word. If that is bad too, the Episode is `failed` at `summary` with "The Summary didn't come out right." / "Press Retry to write it again." (`details`: why, and both replies), and Retry writes it again. A try that broke another way is retried the same way, and the message says what happened to the last one: "Claude stopped before the Summary was done." (it crashed), "Claude took too long to write the Summary." (no answer in 10 min; `POD_CONVO_SUMMARY_SECONDS` changes that), "Claude couldn't write the Summary." (it answered with an error). A Transcript too big for the AI fails at once: "This Transcript is too big for Claude." / "Pick a model with more room in Settings › AI, or another AI, then Retry." Debug only: `POD_CONVO_FAIL_SUMMARY=1` makes every Summary fail as bad output (no AI is asked). Signed out or a usage limit mid-way: it waits (above). Otherwise it writes `summary.json` (below) and `summary.md` (the readable twin: each part as a heading, time links as YouTube links at that second; rewritten whenever Speaker names change), and adds `"summary": "<AI id>"` to `models` (and `"ai"` to `summary.json`) and `"summary"` to `timings`.
+Bad output is tried once more without a word. If that is bad too, the Episode is `failed` at `summary` with "The Summary didn't come out right." / "Press Retry to write it again." (`details`: why, and both replies), and Retry writes it again. A try that broke another way is retried the same way, and the message says what happened to the last one: "Claude stopped before the Summary was done." (it crashed), "Claude took too long to write the Summary." (no answer in 10 min; `MULL_SUMMARY_SECONDS` changes that), "Claude couldn't write the Summary." (it answered with an error). A Transcript too big for the AI fails at once: "This Transcript is too big for Claude." / "Pick a model with more room in Settings › AI, or another AI, then Retry." Debug only: `MULL_FAIL_SUMMARY=1` makes every Summary fail as bad output (no AI is asked). Signed out or a usage limit mid-way: it waits (above). Otherwise it writes `summary.json` (below) and `summary.md` (the readable twin: each part as a heading, time links as YouTube links at that second; rewritten whenever Speaker names change), and adds `"summary": "<AI id>"` to `models` (and `"ai"` to `summary.json`) and `"summary"` to `timings`.
 
 ### `POST /api/episodes`
 Add an Episode from a pasted link. Body: `{ "link": "<pasted text>", "long_ok": false }`. Checks the link and fetches metadata only (the app's own yt-dlp, `--skip-download`), which takes a few seconds.
@@ -215,6 +220,7 @@ The Episode's Summary and its older versions, `{ "summary": <Summary> | null, "o
 {
   "written": "2026-12-04T10:00:00+00:00",
   "ai": "claude",
+  "worth_it": { "tldr": [ "…" ], "for": "…", "best_part": { "start": 750.0, "end": 1500.0, "why": "…" } | null, "verdict": "best_part", "reason": "…" },
   "theme": "…",
   "key_points": [ { "text": "…", "time": 372.0, "speaker_id": "S2", "speaker": "Paul Christiano", "quote": "<that line's first sentence>" } ],
   "topics": [ { "start": 0.0, "end": 1120.0, "title": "Intro", "gist": "…" } ],
@@ -228,6 +234,7 @@ The Episode's Summary and its older versions, `{ "summary": <Summary> | null, "o
 
 An **Older version**, the one current most recently first (at most 2): `{ "version": "2026-12-04-10-00-00", "written": "…", "ai": "claude", "theme": "…" }`. `version` names it for **switch**.
 
+- `worth_it` is missing in a Summary written before Worth it? existed; the Summary tab then offers **Rewrite to get Worth it?** (a normal Rewrite). `summary.md` starts with it when there is one.
 - A Topic ends where the next one starts; the last one where the Transcript ends.
 - `guests[].name`: the Speaker's name as it is now, else the AI's name for them. `speaker_id` is `null` for a guest who doesn't speak. `[]`: no guest.
 - `ad_breaks`: in seconds, in order, as whole Transcript lines; the Hub folds the lines that start inside one into a grey bar and shows it as a grey "Ad" block in the Topic timeline. Those the user said are Not an ad are left out here (`summary.json` keeps the AI's own list).
@@ -247,7 +254,7 @@ An **Older version**, the one current most recently first (at most 2): `{ "versi
 - `200` `{ "summary": <Summary>, "older": [ <Older version>, … ] }`. `404` no such Episode, no Summary, or no Ad break starts there.
 
 ### `POST /api/episodes/{id}/speakers`
-**Looks right** or a saved **Edit** of the Speaker names (spec §6.5). Body: `{ "names": { "S2": "Paul Christiano", … }, "seen": { "S1": "Dwarkesh Patel", "S2": null, … } }`: only the Speakers listed in `names` change; `""` or `null` makes one "Speaker N" again; `{ "names": {} }` (Looks right) changes no name. The web app sends only the names the user changed, so a guess that lands while Edit is open is kept. `seen` (optional) is the names the user was looking at (`null`: "Speaker N"): afterwards the Speakers they changed, and those still named as they saw them, are `confirmed`, so a guess that landed meanwhile isn't confirmed unseen. Without `seen`, every Speaker is `confirmed`. If it fails, the Hub says "Pod_Convo couldn't save the names. Try again." and keeps the form open.
+**Looks right** or a saved **Edit** of the Speaker names (spec §6.5). Body: `{ "names": { "S2": "Paul Christiano", … }, "seen": { "S1": "Dwarkesh Patel", "S2": null, … } }`: only the Speakers listed in `names` change; `""` or `null` makes one "Speaker N" again; `{ "names": {} }` (Looks right) changes no name. The web app sends only the names the user changed, so a guess that lands while Edit is open is kept. `seen` (optional) is the names the user was looking at (`null`: "Speaker N"): afterwards the Speakers they changed, and those still named as they saw them, are `confirmed`, so a guess that landed meanwhile isn't confirmed unseen. Without `seen`, every Speaker is `confirmed`. If it fails, the Hub says "Mull couldn't save the names. Try again." and keeps the form open.
 - **Same name = merge** (any case, spaces trimmed): the later Speaker goes into the first one with that name. Its lines get the first one's id (turn boundaries never move), it leaves the `speakers` list, and `transcript.json` keeps `"merged": { "S3": "S2" }` so saved answers that point at `S3` show the name of `S2`.
 - A rename changes one spot, the Speaker list in `transcript.json`; then `transcript.md`, `summary.md` and `kept.md` are rewritten, Chat, Kept answers and the Summary show the new names from the API at once, and each Chat's AI is told with its next question. (`claude --resume` keeps a session's first system prompt, so the change goes in the message: the text sent to the CLI starts with `(Speaker names changed: "Paul Christiano" is now "Paul F. Christiano". The Transcript above still has the old names; use the new ones from now on.)` and a blank line, only when names changed since that Chat's AI last heard them. The note is not saved in the Chat's messages.)
 - `200` `{ "speakers": [ <Speaker>, … ] }`, then a `speakers` event. `404` no such Episode. `409` the Transcript isn't done. `422` a Speaker id that isn't there.
@@ -255,18 +262,18 @@ An **Older version**, the one current most recently first (at most 2): `{ "versi
 ### Chat
 
 The AI the Chat started with answers: the user's own `claude` (below) or `codex` (see **Codex**, after this list). With `claude`, the AI answers, grounded in the Episode's Transcript (spec §8). The app runs it in JSON mode, speaking the CLI's stream-json protocol itself (not through the Agent SDK, whose wheels bundle a second ~140 MB `claude`): `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --tools "" --setting-sources "" --strict-mcp-config --disable-slash-commands --append-system-prompt-file <file>`, plus `--resume <session id>` when the Chat already has a session.
-- **One helper process per open Chat.** Follow-up questions go to the same one and queue up in order. It is stopped after **10 min** with nothing to do (and when the server stops); the next question starts it again with `--resume`. If resuming fails (the CLI no longer has that session), it starts a new session instead, from the Chat's Recap (brought up to date first: the system prompt says "This Chat goes on from an earlier session that was lost…"). `POD_CONVO_CHAT_IDLE_SECONDS` changes the 10 min (for trying it out).
+- **One helper process per open Chat.** Follow-up questions go to the same one and queue up in order. It is stopped after **10 min** with nothing to do (and when the server stops); the next question starts it again with `--resume`. If resuming fails (the CLI no longer has that session), it starts a new session instead, from the Chat's Recap (brought up to date first: the system prompt says "This Chat goes on from an earlier session that was lost…"). `MULL_CHAT_IDLE_SECONDS` changes the 10 min (for trying it out).
 - **Signed out:** the startup reply to `initialize` says `account.tokenSource: "none"` (see `GET /api/claude/sign-in`). Mid-chat, an answer that comes back `is_error` after an `authentication_failed` (or a 401, or with words like "Please run /login" or "OAuth token has expired": an expired login still looks signed in at startup) is saved as an error with `kind: "signed_out"`; the helper is then stopped, so the next question sees the new login.
 - **Usage limit:** an answer that comes back `is_error` after a `rate_limit` (or a `rate_limit_event` with `status: "rejected"`) is saved as an error with `kind: "usage_limit"`: "Claude hit its usage limit. It resets at 4 pm." (the time from the event's `resetsAt`). Nothing is asked again by itself.
 - **System prompt:** how to answer, the current Summary as plain text (Theme, Key points, Topic timeline, guests, Mentioned, each with its `[hh:mm:ss]`; left out if there is none yet or it is damaged), then the whole Transcript, one line per paragraph: `[hh:mm:ss] <Speaker name>: <text>` (unnamed Speakers are "Speaker 1", "Speaker 2"…). The current Summary's Ad breaks (less the Not an ad ones) are marked with a `[Ad break starts]` line before and `[Ad break ends]` after, and the AI is told to skip them unless the user asks about ads or sponsors. A Chat started with Ask about this is also told its Topic: `This Chat is about the Topic "<title>", from [hh:mm:ss] to [hh:mm:ss]. …`. Then the **Recaps** of the Episode's other Chats (never another Episode's), `- "<Chat name>": <Recap>`, so the AI can say "we covered that in ‹Chat›"; a Chat from Start fresh Chat is also told the Chat it continues and its Recap. A session that is already going (or resumed) keeps its first system prompt, so a Recap written since is told at the start of its next question, like a rename. A question asked while the AI is writing another Chat's Recap waits for it (up to 90 s; status "Reading your other Chats…"); a Recap still waiting for its own Chat's answer isn't waited for (the AI hears of it in a later question). With no Recap of the Chat it continues (it failed, or is slow), a fresh Chat's AI is given that Chat itself (its last 20,000 characters). Written to `<settings folder>/ai-room/<Chat id>.md` each time the helper starts.
 - **Recaps** (spec §9): when the user leaves a Chat (`POST …/leave`) that changed since its last Recap, the AI writes a new one in the background (a one-shot job with the Chat's own AI, `claude` or a Codex `ephemeral` thread, same clean room, after any answer being written): a few lines on what was asked and found, with key `[hh:mm:ss]` times, checked like an answer's (a time that points at nothing is dropped). Leaving again while it is being written writes another one after it, so the latest messages go in. Saved in the Chat file (`recap`, and `recap_upto`: how many messages it covers) and at the top of its `.md`, then sent as a `chat` event.
-- **Context** (spec §8): each answer's `result` says how full the session is (its last API call's input, cache and output tokens) and how much the AI can hold (`modelUsage.*.contextWindow`); saved as the Chat's `context`. A `compact_boundary` message on the way marks the answer `compacted`. `POD_CONVO_FRESH_AT_PERCENT` changes the 80% at which Start fresh Chat is offered (for trying it out).
+- **Context** (spec §8): each answer's `result` says how full the session is (its last API call's input, cache and output tokens) and how much the AI can hold (`modelUsage.*.contextWindow`); saved as the Chat's `context`. A `compact_boundary` message on the way marks the answer `compacted`. `MULL_FRESH_AT_PERCENT` changes the 80% at which Start fresh Chat is offered (for trying it out).
 - **Time links** (spec §6.6): the AI cites a Transcript line by its time, `[hh:mm:ss]` (also read: `[h:mm:ss]`; `[mm:ss]`, in whichever hour is nearest the answer's full times and checked moments, else the first hour; a stray 4-part `[00:hh:mm:ss]` or `[hh:mm:ss:ff]`; a range as its start), and ends with `Moments:` and 2–4 lines of `[hh:mm:ss] "<quote>"`. When the answer is saved the app checks them: each citation becomes the start of the line it points at (the line starting in that second, else the one being said then), written back as `[hh:mm:ss]`; one that points at nothing is **dropped** from the text. A full `[hh:mm:ss]` no line starts at, when a line starts at that minute and second in another hour, goes to that line (the AI copies a line's own time, so it got the hour wrong). A moment counts only if its quote is really in the Transcript, word for word (case and punctuation aside); it goes to the line that holds it (the nearest to the cited time if several do), and the same cited time in the text moves with it, which puts right a time with a wrong hour. The `Moments:` list never shows in the text or the draft.
 - **No tools, clean room:** `--tools ""`; `--setting-sources ""` and `--strict-mcp-config` keep out the user's settings, hooks, plugins and MCP servers; `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` keep out every CLAUDE.md and auto-memory. It runs in the empty folder `<settings folder>/ai-room/`.
 - **Billing:** `ANTHROPIC_API_KEY`, `CODEX_API_KEY` and `OPENAI_API_KEY` are removed from its environment, so it always uses the user's login.
 - `claude` is found on `PATH`, else in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin`, `/usr/local/bin`.
 
-**Codex** (spec §8): **one shared** `codex app-server` (JSON-RPC, one JSON per line on stdin/stdout) for every Codex Chat, Recap, Speaker-names and Summary job. It starts when first needed and stops ~60 s after the last one lets go (an idle Chat lets go after its 10 min; `POD_CONVO_CODEX_LINGER_SECONDS` changes the 60 s). It runs in `<settings folder>/ai-room/codex/`.
+**Codex** (spec §8): **one shared** `codex app-server` (JSON-RPC, one JSON per line on stdin/stdout) for every Codex Chat, Recap, Speaker-names and Summary job. It starts when first needed and stops ~60 s after the last one lets go (an idle Chat lets go after its 10 min; `MULL_CODEX_LINGER_SECONDS` changes the 60 s). It runs in `<settings folder>/ai-room/codex/`.
 - **Each Chat is a thread** on it: `account/read` always first, then `thread/start` (or `thread/resume` with the Chat's thread id) with `approvalPolicy: "never"`, `sandbox: "read-only"` (no network), `cwd` = the Episode folder, and the system prompt above as `developerInstructions`; then one `turn/start` per question. The answer streams from `item/agentMessage/delta` (commentary left out); `thread/tokenUsage/updated` gives `context` (`last.totalTokens` of `modelContextWindow`); `thread/compacted` marks it `compacted`. One-shot jobs use an `ephemeral` thread. A failed `thread/resume` starts a new thread from the Recap, like `claude`.
 - **Stop:** `turn/interrupt`; still going a few seconds later, or **Force stop**: the app stops waiting for it (the shared app-server is never killed for one Chat).
 - **Signed out:** `account/read` gives `account: null` (no thread is started; the answer is an error with `kind: "signed_out"`), or a turn fails with a 401 / `unauthorized`. **Usage limit:** a turn fails with `usageLimitExceeded`; it resets at the `resetsAt` of the full window in the last `account/rateLimits/updated`.
@@ -314,7 +321,7 @@ Start a Chat with its first question. Body: `{ "text": "Who is the guest?", "ai"
 Rename a Chat. Body: `{ "name": "His odds" }`. Its two files are renamed (`<start time> <new name>.json` / `.md`), and Kept answers from it say the new name. `200` `{ "chat": <Chat> }`, and a `chat` event. `404` no such Episode or Chat. `422` empty name.
 
 #### `DELETE /api/episodes/{id}/chats/{chat}`
-Delete a Chat: its two files go to the macOS Trash and its helper stops (an answer being written ends there). If that fails, the web app says "Pod_Convo couldn't delete this Chat." and the Chat stays. Its Kept answers stay (they are copies). `200` `{}`, and a `chat_gone` event. `404` no such Episode or Chat.
+Delete a Chat: its two files go to the macOS Trash and its helper stops (an answer being written ends there). If that fails, the web app says "Mull couldn't delete this Chat." and the Chat stays. Its Kept answers stay (they are copies). `200` `{}`, and a `chat_gone` event. `404` no such Episode or Chat.
 
 #### `GET /api/ais`
 The AIs set up for Chats (today: Claude when `claude` is found, Codex when `codex` is) and the Default AI among them (`default_ai` in settings.json if that one is set up, else the first; `null` if none is). `200` `{ "ais": [ { "id": "claude", "name": "Claude (my login)" }, { "id": "codex", "name": "Codex (my login)" } ], "default": "claude" }`.
@@ -385,11 +392,11 @@ A one-time opening code, good for 60 s, for the launcher's new window.
 App-wide problems (spec §12), to show as a banner on every page until they go away. Each reads like every error: what happened, what to do, one button, and the raw text for **Show details**.
 
 ```json
-{ "problems": [ { "id": "disk_full", "message": "Your Mac is almost full.", "advice": "Free up 2 GB and Pod_Convo carries on by itself.", "button": "Check again", "details": "1.2 GB free on the disk that holds /Users/me/Pod_Convo." } ] }
+{ "problems": [ { "id": "disk_full", "message": "Your Mac is almost full.", "advice": "Free up 2 GB and Mull carries on by itself.", "button": "Check again", "details": "1.2 GB free on the disk that holds /Users/me/Mull." } ] }
 ```
 
 `id`, in the order they come:
-- `disk_full`: under 2 GB free on the disk that holds the Episode folder. Checked before each Episode; until there is room the whole line pauses (nothing starts) and looks again every minute (`POD_CONVO_DISK_CHECK_SECONDS` changes that), then carries on by itself. Button **Check again**.
+- `disk_full`: under 2 GB free on the disk that holds the Episode folder. Checked before each Episode; until there is room the whole line pauses (nothing starts) and looks again every minute (`MULL_DISK_CHECK_SECONDS` changes that), then carries on by itself. Button **Check again**.
 - `models`: the model download failed after 3 retries (or broke in another way). Button **Retry**.
 - `ytdlp_update`: a failed yt-dlp update. yt-dlp updates silently at start (at most once a day, or always if the last update failed) and after every failed download. A failed update is saved in `settings.json`, so the problem stays across restarts until a good update clears it. Button **Try again**.
 - `ai_signed_out` (with `"ai": "claude"` or `"codex"`): Speaker names or Summaries wait for that AI to be signed in. Button **Sign in** (`POST /api/{ai}/sign-in`; the web app then checks `GET /api/{ai}/sign-in` until it is). One per AI.
@@ -397,7 +404,7 @@ App-wide problems (spec §12), to show as a banner on every page until they go a
 
 A usage limit shows only in the Summary tab, not here. A `problems` event goes out whenever the list changes.
 
-Debug only, for trying the banners: `POD_CONVO_FREE_GB_FILE=<file>` makes the app read how many GB are free from that file (edit it to free up room); `POD_CONVO_FAIL_MODELS=1` makes every model download fail.
+Debug only, for trying the banners: `MULL_FREE_GB_FILE=<file>` makes the app read how many GB are free from that file (edit it to free up room); `MULL_FAIL_MODELS=1` makes every model download fail.
 
 ### `POST /api/problems/{id}/fix`
 A banner's button for `disk_full` (look again now; if there is room the line carries on), `models` (download again) or `ytdlp_update` (update again, in the background). `200` `{ "problems": [ … ] }` as they are now. `404` any other `id` (Sign in and Open Settings have their own calls).
@@ -428,7 +435,7 @@ Retry after the models download failed (does nothing while downloading or once r
 
 ### Settings
 
-Settings (spec §11) save as soon as they change, in `settings.json` in the settings folder (`~/Library/Application Support/Pod_Convo/`; `POD_CONVO_SETTINGS_DIR` overrides it for development). Keys not changed are kept.
+Settings (spec §11) save as soon as they change, in `settings.json` in the settings folder (`~/Library/Application Support/Mull/`; `MULL_SETTINGS_DIR` overrides it for development). Keys not changed are kept.
 
 #### `GET /api/settings`
 ```json
@@ -446,9 +453,10 @@ Settings (spec §11) save as soon as they change, in `settings.json` in the sett
   "best_model": { "state": "missing", "percent": null, "error": null },
   "models_download": <Models>,
   "look": "system",
-  "episode_folder": "/Users/you/Pod_Convo",
+  "episode_folder": "/Users/you/Mull",
   "episodes": 12,
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "move_problem": null
 }
 ```
 - `ais`: all four AIs (spec §8), in this order. `set_up`: usable now (today Claude when `claude` is found, Codex when `codex` is). `default_ai` as in `GET /api/ais` (`null`: none set up).
@@ -456,6 +464,7 @@ Settings (spec §11) save as soon as they change, in `settings.json` in the sett
 - `best_model`: the Best Transcript model (4.3 GB). `state`: `missing` · `downloading` (`percent` 0–100) · `ready` · `failed` (`error`: why). Picked but not all here when the server starts (it stopped mid-download): the download carries on by itself.
 - `models_download`: the models every Episode needs, as `models` in `GET /api/setup`.
 - `episodes`: how many Episodes are in the Episode folder.
+- `move_problem`: `null`, or one sentence saying Mull couldn't move a folder from its old name (Pod_Convo) to its own, so it still uses the old one. On start, `mull` renames `~/Library/Application Support/Pod_Convo/` to `…/Mull/` and the Episode folder `~/Pod_Convo/` to `~/Mull/` (only while settings point at that old default), once, never copying or deleting; not while Pod_Convo itself is still running. A later start that manages it clears this.
 
 #### `PATCH /api/settings`
 Change any of `default_ai`, `models` (`{ "<AI id>": "<model id>" }`), `transcript_quality` (`fast` · `best`), `look` (`system` · `light` · `dark`). `200` with the settings as `GET` gives them. `422` a value it doesn't have, or a Default AI that isn't set up.
@@ -480,7 +489,7 @@ Body: `{ "prompt": "<text>" }`. Writes `summary-prompt.md`; empty, or the defaul
 **Open log folder**: a Finder window with `server.log` picked (in the settings folder). `200` `{}`.
 
 #### `POST /api/quit`
-**Quit Pod_Convo**: the server stops cleanly. `200` `{}`. Open windows then show "Pod_Convo stopped." (the launcher starts it again).
+**Quit Mull**: the server stops cleanly. `200` `{}`. Open windows then show "Mull stopped." (the launcher starts it again).
 
 ### `GET /api/episodes/{id}/thumbnail.jpg`
 The Episode's saved thumbnail (`image/jpeg`), or `404`.

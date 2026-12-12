@@ -33,7 +33,7 @@ def test_a_nearly_full_mac_pauses_the_line_until_there_is_room_again(opened, mac
     [full] = problems(client)
     assert full["id"] == "disk_full"
     assert full["message"] == "Your Mac is almost full."
-    assert full["advice"] == "Free up 2 GB and Pod_Convo carries on by itself."
+    assert full["advice"] == "Free up 2 GB and Mull carries on by itself."
     assert full["button"] == "Check again"
     assert ran == []  # nothing started
     assert status(client, "1bR0gtecoHU")["status"] == "in_line"
@@ -45,7 +45,7 @@ def test_a_nearly_full_mac_pauses_the_line_until_there_is_room_again(opened, mac
 
 
 def test_the_line_looks_again_by_itself_and_carries_on(start_server, monkeypatch, mac):
-    monkeypatch.setenv("POD_CONVO_DISK_CHECK_SECONDS", "0.1")  # each minute, sped up
+    monkeypatch.setenv("MULL_DISK_CHECK_SECONDS", "0.1")  # each minute, sped up
     mac.free = 1 * GB
     app, base = start_server()
     with httpx.Client(base_url=base) as client:

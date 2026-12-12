@@ -1,16 +1,20 @@
-# Pod_Convo
+# Mull
 
-Turns long-form video podcasts into something you can read and talk to, so you get the substance without (or in addition to) hours of listening.
+Mull over any video: read it, ask it, and decide if it's worth watching. Turns a YouTube video into something you can read and talk to, so you get the substance and can choose to watch the good part or take the TL;DR. (Called Pod_Convo until 2026-12-12.)
+
+The code and the spec keep the internal words Show and Episode; on screen they are Channel and Video.
 
 ## Language
 
 **Show**:
-A podcast as a whole, made of many Episodes (e.g. the Lex Fridman Podcast).
-_Avoid_: Channel, series, podcast (when you mean the whole show)
+The YouTube channel a video comes from, made of many Episodes (e.g. the Lex Fridman Podcast).
+On screen: **Channel**.
+_Avoid_: series, podcast (when you mean the whole channel)
 
 **Episode**:
-One recorded conversation from a Show, identified by its video link.
-_Avoid_: Video, podcast (when you mean one episode)
+One YouTube video from a Show, identified by its video link: a podcast episode, a talk, a lecture, anything.
+On screen: **Video**.
+_Avoid_: podcast (when you mean one video)
 
 **Transcript**:
 Our own cleaned text of everything said in an Episode, labelled by speaker, always made from the Episode's audio (never copied from the platform's captions or the publisher's transcript).
@@ -21,8 +25,12 @@ One person talking in an Episode. The AI guesses each Speaker's name; the user c
 _Avoid_: Voice, participant
 
 **Summary**:
-A short written guide to one Episode, made from its Transcript: its Theme, Key points, Topic timeline, a short bio of each guest, what's Mentioned, and Best quotes.
+A short written guide to one Episode, made from its Transcript: Worth it? (a TL;DR, who it's for, the Best part and a verdict), its Theme, Key points, Topic timeline, a short bio of each guest, what's Mentioned, and Best quotes.
 _Avoid_: Overview, recap, notes
+
+**Worth it?**:
+The Summary's first part, for triage: a TL;DR of up to 3 lines, who it's for, the Best part (one time range worth watching, if any) and a verdict: **TL;DR is enough**, **Watch the best part** or **Worth the full watch**. Home shows the verdict as a chip.
+_Avoid_: Rating, score, recommendation
 
 **Topic**:
 One stretch of an Episode about a single subject, with a start and end time. The Summary's Topic timeline is the list of them.

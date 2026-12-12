@@ -9,7 +9,7 @@ import pytest
 from conftest import TOKEN
 from test_line import add, settled, status, wait_for
 
-from pod_convo.server import COOKIE
+from mull.server import COOKIE
 
 ID = "1bR0gtecoHU"
 
@@ -280,7 +280,7 @@ def stop(client, chat, **body):
 def test_stop_kills_claude_when_it_ignores_the_interrupt_and_the_next_question_still_resumes(done, claude,
                                                                                            monkeypatch):
     _, client = done
-    monkeypatch.setattr("pod_convo.claude.STOP_SECONDS", 0.3)  # "wait a few seconds", shortened
+    monkeypatch.setattr("mull.claude.STOP_SECONDS", 0.3)  # "wait a few seconds", shortened
     claude.set(stuck=True)  # writes "Bees." and then ignores even the interrupt
     chat = ask(client, "What do they talk about?").json()["chat"]
     wait_for(lambda: (chats(client)[0]["draft"] or {}).get("text") == "Bees.")
@@ -316,7 +316,7 @@ def test_stop_in_a_chat_that_does_not_exist_is_404(done):
 @pytest.fixture
 def quick_idle(monkeypatch):
     """Helpers are stopped after 0.3 s with nothing to do (instead of 10 min). Ask for it before the server."""
-    monkeypatch.setenv("POD_CONVO_CHAT_IDLE_SECONDS", "0.3")
+    monkeypatch.setenv("MULL_CHAT_IDLE_SECONDS", "0.3")
 
 
 def test_an_idle_helper_is_stopped_and_the_next_question_resumes_its_session(quick_idle, done, claude):
@@ -447,8 +447,8 @@ def test_an_answer_written_while_the_episode_folder_moves_to_another_disk_is_kep
         if not more:  # the Episode folder itself, not a folder inside it
             time.sleep(1)
 
-    monkeypatch.setattr("pod_convo.library.os.rename", rename)
-    monkeypatch.setattr("pod_convo.library.shutil.copytree", slow_copy)
+    monkeypatch.setattr("mull.library.os.rename", rename)
+    monkeypatch.setattr("mull.library.shutil.copytree", slow_copy)
     moved = client.post("/api/settings/episode-folder", json={"folder": str(tmp_path / "Elsewhere")})
     assert moved.status_code == 200, moved.text
 

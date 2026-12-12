@@ -7,10 +7,10 @@ import { cn } from '@/lib/utils'
 import { BigCard, BigPill } from './PickUp'
 
 const HOW = [
-  ['Paste a YouTube link', 'Any podcast Episode, even a 4-hour one.'],
+  ['Paste a YouTube link', 'Any Video, even a 4-hour one.'],
   [
     'Your Mac writes the Transcript',
-    'About 3 minutes for a 3-hour Episode. Who said what, with times. Nothing leaves your Mac.',
+    'About 3 minutes for a 3-hour Video. Who said what, with times. Nothing leaves your Mac.',
   ],
   ['Read the Summary, then ask', 'Every answer links back to the moment it was said.'],
 ]
@@ -37,7 +37,7 @@ export function FirstEpisode({ episode }: { episode: Episode }) {
   const chatOpen = !episode.can_cancel
   return (
     <div className="mt-top-row mb-top-row-bottom grid grid-cols-2 items-stretch gap-cards-gap">
-      <BigCard episode={episode} region="Your first Episode" label={`Your first Episode · ${episode.show}`}>
+      <BigCard episode={episode} region="Your first Video" label={`Your first Video · ${episode.show}`}>
         {episode.status === 'working' && episode.progress !== null && (
           <div className="h-big-bar overflow-hidden rounded-pill bg-big-pill">
             <div className="h-full rounded-pill bg-primary transition-[width]" style={{ width: `${episode.progress}%` }} />
@@ -78,7 +78,7 @@ export function FirstEpisode({ episode }: { episode: Episode }) {
             They wait in line and start one after another.
           </Tip>
           <Tip icon={<X className="size-icon-xs" />} title="Close the window if you like">
-            Pod_Convo keeps working. A toast tells you when Chat opens.
+            Mull keeps working. A toast tells you when Chat opens.
           </Tip>
         </div>
         <AllSet />
@@ -115,7 +115,7 @@ function AllSet() {
   return (
     <div className="flex flex-wrap gap-allset-gap border-t pt-allset-top text-settings-small text-muted-foreground">
       <Dot ok={!!ai}>{ai ? `${ai.name} is set up` : 'No AI yet: the Summary waits for one'}</Dot>
-      <Dot ok>{`Episodes saved to ${settings.episode_folder.replace(/^\/Users\/[^/]+(?=\/|$)/, '~')}`}</Dot>
+      <Dot ok>{`Videos saved to ${settings.episode_folder.replace(/^\/Users\/[^/]+(?=\/|$)/, '~')}`}</Dot>
       <Dot ok={settings.models_download?.state === 'ready'}>
         {settings.models_download?.state === 'ready'
           ? 'Models ready'

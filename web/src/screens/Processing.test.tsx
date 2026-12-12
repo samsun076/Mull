@@ -23,7 +23,7 @@ const base = {
   warning: null,
 }
 /** A finished Episode too, so Home shows its normal cards (not the first-Episode view). */
-const done = { ...base, id: 'doneVideo01', title: 'Done Episode', show: 'Acquired', status: 'ready', can_cancel: false }
+const done = { ...base, id: 'doneVideo01', title: 'Done Video', show: 'Acquired', status: 'ready', can_cancel: false }
 const failed = {
   ...base,
   status: 'failed',
@@ -126,7 +126,7 @@ test('the Hub ticks the finished steps', async () => {
   expect(within(steps).getAllByRole('img', { name: 'Done' })).toHaveLength(1)
 })
 
-test('Cancel in the Hub stops the Episode and goes back Home', async () => {
+test('Cancel in the Hub stops the Video and goes back Home', async () => {
   library = [{ ...base, status: 'working', step: 'audio', progress: 10 }, done]
   location.hash = '#/episode/1bR0gtecoHU'
   render(<App />)
@@ -139,23 +139,23 @@ test('Cancel in the Hub stops the Episode and goes back Home', async () => {
 })
 
 test('a failed yt-dlp update shows as a banner until it is fixed', async () => {
-  problems = [{ id: 'ytdlp_update', message: "Pod_Convo couldn't update its YouTube downloader.", advice: 'Downloads may fail until it can.', details: 'no network' }]
+  problems = [{ id: 'ytdlp_update', message: "Mull couldn't update its YouTube downloader.", advice: 'Downloads may fail until it can.', details: 'no network' }]
   render(<App />)
-  expect(await screen.findByRole('alert')).toHaveTextContent("Pod_Convo couldn't update its YouTube downloader.")
+  expect(await screen.findByRole('alert')).toHaveTextContent("Mull couldn't update its YouTube downloader.")
   emit('problems', { problems: [] })
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
-test('a Chat with no Transcript because the Episode broke says to Retry on the left', async () => {
+test('a Chat with no Transcript because the Video broke says to Retry on the left', async () => {
   library = [failed]
   location.hash = '#/episode/1bR0gtecoHU'
   render(<App />)
   const chat = await screen.findByRole('region', { name: 'Chat' })
-  expect(await within(chat).findByRole('heading', { name: 'No Chat for this Episode yet.' })).toBeInTheDocument()
+  expect(await within(chat).findByRole('heading', { name: 'No Chat for this Video yet.' })).toBeInTheDocument()
   expect(chat).toHaveTextContent('Chat needs the Transcript. Retry on the left.')
 })
 
-test('a failed Episode can still be cancelled from its Hub', async () => {
+test('a failed Video can still be cancelled from its Hub', async () => {
   library = [failed]
   location.hash = '#/episode/1bR0gtecoHU'
   render(<App />)
@@ -164,7 +164,7 @@ test('a failed Episode can still be cancelled from its Hub', async () => {
   expect(posted).toEqual(['/api/episodes/1bR0gtecoHU/cancel'])
 })
 
-test('one toast fires when an Episode breaks, on any page', async () => {
+test('one toast fires when a Video breaks, on any page', async () => {
   render(<App />)
   await screen.findByRole('article', { name: base.title })
   emit('episode', { ...base, status: 'working', step: 'audio', progress: 10 }) // it was being made…
@@ -176,7 +176,7 @@ test('one toast fires when an Episode breaks, on any page', async () => {
   expect(location.hash).toBe('#/episode/1bR0gtecoHU')
 })
 
-test('opening a failed Episode does not toast it again, in its Hub or back Home', async () => {
+test('opening a failed Video does not toast it again, in its Hub or back Home', async () => {
   library = [failed, done]
   location.hash = '#/episode/1bR0gtecoHU'
   render(<App />)
@@ -200,7 +200,7 @@ test('no failed toast in its own Hub opened as "Already in your library"', async
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
-test('a window that never saw the Episode change does not toast its failed card', async () => {
+test('a window that never saw the Video change does not toast its failed card', async () => {
   library = [failed, done]
   render(<App />)
   await screen.findByRole('article', { name: base.title })
@@ -208,7 +208,7 @@ test('a window that never saw the Episode change does not toast its failed card'
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
-test('a window opened while the Episode works toasts when it breaks, with no live update before', async () => {
+test('a window opened while the Video works toasts when it breaks, with no live update before', async () => {
   const finding = { ...base, status: 'working', step: 'speakers', progress: 50, steps_done: ['audio', 'transcript'], can_cancel: false }
   library = [finding, done]
   render(<App />)

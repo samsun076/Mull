@@ -7,6 +7,7 @@ import { openHub } from '@/lib/route'
 import { cn } from '@/lib/utils'
 import { Progress } from './Progress'
 import { Thumbnail } from './Thumbnail'
+import { VerdictChip } from './Verdict'
 
 /** Home's right half (also when there is no Pick up beside it): In the works (working, in line, failed, waiting) and Ready for you (not opened yet). */
 export function InTheWorks({
@@ -37,13 +38,16 @@ export function InTheWorks({
                 {episode.show} · {length(episode.duration)} ·{' '}
                 {episode.new ? 'Finished while you were away' : 'Not opened yet'}
               </small>
+              {episode.worth_it && (
+                <VerdictChip verdict={episode.worth_it.verdict} tldr={episode.worth_it.tldr} className="mt-meta-gap" />
+              )}
             </Row>
           ))}
         </Part>
       )}
       {works.length === 0 && ready.length === 0 && (
         <Part title="In the works">
-          <li className="text-note text-muted-foreground">Nothing is being made. Paste a link to add an Episode.</li>
+          <li className="text-note text-muted-foreground">Nothing is being made. Paste a link to add a Video.</li>
         </Part>
       )}
     </div>

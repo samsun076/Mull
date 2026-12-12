@@ -4,7 +4,7 @@ import hashlib
 import json
 import urllib.error
 
-from pod_convo.sponsorblock import segments
+from mull.sponsorblock import segments
 
 ID = "2MVPbYbZ7ao"
 PREFIX = hashlib.sha256(ID.encode()).hexdigest()[:5]

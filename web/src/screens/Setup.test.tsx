@@ -63,7 +63,7 @@ test('Go to Home works at once, while the models still download', async () => {
   expect(await screen.findByRole('heading', { name: 'What are we talking about tonight?' })).toBeInTheDocument()
 })
 
-test('an Episode pasted meanwhile says it is waiting for the models', async () => {
+test('a Video pasted meanwhile says it is waiting for the models', async () => {
   setup = { ...setup, show: false }
   episodes = [{
     id: '1bR0gtecoHU', title: 'Databricks CEO', show: 'All-In Podcast', duration: 3726, status: 'waiting',
@@ -132,7 +132,7 @@ test('a failed model download shows a banner on every page, with Retry', async (
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') posted.push(url)
     const body = url === '/api/problems'
-      ? { problems: [{ id: 'models', message: 'Pod_Convo couldn’t download its models.', advice: 'Check your internet, then Retry.', button: 'Retry', details: 'x' }] }
+      ? { problems: [{ id: 'models', message: 'Mull couldn’t download its models.', advice: 'Check your internet, then Retry.', button: 'Retry', details: 'x' }] }
       : url === '/api/episodes' ? { episodes: [] } : {}
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
   })

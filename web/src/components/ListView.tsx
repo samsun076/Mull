@@ -21,9 +21,9 @@ export function ListView({
   const shown = episodes.filter((e) => show === null || e.show === show)
   return (
     <div className="grid grid-cols-[var(--spacing-sidebar)_1fr] items-start gap-list-gap pb-hero-bottom">
-      <nav aria-label="Shows" className="flex flex-col gap-meta-gap">
-        <SideButton on={show === null} onClick={() => onShow(null)} name="All Episodes" count={episodes.length} />
-        <h4 className="mx-nav-x mt-nav-top mb-nav-y text-label text-muted-foreground uppercase">Shows</h4>
+      <nav aria-label="Channels" className="flex flex-col gap-meta-gap">
+        <SideButton on={show === null} onClick={() => onShow(null)} name="All Videos" count={episodes.length} />
+        <h4 className="mx-nav-x mt-nav-top mb-nav-y text-label text-muted-foreground uppercase">Channels</h4>
         {shelves.map((shelf) => (
           <SideButton
             key={shelf.show}
@@ -38,7 +38,7 @@ export function ListView({
         <thead>
           <tr className="text-left text-label text-muted-foreground">
             <th className="w-list-thumb-col border-b px-list-x pb-list-head" />
-            <th className="border-b px-list-x pb-list-head font-semibold">Episode</th>
+            <th className="border-b px-list-x pb-list-head font-semibold">Video</th>
             <th className="border-b px-list-x pb-list-head font-semibold">Length</th>
             <th className="border-b px-list-x pb-list-head font-semibold">Added</th>
             <th className="border-b px-list-x pb-list-head font-semibold">Opened</th>

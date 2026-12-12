@@ -1,4 +1,4 @@
-from pod_convo.idle import Idle
+from mull.idle import Idle
 
 
 class Clock:

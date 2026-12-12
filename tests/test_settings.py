@@ -100,7 +100,7 @@ def to_another_disk(monkeypatch):
     """Moving to another disk: a folder can't just be renamed there (EXDEV), so it is copied."""
     def rename(src, dst):
         raise OSError(errno.EXDEV, "Cross-device link", str(src))
-    monkeypatch.setattr("pod_convo.library.os.rename", rename)
+    monkeypatch.setattr("mull.library.os.rename", rename)
 
 
 def test_a_move_to_another_disk_uses_the_new_folder_and_says_what_old_files_are_left(
@@ -174,3 +174,12 @@ def test_an_episode_waiting_for_models_doesnt_stop_a_move(opened, episode_folder
 
     assert moved.status_code == 200, moved.text
     assert client.get("/api/episodes/aaaaaaaaaaa").json()["episode"]["status"] == "waiting"
+
+
+def test_a_failed_move_from_pod_convo_is_shown_in_settings(opened, settings_dir):
+    _, client = opened
+    assert client.get("/api/settings").json()["move_problem"] is None
+    saved = json.loads((settings_dir / "settings.json").read_text())
+    problem = "Mull couldn't move your Videos from ~/Mull to ~/Mull, so it is still using ~/Mull."
+    (settings_dir / "settings.json").write_text(json.dumps(saved | {"move_problem": problem}))
+    assert client.get("/api/settings").json()["move_problem"] == problem

@@ -156,7 +156,7 @@ export function Home() {
           {paste.state === 'confirm' && (
             <div
               role="group"
-              aria-label="Long Episode"
+              aria-label="Long Video"
               className="mx-auto mt-note-top flex max-w-paste items-center justify-center gap-note-gap text-note"
             >
               <span>{paste.question}</span>
@@ -242,7 +242,7 @@ function PasteBox({
       <Input
         aria-label="YouTube link"
         aria-invalid={paste.state === 'refused' || undefined}
-        placeholder="Paste a YouTube podcast link"
+        placeholder="Paste a YouTube link"
         value={link}
         readOnly={checking}
         onChange={(event) => onChange(event.target.value)}
@@ -274,7 +274,7 @@ function AddedToast({ episode, first, onOpen }: { episode: Episode; first: boole
       <Thumbnail id={episode.id} className="w-toast-thumb shrink-0 rounded-sm" />
       <span>
         <b className="font-semibold">Added.</b>
-        {first && <span className="text-muted-foreground"> Your first Episode is on its way.</span>}
+        {first && <span className="text-muted-foreground"> Your first Video is on its way.</span>}
       </span>
       <Button
         size="sm"
@@ -288,7 +288,7 @@ function AddedToast({ episode, first, onOpen }: { episode: Episode; first: boole
   )
 }
 
-const VIEW = 'pod_convo_home_view'
+const VIEW = 'mull_home_view'
 
 /** Grid or List, remembered in this browser. */
 function useView(): [View, (view: View) => void] {

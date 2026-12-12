@@ -30,6 +30,8 @@ export type Episode = {
   show_url?: string | null
   /** Finished while no window was open, and not opened since. */
   new?: boolean
+  /** The current Summary's verdict and TL;DR (Home's chip). Null: no Summary, or one written before Worth it?. */
+  worth_it?: { verdict: Verdict; tldr: string[] } | null
 }
 
 /** No AI set up, signed out, or at its usage limit (`resets_at`: Unix seconds, if known). */
@@ -58,7 +60,7 @@ export type AddResult =
   | { kind: 'refused'; message: string }
   | { kind: 'confirm'; question: string }
 
-const SERVER_DOWN = "Pod_Convo didn't answer. Try again in a moment."
+const SERVER_DOWN = "Mull didn't answer. Try again in a moment."
 
 export async function addEpisode(link: string, longOk = false): Promise<AddResult> {
   let response: Response
@@ -319,9 +321,25 @@ export async function nameSpeakers(
 /** A ▶ link in the Summary: the Transcript line's start, its Speaker (id, and name as it is now) and a short quote. */
 export type SummaryLink = { text: string; time: number; speaker_id: string; speaker: string; quote: string }
 
-/** An Episode's Summary (see docs/api.md, Summary): the 6 parts. */
+/** TL;DR is enough · Watch the best part · Worth the full watch. */
+export type Verdict = 'tldr' | 'best_part' | 'full'
+
+/** Worth it?, the Summary's first part: is this Video worth my time? */
+export type WorthIt = {
+  /** 1–3 short lines: what you'd know if you watched it all. */
+  tldr: string[]
+  for: string
+  /** The one stretch most worth watching (seconds), or null if none stands out. */
+  best_part: { start: number; end: number; why: string | null } | null
+  verdict: Verdict
+  reason: string
+}
+
+/** An Episode's Summary (see docs/api.md, Summary): the 7 parts. */
 export type Summary = {
   written: string
+  /** Missing in a Summary written before Worth it? existed (the Summary tab offers a Rewrite). */
+  worth_it?: WorthIt | null
   /** Which AI wrote it: "claude" */
   ai: string
   theme: string
@@ -401,6 +419,7 @@ export type Settings = {
   episode_folder: string
   episodes: number
   version: string
+  move_problem: string | null // Mull couldn't move a folder from its old name, Pod_Convo (it still uses the old one)
 }
 export type SettingsChange = Partial<{
   default_ai: string
@@ -456,7 +475,7 @@ export async function openLogFolder(): Promise<void> {
   await fetch('/api/log-folder', { method: 'POST' }).catch(() => null)
 }
 
-/** Quit Pod_Convo: the server stops; the window then shows "Pod_Convo stopped." */
+/** Quit Mull: the server stops; the window then shows "Mull stopped." */
 export async function quitApp(): Promise<void> {
   await fetch('/api/quit', { method: 'POST' }).catch(() => null)
 }

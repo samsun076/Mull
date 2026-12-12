@@ -152,7 +152,7 @@ export function Hub({
           <SettingsButton />
         </div>
       </header>
-      {episode === null && <p className="px-top-x text-muted-foreground">This Episode isn't in your library.</p>}
+      {episode === null && <p className="px-top-x text-muted-foreground">This Video isn't in your library.</p>}
       <div
         ref={divider.hub}
         className={cn(
@@ -161,7 +161,7 @@ export function Hub({
           divider.dragging && 'cursor-col-resize select-none [&_iframe]:pointer-events-none',
         )}
       >
-        <section aria-label="Episode" className="hub-left flex min-h-0 min-w-0 flex-col" style={{ width: `${divider.left}%` }}>
+        <section aria-label="Video details" className="hub-left flex min-h-0 min-w-0 flex-col" style={{ width: `${divider.left}%` }}>
           {/* The video stays put and never grows past video-max; everything under it scrolls (spec §9). */}
           <div role="region" aria-label="Video" className="hub-video mx-auto mt-video aspect-video shrink-0 overflow-hidden rounded-lg bg-video">
             <div ref={player.ref} className="size-full" />
@@ -711,7 +711,7 @@ function NamesBar({
 }
 
 function SaveFailed() {
-  return <p className="basis-full text-meta text-destructive">Pod_Convo couldn't save the names. Try again.</p>
+  return <p className="basis-full text-meta text-destructive">Mull couldn't save the names. Try again.</p>
 }
 
 /** Name each Speaker. Giving two the same name merges them into one. Empty: back to "Speaker N". Only the names the

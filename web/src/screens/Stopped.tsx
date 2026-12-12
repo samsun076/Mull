@@ -7,9 +7,9 @@ export function Stopped() {
       <div className="grid size-stopped-icon place-items-center rounded-pill bg-card2 text-muted-foreground">
         <Power aria-hidden className="size-stopped-glyph" />
       </div>
-      <h1 className="font-display text-stopped text-foreground">Pod_Convo stopped.</h1>
+      <h1 className="font-display text-stopped text-foreground">Mull stopped.</h1>
       <p className="max-w-stopped text-muted-foreground">
-        Open it again from the Pod_Convo launcher in your Dock or Spotlight.
+        Open it again from the Mull launcher in your Dock or Spotlight.
       </p>
       <p className="mt-stopped-note flex items-center gap-button-gap text-hint text-dim">
         <span aria-hidden className="size-spinner animate-spin rounded-pill border-2 border-line-strong border-t-muted-foreground" />

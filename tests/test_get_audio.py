@@ -5,7 +5,7 @@ import pytest
 from conftest import TOKEN, video
 from test_line import add, episode_json, settled, status, wait_for
 
-from pod_convo.server import COOKIE
+from mull.server import COOKIE
 
 BOT = "ERROR: [youtube] 1bR0gtecoHU: Sign in to confirm you're not a bot. Use --cookies-from-browser"
 
@@ -116,7 +116,7 @@ def test_only_a_failed_update_is_shown(opened, ytdlp):
     add(client, "1bR0gtecoHU")
     wait_for(lambda: client.get("/api/problems").json()["problems"] != [])
     [problem] = client.get("/api/problems").json()["problems"]
-    assert problem["message"] == "Pod_Convo couldn't update its YouTube downloader."
+    assert problem["message"] == "Mull couldn't update its YouTube downloader."
     assert "Failed to fetch" in problem["details"]
     assert problem["button"] == "Try again"
 

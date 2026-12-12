@@ -6,6 +6,7 @@ import { openHub } from '@/lib/route'
 import { NewBadge } from './InTheWorks'
 import { Progress } from './Progress'
 import { Thumbnail } from './Thumbnail'
+import { VerdictChip } from './Verdict'
 
 /** One Episode on Home: thumbnail, Show, title, length and where it is (step and %, or what broke). */
 export function EpisodeCard({ episode, onChange }: { episode: Episode; onChange: (episode: Episode) => void }) {
@@ -51,6 +52,9 @@ export function EpisodeCard({ episode, onChange }: { episode: Episode; onChange:
         )}
         {episode.status === 'working' && episode.progress !== null && (
           <Progress value={episode.progress} className="mt-bar-top" />
+        )}
+        {episode.worth_it && (
+          <VerdictChip verdict={episode.worth_it.verdict} tldr={episode.worth_it.tldr} className="self-start" />
         )}
         {episode.warning && (
           <div className="flex items-center gap-note-gap text-meta text-amber">

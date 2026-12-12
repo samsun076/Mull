@@ -1,4 +1,4 @@
-"""The repo's licence, and credit for everything Pod_Convo installs or ships."""
+"""The repo's licence, and credit for everything Mull installs or ships."""
 
 import json
 import re
@@ -22,8 +22,8 @@ def credited(name: str) -> bool:
     return normalise(name) in names
 
 
-def runtime_packages(name: str = "pod-convo", extras=(), seen=None) -> set[str]:
-    """Every installed package `pod-convo` needs to run (not test tools)."""
+def runtime_packages(name: str = "mull-app", extras=(), seen=None) -> set[str]:
+    """Every installed package `mull-app` needs to run (not test tools)."""
     seen = set() if seen is None else seen
     for line in distribution(name).requires or []:
         req = Requirement(line)
@@ -44,7 +44,7 @@ def test_the_repo_and_both_packages_say_mit():
     assert json.loads((ROOT / "web/package.json").read_text())["license"] == "MIT"
 
 
-def test_every_python_package_pod_convo_installs_is_credited():
+def test_every_python_package_mull_installs_is_credited():
     missing = sorted(p for p in runtime_packages() if not credited(p))
     assert missing == []
 

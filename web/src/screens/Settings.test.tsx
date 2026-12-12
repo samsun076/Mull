@@ -4,7 +4,7 @@ import { App } from '../App'
 import { FakeSource } from '../test-fakes'
 
 /** Stands in for the server's settings endpoints (the network edge). `sent` is every change the page sent. */
-const DEFAULT_PROMPT = 'You are writing a Summary of one podcast Episode.'
+const DEFAULT_PROMPT = 'You are writing a Summary of one Video.'
 let saved: Record<string, unknown>
 let prompt: { prompt: string; edited: boolean }
 let sent: { method: string; url: string; body?: unknown }[]
@@ -23,9 +23,10 @@ function settings() {
     best_model: { state: 'missing', percent: null, error: null },
     models_download: { state: 'ready', percent: 100, bytes_done: 1, bytes_total: 1, seconds_left: null, error: null },
     look: 'system',
-    episode_folder: '/Users/me/Pod_Convo',
+    episode_folder: '/Users/me/Mull',
     episodes: 2,
     version: '0.1.0',
+    move_problem: null,
     ...saved,
   }
 }
@@ -114,46 +115,46 @@ test('the Summary prompt saves by itself, and Reset to default brings the defaul
   expect(sent).toContainEqual({ method: 'DELETE', url: '/api/settings/summary-prompt' })
 })
 
-test('moving the Episode folder asks first, then moves them', async () => {
+test('moving the Video folder asks first, then moves them', async () => {
   await openSettings()
   fireEvent.click(await screen.findByRole('button', { name: 'Move…' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'New Episode folder' }), { target: { value: '/Volumes/Big/Pods' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'New Video folder' }), { target: { value: '/Volumes/Big/Pods' } })
   fireEvent.click(screen.getByRole('button', { name: 'Move' }))
 
-  expect(screen.getByText('Move 2 Episodes to /Volumes/Big/Pods?')).toBeInTheDocument()
+  expect(screen.getByText('Move 2 Videos to /Volumes/Big/Pods?')).toBeInTheDocument()
   expect(sent.some((s) => s.url === '/api/settings/episode-folder')).toBe(false)
   fireEvent.click(screen.getByRole('button', { name: 'Move' }))
 
-  expect(await screen.findByText('/Volumes/Big/Pods · 2 Episodes')).toBeInTheDocument()
+  expect(await screen.findByText('/Volumes/Big/Pods · 2 Videos')).toBeInTheDocument()
   expect(sent).toContainEqual({ method: 'POST', url: '/api/settings/episode-folder', body: { folder: '/Volumes/Big/Pods' } })
 })
 
 test('a move to another disk whose old copies could not all be removed says what is left behind', async () => {
   moveAnswer = {
     status: 200,
-    body: { ...settings(), episode_folder: '/Volumes/Big/Pods', left_behind: ['/Users/me/Pod_Convo/Show/2026-11-17 Ep [x]'] },
+    body: { ...settings(), episode_folder: '/Volumes/Big/Pods', left_behind: ['/Users/me/Mull/Show/2026-11-17 Ep [x]'] },
   }
   await openSettings()
   fireEvent.click(await screen.findByRole('button', { name: 'Move…' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'New Episode folder' }), { target: { value: '/Volumes/Big/Pods' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'New Video folder' }), { target: { value: '/Volumes/Big/Pods' } })
   fireEvent.click(screen.getByRole('button', { name: 'Move' }))
   fireEvent.click(screen.getByRole('button', { name: 'Move' }))
 
-  expect(await screen.findByText('/Volumes/Big/Pods · 2 Episodes')).toBeInTheDocument()
+  expect(await screen.findByText('/Volumes/Big/Pods · 2 Videos')).toBeInTheDocument()
   const note = screen.getByRole('status', { name: 'Moved. 1 old copy is still in the old folder.' })
   expect(note).toHaveTextContent('Everything is safe in the new folder. Delete the old copy in Finder when you like.')
 })
 
 test('a move that fails says why and keeps the old folder', async () => {
-  moveAnswer = { status: 409, body: { detail: "An Episode is being processed. Move the folder once it's done." } }
+  moveAnswer = { status: 409, body: { detail: "A Video is being processed. Move the folder once it's done." } }
   await openSettings()
   fireEvent.click(await screen.findByRole('button', { name: 'Move…' }))
-  fireEvent.change(screen.getByRole('textbox', { name: 'New Episode folder' }), { target: { value: '/tmp/Pods' } })
+  fireEvent.change(screen.getByRole('textbox', { name: 'New Video folder' }), { target: { value: '/tmp/Pods' } })
   fireEvent.click(screen.getByRole('button', { name: 'Move' }))
   fireEvent.click(screen.getByRole('button', { name: 'Move' }))
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('An Episode is being processed.')
-  expect(screen.getByText('/Users/me/Pod_Convo · 2 Episodes')).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent('A Video is being processed.')
+  expect(screen.getByText('/Users/me/Mull · 2 Videos')).toBeInTheDocument()
 })
 
 test('AI: each AI with its status, the Default AI picker and a Model per AI', async () => {
@@ -191,12 +192,12 @@ test('Transcript: picking Best shows its download as it goes', async () => {
   expect(await screen.findByText('Best model ready')).toBeInTheDocument()
 })
 
-test('About: the version, Quit Pod_Convo, the SponsorBlock credit and the download note', async () => {
+test('About: the version, Quit Mull, the SponsorBlock credit and the download note', async () => {
   await openSettings()
-  expect(await screen.findByText('Pod_Convo 0.1.0')).toBeInTheDocument()
+  expect(await screen.findByText('Mull 0.1.0')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'https://sponsor.ajay.app/' })).toBeInTheDocument()
   expect(screen.getByText(/You are responsible for what you download\./)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Quit Pod_Convo' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Quit Mull' }))
   expect(sent).toContainEqual({ method: 'POST', url: '/api/quit' })
 })
 
@@ -217,4 +218,17 @@ test('Settings › AI shows the models download like Setup, with Retry once it f
 
   act(() => FakeSource.emit('models', { state: 'ready', percent: 100, bytes_done: 10, bytes_total: 10, seconds_left: null, error: null }))
   expect(within(ai).getByText('Speech-to-text and speaker labels are ready.')).toBeInTheDocument()
+})
+
+test('Storage says once when Mull could not move its Videos from the old Pod_Convo folder', async () => {
+  saved = { move_problem: "Mull couldn't move your Videos from /Users/me/Pod_Convo to /Users/me/Mull, so it is still using /Users/me/Pod_Convo." }
+  await openSettings()
+  const notes = screen.getAllByText(/couldn't move your Videos/)
+  expect(notes).toHaveLength(1)
+  expect(notes[0]).toHaveTextContent('so it is still using /Users/me/Pod_Convo.')
+})
+
+test('no move note when the move went fine', async () => {
+  await openSettings()
+  expect(screen.queryByText(/couldn't move/)).not.toBeInTheDocument()
 })

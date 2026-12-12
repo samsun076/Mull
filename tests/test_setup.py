@@ -17,7 +17,7 @@ def settings_dir(settings_dir):
 
 @pytest.fixture(autouse=True)
 def quick_retries(monkeypatch):
-    monkeypatch.setenv("POD_CONVO_MODEL_RETRY_SECONDS", "0")
+    monkeypatch.setenv("MULL_MODEL_RETRY_SECONDS", "0")
 
 
 def setup(client) -> dict:
