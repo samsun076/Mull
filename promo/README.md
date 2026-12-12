@@ -54,7 +54,19 @@ Once both processes are ready, run `node capture.mjs STAGE` once per stage, in t
 
 ### Optional new narration
 
-[script.md](script.md) holds the voice copy. Only quoted paragraphs are sent. A new ElevenLabs generation consumes credits. Check rights and available free quota first. The optional command is `node --env-file=/path/to/private.env voice.mjs full` with ELEVENLABS_API_KEY supplied only in that private environment file. The separate `test` mode generates three short samples. Never store credentials in the checkout. For a new take, re-time [mix.py](mix.py) against `$T/speech.json` and the pauses in the MP3 before rendering.
+[script.md](script.md) holds the voice copy. Only quoted paragraphs are sent. A new ElevenLabs generation consumes credits. Check rights and available free quota first. The optional command is `node --env-file=/path/to/private.env voice.mjs full` with ELEVENLABS_API_KEY supplied only in that private environment file. The separate `test` mode generates one short River sample. Never store credentials in the checkout. For a new take, update the expected duration and re-time the phrase boundaries in [mix.py](mix.py) against `$T/speech.json` and the pauses in the MP3 before rendering.
+
+To replace only the narration, use a fresh scratch directory with the new take, then run from promo/. This retains the existing video stream. The 720p copy uses the same mix.
+
+```sh
+../.venv/bin/python score.py "$T/music.wav"
+../.venv/bin/python mix.py "$T" --voice-only
+ffmpeg -i "$HOME/Mull-promo/mull-promo-16x9.mp4" -i "$T/narrated.m4a" \
+  -map 0:v:0 -map 1:a:0 -t 69.333333 -c copy -movflags +faststart "$T/main.mp4"
+ffmpeg -i "$T/main.mp4" -vf scale=1280:720:flags=lanczos -c:v libx264 \
+  -preset slow -pix_fmt yuv420p -crf 28 -maxrate 900k -bufsize 1800k \
+  -c:a aac -ar 48000 -b:a 96k -movflags +faststart "$T/small.mp4"
+```
 
 ## Review and cleanup
 

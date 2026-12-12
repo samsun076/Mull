@@ -1,9 +1,7 @@
 // Explicit opt-in only. Node 22+, load credentials with --env-file.
 import fs from 'node:fs'
 const voices = {
-  Roger: 'CwhRBWXzGAHq8TQ4Fs17',
   River: 'SAz9YHcvj6GT2YYXdXww',
-  Chris: 'iP95p4xoKVk53GoZ742B',
 }
 const dir = process.env.T
 const headers = {
@@ -29,7 +27,7 @@ const script = fs
 const mode = process.argv[2]
 if (!dir || !['test', 'full'].includes(mode))
   throw Error('Choose test or full, set T to scratch dir.')
-for (const name of mode === 'test' ? Object.keys(voices) : ['River']) {
+for (const name of Object.keys(voices)) {
   const text =
     mode === 'test' ? 'Ten minutes to spare. Is it worth watching?' : script
   const base = dir + '/' + (mode === 'test' ? name : 'speech')
@@ -47,7 +45,12 @@ for (const name of mode === 'test' ? Object.keys(voices) : ['River']) {
     {
       text,
       model_id: 'eleven_multilingual_v2',
-      voice_settings: { stability: 0.5, similarity_boost: 0.75, speed: 0.84 },
+      voice_settings: {
+        stability: 0.37,
+        similarity_boost: 0.75,
+        style: 0.25,
+        speed: 1.08,
+      },
     },
   )
   fs.writeFileSync(base + '.mp3', Buffer.from(result.audio_base64, 'base64'))

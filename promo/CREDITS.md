@@ -8,7 +8,7 @@ The video appears in Mull's player preview and as a muted, reframed, retimed exc
 
 ## Narration and publication
 
-ElevenLabs Free, River, Eleven Multilingual v2. Three 43-character auditions (Roger, River, Chris) and two 731-character River takes used **1,591 of 10,000 credits**. Take two was edited at phrase boundaries. No purchase. The other landscape version and the Short contain no synthetic narration.
+ElevenLabs Free, River, Eleven Multilingual v2. The revised main film and small copy use a new River take generated at 1.08× with stability 0.37 and style 0.25. One short test and one full read used **774 free credits**. The earlier auditions and first two reads used 1,591 credits, for 2,365 across production. No purchase. The instrumental landscape version and the Short contain no synthetic narration.
 
 [ElevenLabs publication terms](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform), checked 12 December 2026, exclude **any commercial purpose** on Free. For permitted non-commercial publication the **title** must include **elevenlabs.io** or **11.ai**. A credit only in the description is insufficient. This narrated draft is intended solely for the owner's stated non-commercial, non-monetized use. If the promotion might be commercial, use the music-only version or get written clearance. Do not assume that turning off monetization alone resolves commercial status.
 

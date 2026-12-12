@@ -1,4 +1,4 @@
-"""Conform River take two against the edit, duck score per phrase, master with ffmpeg."""
+"""Place the brisk River read on the locked edit and duck the score per phrase."""
 
 import subprocess
 import sys
@@ -9,25 +9,30 @@ from scipy.io import wavfile
 
 scratch = Path(sys.argv[1])
 rate = 48000
-# Input cut (in pauses), output frame. Re-spot against speech.json for another read.
+# In/out seconds (inside breaths), output frame at 30 fps. Preserve each phrase's
+# native cadence. The 90 BPM score gives 20 frames per beat.
 cues = [
-    (0, 58),
-    (1.04, 103),
-    (6.19, 261),
-    (10.7, 399),
-    (12.52, 482),
-    (14.31, 561),
-    (19.97, 755),
-    (23.44, 871),
-    (26.83, 975),
-    (30.31, 1090),
-    (31.94, 1154),
-    (37.79, 1332),
-    (42.56, 1493),
-    (46, 1679),
-    (48.11, 1756),
-    (50.64, 1838),
-    (52.98, 1944),
+    (0, 0.92, 58),  # Meet Mull
+    (1.18, 5.13, 120),  # A friend
+    (5.21, 8.67, 260),  # Ten minutes
+    (8.84, 10.04, 408),  # Mull it over
+    (10.15, 11.48, 494),  # Paste
+    (11.58, 13.96, 576),  # Mull turns the audio
+    (13.96, 15.91, 666),  # with a timestamp
+    (16.18, 18.70, 770),  # Summary
+    (18.91, 21.40, 883),  # Take the short version
+    (21.63, 24.01, 979),  # One click
+    (24.66, 25.59, 1096),  # There's the art
+    (25.79, 27.10, 1157),  # Something catch your eye?
+    (27.51, 28.59, 1206),  # Ask the video
+    (28.80, 30.19, 1256),  # Why does temperature matter?
+    (30.40, 33.69, 1356),  # You get an answer
+    (33.89, 34.98, 1506),  # Keep that answer
+    (35.03, 36.34, 1567),  # and the links come with it
+    (36.71, 38.19, 1670),  # Mac
+    (38.19, 40.05, 1754),  # Claude or Codex
+    (40.05, 41.79, 1836),  # free and open source
+    (41.92, 43.40, 1945),  # GitHub
 ]
 
 
@@ -49,8 +54,9 @@ def master(src, dst):
     )
 
 
-master("music.wav", "instrumental.m4a")
-master("short.wav", "short.m4a")
+if "--voice-only" not in sys.argv:
+    master("music.wav", "instrumental.m4a")
+    master("short.wav", "short.m4a")
 if not (scratch / "speech.mp3").exists():
     sys.exit()
 
@@ -68,14 +74,16 @@ raw = ffmpeg(
     "-",
 )
 speech = np.frombuffer(raw, dtype="<f4")
-_, music = wavfile.read(scratch / "music.wav")
+music_rate, music = wavfile.read(scratch / "music.wav")
+if music_rate != rate or abs(len(speech) / rate - 43.421) > 0.03:
+    raise ValueError("Check score sample rate and re-spot cues for this take")
 voice = np.zeros(len(music))
 duck = np.ones(len(music))
-for (a, frame), (b, _) in zip(cues, cues[1:] + [(56, 0)]):
+for a, b, frame in cues:
     clip = speech[round(a * rate) : round(b * rate)].copy()
     clip[:480] *= np.linspace(0, 1, 480)
     clip[-480:] *= np.linspace(1, 0, 480)
-    start = frame * 1600
+    start = frame * (rate // 30)
     stop = start + len(clip)
     assert not voice[start:stop].any()
     voice[start:stop] = clip
