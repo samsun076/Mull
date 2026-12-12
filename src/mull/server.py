@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -158,6 +158,7 @@ class SettingsChange(BaseModel):
     models: dict[str, str] | None = None  # AI id → model id, as GET /api/settings lists them
     transcript_quality: Literal["fast", "best"] | None = None
     look: Literal["system", "light", "dark"] | None = None
+    light_style: Literal["mist", "linen"] | None = None
 
 
 class EpisodeFolder(BaseModel):
@@ -581,7 +582,8 @@ def create_app(
                      "model": settings.model(settings_dir, id)} for id, name in settings.AIS.items()],
             "transcript_quality": saved.get("transcript_quality") if saved.get("transcript_quality") in
             settings.QUALITIES else "fast",
-            "look": saved.get("look") if saved.get("look") in settings.LOOKS else "system",
+            "look": settings.look(settings_dir),
+            "light_style": settings.light_style(settings_dir),
             "best_model": best.state(),
             "models_download": models.state(),
             "episode_folder": str(folder),
@@ -803,6 +805,16 @@ def create_app(
         if not found or not (found[0] / "thumbnail.jpg").is_file():
             raise HTTPException(404, "No thumbnail")
         return FileResponse(found[0] / "thumbnail.jpg", media_type="image/jpeg")
+
+    @app.get("/")
+    @app.get("/index.html")
+    def page() -> HTMLResponse:
+        """The web app, saying the saved Look and light style on <html> so it paints in them (no flash). Its inline
+        boot script turns "system" into light or dark before first paint."""
+        html = (STATIC_DIR / "index.html").read_text()
+        start = f'<html lang="en" data-look="{settings.look(settings_dir)}" ' \
+                f'data-light="{settings.light_style(settings_dir)}">'
+        return HTMLResponse(html.replace('<html lang="en">', start, 1), headers={"cache-control": "no-store"})
 
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
     return app

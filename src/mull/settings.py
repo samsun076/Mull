@@ -38,7 +38,8 @@ def save(settings_dir: Path, **changes) -> None:
         temp.replace(settings_dir / "settings.json")
 
 
-LOOKS = ("system", "light", "dark")  # Settings › Look
+LOOKS = ("system", "light", "dark")  # Settings › Look › Mode
+LIGHT_STYLES = ("mist", "linen")  # Settings › Look › Light style: how Mull looks when it is light; Mist first (the default)
 QUALITIES = ("fast", "best")  # Settings › Transcript
 # The four AIs (spec §8), in the order Settings shows them. Only "claude" is built so far.
 AIS = {"claude": "Claude (my login)", "codex": "Codex (my login)",
@@ -57,3 +58,13 @@ def model(settings_dir: Path, ai: str) -> str:
     """The model picked for an AI ("recommended" unless the user picked another one it has)."""
     picked = (read(settings_dir).get("models") or {}).get(ai)
     return picked if any(m["id"] == picked for m in models(ai)) else RECOMMENDED["id"]
+
+
+def look(settings_dir: Path) -> str:
+    saved = read(settings_dir).get("look")
+    return saved if saved in LOOKS else "system"
+
+
+def light_style(settings_dir: Path) -> str:
+    saved = read(settings_dir).get("light_style")
+    return saved if saved in LIGHT_STYLES else LIGHT_STYLES[0]

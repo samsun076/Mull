@@ -23,6 +23,7 @@ function settings() {
     best_model: { state: 'missing', percent: null, error: null },
     models_download: { state: 'ready', percent: 100, bytes_done: 1, bytes_total: 1, seconds_left: null, error: null },
     look: 'system',
+    light_style: 'mist',
     episode_folder: '/Users/me/Mull',
     episodes: 2,
     version: '0.1.0',
@@ -89,12 +90,25 @@ test('the gear on Home opens one Settings page with a section list', async () =>
 
 test('Look: picking Dark turns the page dark and saves it', async () => {
   await openSettings()
-  const look = await screen.findByRole('group', { name: 'Theme' })
+  const look = await screen.findByRole('group', { name: 'Mode' })
   fireEvent.click(within(look).getByRole('button', { name: 'Dark' }))
   expect(document.documentElement).toHaveClass('dark')
   expect(sent).toContainEqual({ method: 'PATCH', url: '/api/settings', body: { look: 'dark' } })
   fireEvent.click(within(look).getByRole('button', { name: 'Light' }))
   expect(document.documentElement).not.toHaveClass('dark')
+})
+
+test('Look: the light style is Mist until Linen is picked, which applies at once and saves', async () => {
+  await openSettings()
+  const style = await screen.findByRole('group', { name: 'Light style' })
+  expect(within(style).getByRole('button', { name: 'Mist' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(style).getByRole('button', { name: 'Linen' })).toHaveAttribute('aria-pressed', 'false')
+  fireEvent.click(within(style).getByRole('button', { name: 'Linen' }))
+  expect(document.documentElement).toHaveAttribute('data-light', 'linen')
+  expect(sent).toContainEqual({ method: 'PATCH', url: '/api/settings', body: { light_style: 'linen' } })
+  expect(within(style).getByRole('button', { name: 'Linen' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(within(style).getByRole('button', { name: 'Mist' }))
+  expect(document.documentElement).toHaveAttribute('data-light', 'mist')
 })
 
 test('the Summary prompt saves by itself, and Reset to default brings the default back', async () => {

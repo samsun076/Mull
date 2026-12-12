@@ -15,36 +15,44 @@
 @import "@fontsource/jetbrains-mono/latin-400.css";
 @import "@fontsource/jetbrains-mono/latin-500.css";
 
-/* ── Light ─────────────────────────────────────────── */
-:root {
-  --bg: #fafafa;
-  --bg2: #f2f2f4;
-  --card: #fff;
-  --card2: #f0f0f2;
-  --line: rgba(0, 0, 0, 0.08);
-  --line2: rgba(0, 0, 0, 0.14);
-  --ink: #0c0c0e;
-  --muted: #66666f;
-  --dim: #a5a5ad;
-  --accent: #f04a24;
+/* ── Light · Mist (the default light style) ─────────── */
+/* Cool glass: a lifted paste box, a visible thumbnail glow. From docs/design/light/mist.css (#78), with the audit's
+   contrast fixes. [data-light-swatch="mist"] gives its mini preview in Settings › Look these colours in any theme. */
+:root,
+[data-light-swatch="mist"] {
+  --bg: #f3f6fb;
+  --bg2: #ffffff;
+  --card: #ffffff;
+  --card2: #e2e9f4;
+  --line: rgb(28 43 75 / 15%);
+  --line2: rgb(28 43 75 / 20%);
+  --ink: #111827;
+  --muted: #404d65;
+  /* Inherit some label colour so the count reverses with the active Channel. */
+  --dim: color-mix(in srgb, currentColor 54%, #838da0);
+  --accent: #c13904;
   --on: #fff;
-  --soft: rgba(240, 74, 36, 0.09);
-  --chip: rgba(240, 74, 36, 0.09);
-  --chip-ink: #c2381a;
-  --red: #e11d48;
-  --redsoft: rgba(225, 29, 72, 0.08);
-  --amber: #c27c0e;
-  --ambersoft: color-mix(in srgb, var(--amber) 14%, var(--bg)); /* a banner that waits (an AI to sign in) */
-  --green: #15803d;
-  --greensoft: color-mix(in srgb, var(--green) 14%, var(--bg)); /* Worth the full watch */
+  --soft: #fff0e7;
+  --chip: #fff3ed;
+  --chip-ink: #903208;
+  --red: #b41439;
+  --redsoft: #ffe8ee;
+  /* A warning may sit on the always-black first Video or a pale shelf. */
+  --amber: oklch(from currentColor calc(0.33 + 0.55 * l) 0.12 70);
+  --ambersoft: #ffefd3; /* a banner that waits (an AI to sign in) */
+  --green: #096443;
+  --greensoft: #d9f5e8; /* Worth the full watch */
   --pop: #fff;
-  --glass: rgba(255, 255, 255, 0.7);
-  --scrim: rgba(0, 0, 0, 0.18); /* behind the "Delete this Chat?" box */
-  --sh: 0 0 0 1px var(--line);
-  --speaker: #7a7a85; /* an unnamed Speaker's round mark */
+  --glass: rgb(255 255 255 / 89%);
+  --scrim: rgb(13 24 47 / 31%); /* behind the "Delete this Chat?" box */
+  --sh: inset 0 1px 0 white, 0 2px 4px rgb(24 40 74 / 8%), 0 14px 36px -8px rgb(24 40 74 / 20%);
+  --speaker: #52617b; /* an unnamed Speaker's round mark */
+  --track: var(--line2); /* a progress bar's empty part */
+  --placeholder: var(--muted); /* the Ask box's hint, at full strength */
+  --tab-count-opacity: 1; /* the count on the Kept tab */
   --video-bg: #000;
-  --home-glow-opacity: 0.38; /* Home's thumbnail glow */
-  --more-thumb-opacity: 0.3; /* the Show's thumbnail behind More from ‹Show› */
+  --home-glow-opacity: 0.28; /* Home's thumbnail glow */
+  --more-thumb-opacity: 0.2; /* the Show's thumbnail behind More from ‹Show› */
   color-scheme: light;
 }
 
@@ -75,10 +83,47 @@
   --scrim: rgba(0, 0, 0, 0.5);
   --sh: 0 0 0 1px var(--line);
   --speaker: #7a7a85;
+  --track: var(--line2);
+  --placeholder: color-mix(in oklab, currentColor 50%, transparent); /* the browser's own hint colour */
+  --tab-count-opacity: 0.6;
   --video-bg: #000;
   --home-glow-opacity: 0.55;
   --more-thumb-opacity: 0.35;
   color-scheme: dark;
+}
+
+/* ── Light · Linen (the other light style) ─────────── */
+/* A quiet, warm reading surface: warm ivory, short shadows, quieter photos. From docs/design/light/linen.css (#78).
+   Only when Mull is light and Settings › Look › Light style is Linen (data-light on <html>). */
+:root[data-light="linen"]:not(.dark),
+[data-light-swatch="linen"] {
+  --bg: #f8f5ef;
+  --bg2: #fffdfa;
+  --card: #fffefa;
+  --card2: #ede8df;
+  --line: rgb(64 45 22 / 16%);
+  --line2: rgb(64 45 22 / 22%);
+  --ink: #221d19;
+  --muted: #554d46;
+  --dim: color-mix(in srgb, currentColor 54%, #948677);
+  --accent: #b83b04;
+  --on: #fff;
+  --soft: #fce9dc;
+  --chip: #fae6d5;
+  --chip-ink: #8a350a;
+  --red: #ad1a31;
+  --redsoft: #ffe6e3;
+  --amber: oklch(from currentColor calc(0.33 + 0.55 * l) 0.12 70);
+  --ambersoft: #ffedc9;
+  --green: #28603e;
+  --greensoft: #e0eedc;
+  --pop: #fffefa;
+  --glass: rgb(255 254 250 / 95%);
+  --scrim: rgb(38 29 16 / 28%);
+  --sh: 0 1px 2px rgb(68 41 9 / 9%), 0 7px 20px -5px rgb(68 41 9 / 15%);
+  --speaker: #6a5f55;
+  --home-glow-opacity: 0.1;
+  --more-thumb-opacity: 0.16;
 }
 
 /* ── Home's big card (Pick up, first Episode): dark in both themes, as in the mockup ── */
@@ -89,10 +134,12 @@
   --big-muted: rgba(255, 255, 255, 0.7);
   --big-pill: rgba(255, 255, 255, 0.16);
   --big-line: rgba(255, 255, 255, 0.1);
+  --big-bar: #ff5c39; /* progress on it: the bright orange, which reads on black (the light styles' deeper one doesn't) */
 }
 
-/* ── shadcn/ui names, pointed at the look D colours ── */
-:root {
+/* ── shadcn/ui names, pointed at the look D colours (again on a light style's mini preview, so it uses its own) ── */
+:root,
+[data-light-swatch] {
   --radius: 10px;
   --background: var(--bg);
   --foreground: var(--ink);
@@ -168,6 +215,9 @@
   --color-big-muted: var(--big-muted);
   --color-big-pill: var(--big-pill);
   --color-big-line: var(--big-line);
+  --color-big-bar: var(--big-bar);
+  --color-track: var(--track);
+  --color-placeholder: var(--placeholder);
 
   /* fonts */
   --font-sans: "Inter", -apple-system, system-ui, sans-serif;
@@ -556,6 +606,14 @@
   --spacing-prompt-y: 12px;
   --spacing-prompt-height: 320px; /* the Summary prompt box */
   --spacing-folder-input: 360px;
+  --spacing-styles-gap: 10px; /* between Mist and Linen in Look */
+  --spacing-style-pad: 6px; /* around a light style's mini preview */
+  --spacing-style-label: 6px; /* between the preview and its name */
+  --spacing-swatch: 76px; /* a light style's mini preview */
+  --spacing-swatch-height: 48px;
+  --spacing-swatch-pad: 6px;
+  --spacing-swatch-gap: 4px;
+  --spacing-swatch-line: 4px; /* its lines of "text" */
   /* the Setup page */
   --container-setup: 560px;
   --radius-setup: 28px;
@@ -614,6 +672,8 @@
   --shadow-starter-hover: inset 0 0 0 1px var(--accent);
   --shadow-tip: 0 8px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--line2);
   --shadow-seg-on: 0 1px 2px rgba(0, 0, 0, 0.15); /* the picked part of System / Light / Dark */
+  --shadow-style-on: 0 0 0 2px var(--ink); /* the picked light style, like the picked Mode */
+  --shadow-swatch: var(--sh); /* the card in a light style's mini preview: that style's own shadow */
   --shadow-setup: 0 0 0 1px var(--line2), var(--sh); /* the Setup page's glass card */
   --blur-setup: 40px;
 }
@@ -633,6 +693,11 @@
 }
 @utility setup-glow {
   background: radial-gradient(closest-side, var(--soft), transparent);
+}
+
+/* The count on the Kept tab: full strength in light (it was too faint), faded in dark. */
+@utility tab-count-fade {
+  opacity: var(--tab-count-opacity);
 }
 
 /* Home's thumbnail glow: stronger in dark. */
