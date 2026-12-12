@@ -161,13 +161,14 @@ export function Hub({
           divider.dragging && 'cursor-col-resize select-none [&_iframe]:pointer-events-none',
         )}
       >
-        <section aria-label="Episode" className="flex min-h-0 min-w-0 flex-col" style={{ width: `${divider.left}%` }}>
-          <div className="mx-video mt-video aspect-video shrink-0 overflow-hidden rounded-lg bg-video">
+        <section aria-label="Episode" className="hub-left flex min-h-0 min-w-0 flex-col" style={{ width: `${divider.left}%` }}>
+          {/* The video stays put and never grows past video-max; everything under it scrolls (spec §9). */}
+          <div role="region" aria-label="Video" className="hub-video mx-auto mt-video aspect-video shrink-0 overflow-hidden rounded-lg bg-video">
             <div ref={player.ref} className="size-full" />
           </div>
           {episode && (
-            <>
-              <div className="shrink-0 px-ehead-x pt-ehead-top">
+            <div role="region" aria-label="Reading" className="min-h-0 flex-1 overflow-auto">
+              <div className="px-ehead-x pt-ehead-top">
                 <h1 className="font-display text-ehead">{episode.title}</h1>
                 <div className="mt-ehead-meta flex flex-wrap items-center gap-note-gap text-ehead-meta text-muted-foreground">
                   <span>
@@ -204,7 +205,10 @@ export function Hub({
                 )}
                 {episode.warning && <div className="mt-ehead-meta text-meta text-amber">{episode.warning}</div>}
               </div>
-              <div role="tablist" className="flex shrink-0 gap-tabs-gap px-tabs-x pt-tabs-top pb-tabs-bottom">
+              <div
+                role="tablist"
+                className="sticky top-0 z-10 flex gap-tabs-gap bg-top-glass px-tabs-x pt-tabs-top pb-tabs-bottom backdrop-blur-top backdrop-saturate-140"
+              >
                 {TABS.map((name) => (
                   <button
                     key={name}
@@ -232,7 +236,7 @@ export function Hub({
                   </span>
                 )}
               </div>
-              <div role="tabpanel" aria-label={tab} className="min-h-0 flex-1 overflow-auto px-pane-x pt-pane-top pb-pane-bottom">
+              <div role="tabpanel" aria-label={tab} className="px-pane-x pt-pane-top pb-pane-bottom">
                 {tab === 'Summary' &&
                   (summary ? (
                     <div className="flex flex-col gap-section-gap">
@@ -300,7 +304,7 @@ export function Hub({
                 )}
                 {tab === 'Kept' && <KeptTab kept={kept} player={player} />}
               </div>
-            </>
+            </div>
           )}
         </section>
         <div

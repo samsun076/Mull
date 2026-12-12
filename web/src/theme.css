@@ -358,6 +358,7 @@
   --spacing-top-buttons: 8px; /* between the search button and the gear on Home */
   --spacing-crumb-gap: 10px;
   --spacing-video: 14px; /* around the video */
+  --spacing-video-max: 40cqh; /* the video's tallest: a share of the Hub's left side, so the reading area stays big */
   --spacing-ehead-x: 18px;
   --spacing-ehead-top: 14px;
   --spacing-ehead-meta: 6px;
@@ -642,6 +643,15 @@
 /* The Show's newest thumbnail behind it: dimmed (and blurred, with blur-more). */
 @utility more-thumb {
   opacity: var(--more-thumb-opacity);
+}
+
+/* The Hub's left side: its height sets how tall the video may get (video-max). */
+@utility hub-left {
+  container-type: size;
+}
+/* The Hub's video: 16:9 and full width, until it reaches video-max; then narrower (centred), not taller. */
+@utility hub-video {
+  width: min(100% - 2 * var(--spacing-video), var(--spacing-video-max) * 16 / 9);
 }
 
 /* An Ad break's folded bar in the Transcript: grey diagonal stripes. */
