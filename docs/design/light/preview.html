@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mull · Light theme review</title>
+<style>
+  :root { --paper:#f8f8f7; --ink:#19191b; --sub:#5f6066; --line:#dededc; --orange:#ab350a; }
+  * { box-sizing:border-box }
+  body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; -webkit-font-smoothing:antialiased }
+  h1,h2,h3,p,figure { margin:0 }
+  h1,h2,h3,.brand { line-height:1.15; letter-spacing:-.035em }
+  h1 { font-size:clamp(30px,3vw,44px) }
+  h2 { font-size:30px }
+  h3 { font-size:20px }
+  a { color:inherit; text-underline-offset:3px }
+  a:hover { color:var(--orange) }
+  button,select { border:0; border-radius:8px; background:none; font:inherit; color:inherit; cursor:pointer }
+  button:hover,select:hover { background:#ebebe9 }
+  :focus-visible { outline:3px solid #bc440b; outline-offset:3px }
+  main { width:min(94%,1660px); margin:auto }
+  header,.row,.bar,.brand,nav,.switch,.label,.step,.palette { display:flex; align-items:center; gap:10px }
+  header,.row,.bar { justify-content:space-between }
+  header { padding:19px 0; border-bottom:1px solid var(--line) }
+  .brand { font-size:21px; font-weight:750 }
+  .brand span { font-size:14px; letter-spacing:0; color:var(--sub); font-weight:500 }
+  .brand span:before { content:"/"; padding:0 14px 0 4px; color:#aaa }
+  nav { gap:24px }
+  nav a { font-size:14px; font-weight:550; text-decoration:none }
+  .row { flex-wrap:wrap; padding:28px 0 20px }
+  .step { gap:5px }
+  .step button,.step select { height:36px; font-size:14px; font-weight:550; padding:0 12px }
+  .step button[aria-pressed=true] { color:#fff; background:var(--ink) }
+  .step select { border:1px solid #cececc; background:#fff; margin-left:8px; width:216px }
+  .step .arrow { padding:0; width:32px; font-size:20px }
+  .compare,.ideas { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px }
+  .bar { min-height:46px; margin-bottom:8px; flex-wrap:wrap }
+  .switch { border-radius:10px; padding:3px; gap:2px; background:#eaeae8 }
+  .switch button,.label { padding:6px 13px; font-size:14px; font-weight:550; color:#55565b; line-height:1.4 }
+  .switch button[aria-pressed=true] { background:white; color:var(--ink); box-shadow:0 1px 3px #14141624,0 0 0 1px #1414160a }
+  .label { gap:7px; padding:5px 0; font-size:13px; font-weight:500 }
+  .label i { width:9px; height:9px; border-radius:50%; background:var(--dot) }
+  .shot { display:block; padding:0; width:100%; cursor:zoom-in; border-radius:13px; overflow:hidden; box-shadow:0 0 0 1px #16161420,0 8px 22px -8px #17171822 }
+  img { width:100%; height:auto; display:block }
+  .hint { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; padding-top:14px; font-size:13px; color:var(--sub) }
+  .ideas { margin:30px 0 0; gap:32px }
+  article { border-top:1px solid var(--line); padding-top:20px }
+  .palette { gap:0; margin-right:4px }
+  .palette i { height:24px; width:24px; border-radius:50%; margin-right:-5px; background:var(--c); box-shadow:0 0 0 1px #0001 inset; outline:2px solid var(--paper) }
+  article .bar { min-height:auto; margin-bottom:10px }
+  article .bar a { color:var(--sub); font:13px ui-monospace,monospace }
+  article button { font-weight:700; letter-spacing:inherit; padding:4px }
+  .pick { color:var(--orange); font-size:13px; font-weight:650; padding-left:5px; letter-spacing:0 }
+  article p { max-width:67ch; color:#414246 }
+  .review { max-width:1040px; margin:56px auto 0; padding:32px 0 12px; border-top:1px solid var(--line) }
+  .review>p { margin:12px 0 22px; max-width:77ch; color:var(--sub) }
+  .finding { display:grid; grid-template-columns:210px 1fr; align-items:baseline; gap:24px; padding:19px 0; border-top:1px solid var(--line) }
+  .finding h3 { font-size:17px; letter-spacing:-.015em }
+  .finding p { max-width:82ch }
+  .finding a,td a { text-decoration-color:#aaa }
+  .table { overflow-x:auto }
+  table { border-collapse:collapse; width:100%; font-size:14px; line-height:1.3; font-variant-numeric:tabular-nums }
+  th,td { text-align:right; padding:9px 11px; border-bottom:1px solid var(--line) }
+  th:first-child,td:first-child { text-align:left; padding-left:0 }
+  thead { background:#eeefed }
+  th:first-child { padding-left:10px }
+  td.fail { color:#a12022; font-weight:650; background:#fcecea }
+  .minor { font-size:13px; color:var(--sub) }
+  code { font: .9em ui-monospace,monospace }
+  details { margin:26px 0 70px; border-top:1px solid var(--line); padding-top:20px }
+  details p { margin-top:12px; color:var(--sub) }
+  summary { font-weight:600; cursor:pointer }
+  dialog { padding:0; border:0; width:100%; max-width:none; height:100%; max-height:none; margin:0; background:#151518; color:#fff }
+  dialog[open] { display:flex; flex-direction:column }
+  body:has(dialog[open]) { overflow:hidden }
+  dialog .bar { padding:12px 20px; margin:0 }
+  dialog .switch { background:#303035 }
+  dialog .switch button { color:#eee }
+  dialog button:hover { background:#46464b }
+  #canvas { overflow:auto; display:flex; flex:1; min-height:0; border-radius:0; padding:0; cursor:zoom-in }
+  #canvas:hover { background:transparent }
+  #canvas img { margin:auto; width:100%; height:100%; object-fit:contain }
+  #canvas.actual { cursor:zoom-out }
+  #canvas.actual img { width:1440px; height:900px; flex:none }
+  #close { font-size:15px; padding:6px 10px }
+  @media(max-width:970px) {
+    .compare,.ideas { gap:16px }
+    .label { display:none }
+    .row { padding:20px 0 14px }
+    .step { flex-wrap:wrap }
+    .switch button { padding:6px 9px }
+  }
+  @media(max-width:720px) {
+    main { width:91% }
+    .compare,.ideas,.finding { grid-template-columns:1fr }
+    .finding { gap:8px }
+    .brand span,.arrow,.hint span+span { display:none }
+    nav { gap:15px }
+    .step { gap:2px }
+    .step button { padding:0 8px; font-size:13px }
+    .step select { width:100%; margin:9px 0 0 }
+    .review { margin-top:32px }
+    th,td { padding:7px 5px }
+    table { font-size:13px }
+    dialog .bar { padding:8px }
+    dialog .switch button { font-size:13px }
+  }
+</style>
+</head>
+<body>
+<main id="compare">
+  <header>
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="27" height="27" aria-hidden="true"><title>Mull</title><defs><linearGradient id="mulledm-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb03a"/><stop offset=".55" stop-color="#ff5c39"/><stop offset="1" stop-color="#f04a24"/></linearGradient><linearGradient id="mulledm-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient><radialGradient id="mulledm-shine" cx=".3" cy=".1" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="mulledm-glyph" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb03a"/><stop offset="1" stop-color="#ff5c39"/></linearGradient><filter id="mulledm-shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter><filter id="mulledm-gshadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity=".22"/></filter></defs><rect width="1024" height="1024" rx="358.4" fill="url(#mulledm-bg)"/><path d="M215.2 461.6 L691.2 461.6 L691.2 761.2 Q691.2 901.2 551.2 901.2 L355.2 901.2 Q215.2 901.2 215.2 761.2Z" fill="#fff"/><path d="M691.2 551.2 L747.2 551.2 Q848 551.2 848 652 Q848 752.8 747.2 752.8 L691.2 752.8" fill="none" stroke="#fff" stroke-width="67.2" stroke-linejoin="round"/><path d="M402.8 579.2 L537.2 671.6 L402.8 764Z" fill="#f04a24" stroke="#f04a24" stroke-width="36.4" stroke-linejoin="round"/><path d="M453.2 369.2 C391.6 313.2 514.8 257.2 453.2 201.2 C411.2 162 467.2 125.6 456 106" fill="none" stroke="#fff" stroke-width="64.4" stroke-linecap="round"/></svg>Mull<span>Design review</span></div>
+    <nav><a href="#audit">Audit</a><a href="#contrast">Contrast</a></nav>
+  </header>
+  <div class="row">
+    <h1>Light theme</h1>
+    <div class="step" role="group" aria-label="Screen">
+      <button data-screen="home">Home</button>
+      <button data-screen="hub">Hub + Chat</button>
+      <button data-screen="settings">Settings</button>
+      <button data-screen="setup">Setup</button>
+      <select id="screens" aria-label="All 34 views"></select>
+      <button class="arrow" aria-label="Previous screen" data-by="-1">‹</button>
+      <button class="arrow" aria-label="Next screen" data-by="1">›</button>
+    </div>
+  </div>
+  <div class="compare">
+    <figure>
+      <figcaption class="bar">
+        <div class="switch" role="group" aria-label="Light theme" id="left"></div>
+        <div class="label" id="swatch"></div>
+      </figcaption>
+      <button class="shot"><img id="primary" width="1440" height="900" alt=""></button>
+    </figure>
+    <figure>
+      <figcaption class="bar">
+        <div class="switch" role="group" aria-label="Reference theme" id="right"></div>
+        <div class="label">Reference</div>
+      </figcaption>
+      <button class="shot"><img id="reference" width="1440" height="900" alt=""></button>
+    </figure>
+  </div>
+  <div class="hint">
+    <span id="caption" aria-live="polite"></span>
+    <span>Click a screenshot to enlarge · ← → change screens · 1 / 2 / 3 switch light themes</span>
+  </div>
+  <div class="ideas">
+    <article>
+      <div class="bar">
+        <div class="brand">
+          <div class="palette" aria-hidden="true" id="cool"></div>
+          <h3><button data-choice="mist">Mist</button><small class="pick">My pick</small></h3>
+        </div>
+        <a href="mist.css">mist.css ↗</a>
+      </div>
+      <p>Keep the thumbnail glow behind a bright paste box, then let it fade to a cool grey that carries through to the Hub.</p>
+    </article>
+    <article>
+      <div class="bar">
+        <div class="brand">
+          <div class="palette" aria-hidden="true" id="warm"></div>
+          <h3><button data-choice="linen">Linen</button></h3>
+        </div>
+        <a href="linen.css">linen.css ↗</a>
+      </div>
+      <p>Turn the glow down to a trace and use warm ivory, brown-black type and a short shadow for a quieter reading surface.</p>
+    </article>
+  </div>
+
+  <section id="audit" class="review">
+    <h2>What gets lost in light</h2>
+    <p><strong>I’d build Mist.</strong> On the very first visit, the shadow makes the empty paste box the obvious starting point. With a library, the photograph still sets the mood. Choose Linen if you want the page to look nearly the same from one Video to the next.</p>
+
+    <div class="finding">
+      <h3>01 &nbsp; Small type</h3>
+      <p>The faint grey used for lengths, dates, progress on <a href="#shelves">shelves</a> and the More hint measures <b>2.34:1</b>. It also fades out on the paste shortcut, the <a href="#search">Search</a> escape key, Summary time ranges, the Chat footer and the <a href="#stopped">reconnect notice</a>. The normal secondary grey passes on the page at 5.44:1. Both proposals deepen the two greys and let the count inherit some of the Channel label colour, so it reverses on the selected pill.</p>
+    </div>
+    <div class="finding">
+      <h3>02 &nbsp; Orange on white</h3>
+      <p>White on orange gives <b>3.68:1</b> for Add, New, Go to Home and Sign in. Orange on the soft tint drops to 3.26:1 for the numbered steps and 3.14:1 for Kept. The <a href="#collage">Setup link</a>, Edit, Rewrite and <a href="#error">Copy</a> have the same problem. Both directions keep the Mulled mark intact and deepen the UI orange so the small labels read clearly.</p>
+    </div>
+    <div class="finding">
+      <h3>03 &nbsp; Colour behind text</h3>
+      <p>With this thumbnail the glow is already strong at 38% on <a href="#home">Start here</a>. The translucent Open City chip picks up the sunset and its count falls to <b>1.67:1</b>. On <a href="#list">List</a>, the first Opened date drops to 3.90:1. The full-watch chip loses contrast on green, as do the orange time chips over the Hub glow. Mist uses 28% glow, Linen 10%. Both give the chips solid fills. The Hub keeps its separate 22% glow.</p>
+    </div>
+    <div class="finding">
+      <h3>04 &nbsp; Progress</h3>
+      <p>The orange fill against the 3 px track is <b>2.41:1</b> in In the works and 2.66:1 in <a href="#setup">Setup</a>. The empty track itself is only 1.38:1 against the panel. The adjacent percentage helps. On <a href="#first">first Video</a> the dark card already works well, including its 9.91:1 progress caption. A deeper orange solves the pale bars but costs contrast on that dark card.</p>
+    </div>
+    <div class="finding">
+      <h3>05 &nbsp; Depth and edges</h3>
+      <p>On <a href="#empty">empty Home</a>, white against the page gives just <b>1.04:1</b> even before glass transparency. Paste and Setup stack two outlines at the same offset. The help cards and <a href="#pickup">queue</a> have one faint hairline. Shelf cards have no surrounding surface, and the dashed More tile competes with a blurred photo. Both directions give Paste and Setup real shadows, strengthen shared edges and fade the More photo.</p>
+    </div>
+    <div class="finding">
+      <h3>Reading and Chat</h3>
+      <p><a href="#hub">Worth it?</a>, inactive tabs and the question bubble are close to their surroundings. Moment cards and <a href="#kept">Kept answers</a> have transparent centres. The pane divider nearly disappears. White Speaker numbers on grey measure 4.24:1 in the <a href="#transcript">Transcript</a>. The proposals darken the Speaker marks and divider, tint the bubble and give Ask a light surface. The reduced opacity on the Kept count and Ask hint remains visible in the table below.</p>
+    </div>
+    <div class="finding">
+      <h3>Settings and Search</h3>
+      <p>The selected navigation row, model selectors and segmented tracks in <a href="#settings">Settings</a> are only 1.09:1 against the page. The <a href="#prompt">prompt editor</a> is 1.07:1. Section boundaries rely on the same hairline as internal rules. On <a href="#look">Look</a>, the ink selection stands out well. Search has a clear shadow, but the 18% scrim lets Home’s headline compete with results. Both directions deepen the scrim.</p>
+    </div>
+    <div class="finding">
+      <h3>Feedback</h3>
+      <p>The <a href="#failed">failed Video</a> message drops to 4.25:1 on glass, while the same red reaches 4.70:1 on white. Amber warning text would be 3.25:1 on a pale shelf. Both directions use deeper reds and adapt amber to the surrounding text colour. <a href="#disk">Disk</a> and <a href="#waiting">sign-in</a> banners have clear copy but the inline wait box can look like an <a href="#chat-error">error</a>. The strong shadow on <a href="#ready">toasts</a> makes the absence of depth under the primary field more noticeable.</p>
+    </div>
+  </section>
+  <section id="contrast" class="review">
+    <h2>Contrast, measured in Mull</h2>
+    <p>Each ratio is to 1. Tinted cells fall below 4.5 for normal text or 3 for the progress comparison. The progress bars also show a percentage in text. Select a row label to see the screen.</p>
+    <div class="table">
+      <table aria-label="WCAG contrast by screen and theme">
+        <thead><tr><th scope="col">Sample</th><th scope="col">Today</th><th scope="col">Mist</th><th scope="col">Linen</th></tr></thead>
+        <tbody id="measurements"></tbody>
+      </table>
+    </div>
+    <p class="minor">The page ink and secondary text pairs use the flat theme colours. Other rows use the rendered backgrounds in these captures. A different thumbnail can change the result.</p>
+
+    <h3>For the build after the pick</h3>
+    <p>Keep the brighter orange for progress on the black card. Give the track its own colour so it can get stronger without also darkening outlines and TL;DR pills. Check the TL;DR pill on that black card during a partial Summary, where dark text on a translucent fill can disappear.</p>
+    <p>Set the active Ask placeholder to the muted text colour at full opacity. Remove the 60% fade on the Kept count. Give the paste field and composer a clear focus indicator. Their current focus styles suppress the default cue. Keep the 1 px decorative rules quiet, and use a separate, stronger edge where a control depends on its outline.</p>
+    <p>Check the sticky header over a black card while <a href="#shelves">scrolling</a>. Its 12% background lets a dark band through. A more opaque backing on scroll and a dedicated surface for Settings groups and moment cards need changes outside the light block.</p>
+    <details>
+      <summary>Capture and measurement notes</summary>
+      <p>34 views × four themes, captured in Chrome at 1440 × 900, 1×, from Mull’s packaged React app and local API at <code>9e3b1e3</code>. The two CSS files override existing light properties only. Today and dark use the shipped theme. Settings uses System, with the effective appearance forced for comparison. The Storage, Look and About links reach the same end of the page with different navigation selections.</p>
+      <p>The temporary Video folders contain fictional content and generated thumbnails. The player shows a local still. Sign-in, downloads, live progress and failures are staged. The folder label is anonymised. No real playback, AI account or model download was needed.</p>
+      <p>WCAG 2 contrast uses (lighter relative luminance + 0.05) ÷ (darker + 0.05). For each sampled label, Chrome supplied the computed foreground and element opacity. The background came from a second pass with text fill hidden, near the centre of the text run before WebP encoding. Bars use adjacent solid pixels. Results are rounded to two decimals. These spot checks cover the pictured states only. The table excludes disabled controls and decorative separators.</p>
+      <!-- Fixture artwork only · built-in image generation prompt
+    Full-bleed 16:9 photographic contact sheet, exactly 3 equal columns × 3 equal rows, nine independent widescreen editorial video thumbnails. Zero gutters, margins, logos or text. Top row: a tiny hiker wearing vivid red jacket on a rocky ridge overlooking a sea of pale mist and dark blue-green mountain peaks at orange sunrise, pink sky (cinematic cover shot); a side view close-up of hands at a bright orange modular synthesizer in a dark studio; blue-grey ocean wave crashing against a black cliff. Middle row: close-up of a smiling middle-aged female architect with dark curly hair speaking into a microphone against a burgundy backdrop; concrete courtyard and brutalist staircase with strong diagonal shadows in a dry desert; aerial of bright yellow taxis on a crosswalk in Manhattan. Bottom row: radio telescope array under Milky Way at night; documentary portrait of a young bearded man with headphones in a cream podcast studio looking to the left; bright orange volcanic eruption at night. Rich, realistic film stills, beautiful natural light, clean confident compositions. Nine borderless equal rectangular cells. No type.
+    -->
+    </details>
+  </section>
+</main>
+<dialog aria-label="Expanded screenshot">
+  <div class="bar">
+    <strong id="viewTitle"></strong>
+    <div class="switch" id="zoomThemes" role="group" aria-label="Expanded theme"></div>
+    <button id="close">Close ×</button>
+  </div>
+  <button id="canvas" aria-label="Toggle actual size"><img alt="" id="expanded" width="1440" height="900"></button>
+</dialog>
+<script>
+const $ = id => document.getElementById(id)
+const themes = {light:'Today', mist:'Mist', linen:'Linen', dark:'Dark'}
+const views = {
+  Home: {home:'Start here', pickup:'Pick up', shelves:'Shelves and More', list:'List', empty:'Empty Home', first:'First Video', search:'Search · ⌘K'},
+  Hub: {hub:'Worth it? + Chat', summary:'Summary · scrolled', transcript:'Transcript', kept:'Kept', starters:'Starter questions', working:'Working'},
+  Settings: {settings:'AI', quality:'Transcript quality', prompt:'Summary prompt', storage:'Storage', look:'Look', about:'About'},
+  Setup: {setup:'First launch', collage:'With a library'},
+  Feedback: {long:'Long Video', added:'Added toast', 'chat-open':'Chat open toast', ready:'Ready toast', failed:'Failure toast', warning:'Language warning', paste:'Paste error', disk:'Storage banner', model:'Model failure', waiting:'Sign-in banner', error:'Video error · details', 'chat-error':'Chat error', stopped:'Server stopped'}
+}
+const screens = $('screens')
+for (const [group,items] of Object.entries(views)) {
+  const block = document.createElement('optgroup')
+  block.label = group
+  for (const [key,name] of Object.entries(items)) block.append(new Option(name,key))
+  screens.append(block)
+}
+const samples = [
+  ['empty','Page ink',18.72,16.38,15.34],
+  ['settings','Secondary text on page',5.44,7.86,7.61],
+  ['home','Add and New',3.68,5.45,5.73],
+  ['empty','Step numbers',3.26,4.90,4.86],
+  ['home','Paste shortcut',2.22,8.14,8.13],
+  ['home','Open City label',3.71,7.29,6.69],
+  ['home','Open City count',1.67,5.18,4.69],
+  ['home','Working status on glass',5.17,8.23,8.13],
+  ['home','Worth the full watch',3.99,6.23,6.15],
+  ['list','Opened · first row',3.90,6.22,7.03],
+  ['shelves','Shelf date and duration',2.34,7.73,7.60],
+  ['hub','Chat · first sentence',15.37,13.43,12.57],
+  ['hub','Chat · first time chip',4.04,7.29,6.69],
+  ['hub','Kept action',3.14,4.90,4.86],
+  ['hub','Best part time range',2.15,6.86,6.77],
+  ['hub','Watch the best part',4.27,7.29,6.69],
+  ['hub','Speaker number',4.24,6.26,6.21],
+  ['hub','Kept count · inactive tab',2.33,2.95,2.77],
+  ['hub','Ask placeholder',3.60,3.41,3.25],
+  ['search','Search · esc',2.45,8.37,8.19],
+  ['settings','Quality · Best',4.99,6.97,6.79],
+  ['failed','Failure on glass',4.25,6.55,6.95],
+  ['model','Model error on card',4.70,6.77,7.01],
+  ['stopped','Reconnect status',2.34,7.73,7.60],
+  ['setup','Progress · Setup',2.66,3.71,3.73,3],
+  ['home','Progress · In the works',2.41,3.57,3.70,3],
+  ['first','Progress · first Video',3.80,2.56,2.44,3]
+]
+for (const [key,label,today,mist,linen,target=4.5] of samples) {
+  const tr = $('measurements').insertRow()
+  const a = document.createElement('a')
+  a.href = '#'+key
+  a.textContent = label
+  tr.insertCell().append(a)
+  for (const value of [today,mist,linen]) {
+    const td = tr.insertCell()
+    td.textContent = value.toFixed(2)
+    if (value < target) {
+      td.className = 'fail'
+      td.setAttribute('aria-label', value.toFixed(2)+' below '+target)
+    }
+  }
+}
+const dialog = document.querySelector('dialog')
+const state = {left:'light',right:'dark',zoomThemes:'light'}
+const accents = {light:'#f04a24',mist:'#c13904',linen:'#b83b04'}
+function paint(id,theme) {
+  const img = $(id)
+  img.src = 'shots/'+screens.value+'-'+theme+'.webp'
+  img.alt = themes[theme]+' · '+screens.selectedOptions[0].text
+}
+function render() {
+  const option = screens.selectedOptions[0]
+  const group = option.parentElement.label
+  const title = group+' / '+option.text
+  $('caption').textContent = title+'   ·   '+(screens.selectedIndex+1)+' of '+screens.length+'   ·   1440 × 900'
+  $('viewTitle').textContent = title
+  const active = {Home:'home',Hub:'hub',Settings:'settings',Setup:'setup'}[group]
+  for (const button of document.querySelectorAll('[data-screen]')) {
+    button.setAttribute('aria-pressed', button.dataset.screen === active)
+  }
+  for (const [id,chosen] of Object.entries(state)) {
+    for (const button of $(id).children) button.setAttribute('aria-pressed',button.dataset.id === chosen)
+  }
+  $('swatch').style.setProperty('--dot',accents[state.left])
+  $('swatch').innerHTML = '<i></i>'+accents[state.left].toUpperCase()
+  paint('primary',state.left)
+  paint('reference',state.right)
+  if (dialog.open) paint('expanded',state.zoomThemes)
+}
+function choose(id,theme) {
+  const old = state[id]
+  if (id === 'left' && state.right === theme) state.right = old
+  if (id === 'right' && state.left === theme) {
+    state.left = old !== 'dark' ? old : (theme === 'light' ? 'mist' : 'light')
+  }
+  state[id] = theme
+  render()
+}
+for (const id of Object.keys(state)) {
+  const options = id === 'left' ? ['light','mist','linen'] : ['dark','light','mist','linen']
+  for (const theme of options) {
+    const button = document.createElement('button')
+    button.textContent = themes[theme]
+    button.dataset.id = theme
+    button.onclick = () => choose(id,theme)
+    $(id).append(button)
+  }
+}
+for (const [id,colours] of [['cool',['#111827','#e2e9f4','#fff','#c13904']],['warm',['#221d19','#ede8df','#fffefa','#b83b04']]]) {
+  for (const colour of colours) {
+    const dot = document.createElement('i')
+    dot.style.setProperty('--c',colour)
+    $(id).append(dot)
+  }
+}
+function setScreen(key) {
+  screens.value = key
+  render()
+}
+function step(n) {
+  screens.selectedIndex = (screens.selectedIndex+n+screens.length)%screens.length
+  render()
+}
+screens.onchange = render
+document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>setScreen(b.dataset.screen))
+document.querySelectorAll('[data-by]').forEach(b=>b.onclick=()=>step(Number(b.dataset.by)))
+document.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
+  choose('left',b.dataset.choice)
+  window.scrollTo(0,0)
+})
+document.querySelectorAll('.review a').forEach(a=>a.onclick=e=>{
+  e.preventDefault()
+  setScreen(a.hash.slice(1))
+  screens.focus({preventScroll:true})
+  window.scrollTo(0,0)
+})
+document.querySelectorAll('.shot').forEach((b,i)=>b.onclick=()=>{
+  state.zoomThemes = i ? state.right : state.left
+  $('canvas').classList.remove('actual')
+  dialog.showModal()
+  render()
+})
+$('close').onclick = ()=>dialog.close()
+$('canvas').onclick = ()=>$('canvas').classList.toggle('actual')
+document.addEventListener('keydown',e=>{
+  if (e.altKey || e.metaKey || e.ctrlKey || e.target === screens) return
+  if (e.key === 'ArrowRight') step(1)
+  if (e.key === 'ArrowLeft') step(-1)
+  if (['1','2','3'].includes(e.key)) choose(dialog.open?'zoomThemes':'left',Object.keys(themes)[Number(e.key)-1])
+})
+const initial = location.hash.slice(1)
+setScreen([...screens.options].some(o=>o.value===initial) ? initial : 'home')
+</script>
+</body>
+</html>
