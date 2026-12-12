@@ -23,7 +23,7 @@
 ![A Video's Hub: the video and its Summary, starting with Worth it?, on the left; a Chat with the video on the right](docs/readme/hub.png)
 
 <p align="center">
-  <img src="docs/readme/demo.gif" width="720" alt="Paste a link, read Worth it?, jump to the best part, ask the video a question and keep the answer">
+  <img src="docs/readme/demo.gif" width="640" alt="Paste a link, read Worth it?, jump to the best part, ask the video a question and keep the answer">
 </p>
 
 ## What it does
