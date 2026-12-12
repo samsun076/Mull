@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; font-src 'self' file:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <link rel="icon" href="mull.svg" />
+    <title>Mull for Mac · Know what’s worth watching</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(inter-latin-400-normal.woff2);
+      }
+      @font-face {
+        font-family: Inter;
+        src: url(inter-latin-600-normal.woff2);
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: "Inter Tight";
+        src: url(inter-tight-latin-700-normal.woff2);
+        font-weight: 700;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url(jetbrains-mono-latin-500-normal.woff2);
+        font-weight: 500;
+      }
+      :root {
+        color-scheme: dark;
+        --bg: #0a0a0b;
+        --ink: #f2f2f3;
+        --accent: #ff5c39;
+        --muted: #acacb5;
+        --line: #ffffff21;
+        --display: "Inter Tight", Inter, sans-serif;
+        --mono: "JetBrains Mono", monospace;
+        --gap: clamp(72px, 9vw, 124px);
+        --gutter: clamp(20px, 6vw, 90px);
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          400 16px/1.55 Inter,
+          sans-serif;
+        letter-spacing: -0.018em;
+        scroll-padding-top: 24px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      figure,
+      dl,
+      dd {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3,
+      .logo {
+        font: 700 1em/1.04 var(--display);
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: clamp(36px, 4.6vw, 62px);
+      }
+      h3 {
+        font-size: 25px;
+        letter-spacing: -0.025em;
+      }
+      b,
+      strong {
+        font-weight: 600;
+      }
+      img,
+      video {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        flex: none;
+      }
+      a,
+      button,
+      summary {
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button {
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      button,
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+      }
+      a:hover {
+        color: var(--accent);
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 5px;
+      }
+      p,
+      dd {
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      .wrap {
+        width: min(1120px, 100% - var(--gutter) * 2);
+        margin: auto;
+      }
+      nav,
+      footer .row,
+      .links,
+      .actions {
+        display: flex;
+        align-items: center;
+      }
+      nav,
+      footer .row {
+        justify-content: space-between;
+      }
+      nav {
+        height: 88px;
+      }
+      .logo {
+        font-size: 26px;
+        gap: 6px;
+        color: var(--ink);
+      }
+      .logo img {
+        width: 42px;
+        margin-left: -4px;
+      }
+      .links {
+        gap: 30px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .links a {
+        min-height: 42px;
+      }
+      .github {
+        color: var(--ink);
+      }
+      .github svg {
+        width: 16px;
+        height: 16px;
+      }
+      .actions {
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .cta,
+      .demo {
+        min-height: 50px;
+        padding: 0 21px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.025em;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+      .cta {
+        color: var(--bg);
+        background: var(--accent);
+        box-shadow:
+          inset 0 1px 1px #fff6,
+          inset 0 -2px 2px #0002,
+          0 3px 12px #0003;
+      }
+      .cta:hover {
+        background: #ff7855;
+        transform: translateY(-2px);
+      }
+      .demo {
+        background: #ffffff09;
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .demo:hover {
+        background: #ffffff19;
+      }
+      .demo svg {
+        width: 15px;
+      }
+      .demo span,
+      small,
+      .label,
+      code {
+        font: 500 13px/1.55 var(--mono);
+        letter-spacing: 0;
+      }
+      .demo span,
+      small {
+        color: var(--muted);
+      }
+      .label {
+        display: block;
+        color: var(--accent);
+        font-size: 12px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        margin-bottom: 18px;
+      }
+      .lead {
+        font-size: clamp(17px, 1.5vw, 20px);
+        line-height: 1.5;
+        letter-spacing: -0.025em;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 2fr 3fr;
+        gap: 6%;
+        align-items: start;
+      }
+      details {
+        border-top: 1px solid var(--line);
+      }
+      details:last-child {
+        border-bottom: 1px solid var(--line);
+      }
+      summary {
+        font-weight: 600;
+        font-size: 18px;
+        display: flex;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 24px 0;
+        align-items: center;
+        line-height: 1.4;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary:after {
+        content: "+";
+        font: 400 24px/1 Inter;
+        color: var(--muted);
+      }
+      details[open] summary:after {
+        content: "−";
+        color: var(--accent);
+      }
+      details p {
+        padding: 0 26px 25px 0;
+      }
+      summary:hover {
+        color: var(--accent);
+      }
+      .install {
+        padding: var(--gap) 0;
+        text-align: center;
+      }
+      .install p {
+        margin: 18px auto 26px;
+      }
+      .command {
+        background: #141416;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        padding: 7px;
+        gap: 20px;
+        text-align: left;
+        width: fit-content;
+        max-width: 100%;
+        margin: auto;
+      }
+      code {
+        overflow-wrap: anywhere;
+        user-select: all;
+        padding-left: 14px;
+      }
+      .command .cta {
+        font-size: 14px;
+        min-height: 42px;
+        flex: none;
+        border-radius: 9px;
+        padding: 0 14px;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 32px 0 44px;
+      }
+      footer p {
+        font-size: 13px;
+        margin-top: 22px;
+        line-height: 1.6;
+        letter-spacing: 0;
+      }
+      .zoom {
+        cursor: zoom-in;
+        display: block;
+      }
+      .zoom:hover {
+        outline: 1px solid var(--accent);
+        outline-offset: 3px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .zoom {
+          transition: outline-offset 0.18s;
+        }
+      }
+      #detail {
+        padding: 0;
+        max-width: 100%;
+        width: fit-content;
+        overflow: auto;
+        max-height: 95dvh;
+        border: none;
+      }
+      #detail img {
+        width: auto;
+        max-width: 100%;
+        max-height: 94dvh;
+        object-fit: contain;
+      }
+      #detail .close {
+        display: flex;
+        position: sticky;
+        top: 0;
+        right: 0;
+        margin-left: auto;
+        color: var(--ink);
+      }
+      @media (max-width: 800px) {
+        #detail {
+          width: 96vw;
+        }
+        #detail img {
+          max-width: none;
+          min-width: 100%;
+        }
+      }
+      dialog {
+        color: var(--ink);
+        background: var(--bg);
+        padding: 12px;
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        width: min(900px, 96%);
+        max-width: 96%;
+        box-shadow: 0 20px 100px black;
+      }
+      dialog::backdrop {
+        background: #000c;
+        backdrop-filter: blur(12px);
+      }
+      dialog video {
+        max-height: 75dvh;
+      }
+      dialog header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 4px 10px 12px;
+      }
+      .close {
+        width: 40px;
+        height: 40px;
+        font-size: 24px;
+      }
+      .notice {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: var(--bg);
+        z-index: 2;
+        font-size: 14px;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px #0005;
+        width: max-content;
+        max-width: 90%;
+      }
+      .notice:not(:empty) {
+        padding: 14px 20px;
+      }
+      @media (max-width: 800px) {
+        .split {
+          display: block;
+        }
+        .split h2 {
+          margin-bottom: 30px;
+        }
+        nav {
+          height: 72px;
+        }
+        nav .links {
+          gap: 20px;
+        }
+        nav .links a:first-child {
+          display: none;
+        }
+        .logo {
+          font-size: 23px;
+        }
+        .logo img {
+          width: 37px;
+        }
+        .command {
+          flex-direction: column;
+          width: 100%;
+          gap: 10px;
+          padding: 12px;
+        }
+        .command code {
+          padding: 4px;
+        }
+        .command button {
+          width: 100%;
+        }
+        footer .row {
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+        footer .links {
+          gap: 20px;
+        }
+        summary {
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 560px) {
+        .actions {
+          gap: 10px;
+        }
+        .actions button {
+          padding: 0 14px;
+          font-size: 14px;
+          min-height: 48px;
+          gap: 7px;
+        }
+        .demo span {
+          display: none;
+        }
+      }
+      @media (max-width: 365px) {
+        .actions button {
+          font-size: 13px;
+          padding: 0 9px;
+        }
+        nav .links {
+          gap: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        html {
+          scroll-behavior: smooth;
+        }
+      }
+      nav {
+        border-bottom: 1px solid #ffffff10;
+      }
+      .github {
+        border-left: 1px solid var(--line);
+        padding-left: 30px;
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        text-align: center;
+        padding: clamp(60px, 6.3vw, 98px) 0 58px;
+      }
+      h1 {
+        font-size: clamp(58px, 6.35vw, 100px);
+        letter-spacing: -0.023em;
+        line-height: 1.01;
+      }
+      em {
+        font-style: normal;
+        color: var(--accent);
+        background: linear-gradient(118deg, #ffae62, #ff5c39 63%, #ff7456);
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .lead {
+        margin: 25px auto 31px;
+        max-width: 27em;
+        text-wrap: balance;
+      }
+      .actions {
+        justify-content: center;
+      }
+      small {
+        display: block;
+        margin-top: 17px;
+        font-size: 12px;
+      }
+      .wave {
+        width: min(30vw, calc(50vw - 180px));
+        position: absolute;
+        top: 50%;
+        transform: translateY(-54%);
+        z-index: -1;
+        background: radial-gradient(ellipse 65% 50% at 22% 50%, #ff4c142b, transparent);
+      }
+      .wave canvas {
+        display: block;
+        width: 100%;
+        mask-image: linear-gradient(90deg, black 22%, transparent 100%);
+      }
+      .left {
+        left: 0;
+      }
+      .right {
+        right: 0;
+      }
+      .right canvas {
+        transform: scaleX(-1);
+      }
+      .right {
+        background-position: right;
+        background: radial-gradient(ellipse 65% 50% at 78% 50%, #ff4c142b, transparent);
+      }
+      .wave span {
+        position: absolute;
+        top: 13%;
+        left: 27%;
+        transform: translateX(-50%);
+        font: 500 11px var(--mono);
+        color: #ffab97;
+        letter-spacing: 0.04em;
+      }
+      .right span {
+        left: 73%;
+      }
+      .wave span:after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: calc(100% + 7px);
+        height: min(18vw, calc(30vw - 106px));
+        width: 1px;
+        background: linear-gradient(#ff5c39, #ffddab, transparent);
+        box-shadow: 0 0 14px 1px #ff5c3944;
+      }
+      .home {
+        display: block;
+        position: relative;
+        width: min(1024px, 100% - var(--gutter) * 2);
+        margin: auto;
+        border-radius: 24px;
+        padding: 7px;
+        border: 1px solid #ffffff24;
+        background: linear-gradient(160deg, #ffffff1f, #ffffff06);
+        box-shadow: 0 32px 56px -24px #000;
+      }
+      .home:before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: -12% -5%;
+        background: radial-gradient(ellipse 61% 55% at 50% 49%, #ff5c3940, transparent);
+      }
+      .home img {
+        border-radius: 17px;
+        box-shadow: 0 0 0 1px #ffffff24;
+      }
+      .example,
+      #how {
+        padding: var(--gap) 0;
+      }
+      h2 span {
+        color: var(--muted);
+      }
+      .showcase {
+        display: grid;
+        grid-template-columns: 0.95fr 1.45fr;
+        align-items: center;
+        gap: 6%;
+        margin-top: 54px;
+      }
+      .choices button {
+        border-left: 2px solid var(--line);
+        width: 100%;
+        padding: 18px 0 18px 22px;
+        align-items: flex-start;
+        gap: 16px;
+        text-align: left;
+        justify-content: flex-start;
+        color: var(--muted);
+      }
+      .choices strong {
+        display: block;
+        font: 700 24px/1.12 var(--display);
+        letter-spacing: -0.025em;
+        margin-bottom: 7px;
+      }
+      .choices .num {
+        font: 500 14px/1.9 var(--mono);
+      }
+      .choices button:is([aria-pressed="true"], :hover) strong {
+        color: var(--ink);
+      }
+      .choices [aria-pressed="true"] {
+        border-color: var(--accent);
+        background: linear-gradient(90deg, #ff5c3912, transparent);
+      }
+      .choices [aria-pressed="true"] .num {
+        color: var(--accent);
+      }
+      #preview {
+        display: grid;
+        width: 100%;
+        place-items: center;
+        background: radial-gradient(at 12% 4%, #532318, transparent 68%), linear-gradient(140deg, #1c141c, #17171f);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        overflow: hidden;
+        padding: 9% 6%;
+      }
+      #preview img {
+        grid-area: 1/1;
+        opacity: 0;
+        border-radius: 14px;
+        box-shadow:
+          0 0 0 1px #ffffff28,
+          0 24px 42px #0007;
+      }
+      #preview img.active {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #preview img.active {
+          animation: appear 0.24s both;
+        }
+        @keyframes appear {
+          from {
+            opacity: 0;
+            transform: translateY(4px);
+          }
+          to {
+            opacity: 1;
+            transform: none;
+          }
+        }
+      }
+      #how,
+      #faq {
+        border-top: 1px solid var(--line);
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6%;
+        margin: 48px 0 36px;
+      }
+      article svg {
+        color: var(--accent);
+        width: 27px;
+        height: 27px;
+        margin-bottom: 16px;
+      }
+      article p {
+        margin-top: 12px;
+      }
+      .stack {
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        font-size: 14px;
+      }
+      #faq {
+        padding-top: var(--gap);
+      }
+      .install img {
+        width: 100px;
+        margin: 0 auto 15px;
+      }
+      @media (max-width: 980px) {
+        .showcase {
+          gap: 3%;
+          grid-template-columns: 1fr 1.2fr;
+        }
+        .wave {
+          width: 21vw;
+        }
+        .wave span {
+          display: none;
+        }
+        .choices button {
+          padding-left: 12px;
+          gap: 10px;
+        }
+      }
+      @media (max-width: 800px) {
+        .showcase,
+        .steps {
+          display: flex;
+          flex-direction: column;
+          gap: 30px;
+          margin-top: 32px;
+        }
+        .steps {
+          gap: 36px;
+        }
+        article svg {
+          margin-bottom: 6px;
+        }
+        .hero {
+          padding: 58px 0 40px;
+        }
+        h1 {
+          font-size: 9vw;
+        }
+        .wave {
+          top: 31%;
+          width: 16vw;
+          opacity: 0.6;
+        }
+        #preview {
+          width: 100%;
+        }
+        .github {
+          padding-left: 0;
+          border: none;
+        }
+      }
+      @media (max-width: 560px) {
+        .hero {
+          padding: 75px 0 36px;
+        }
+        h1 {
+          font-size: 9.85vw;
+        }
+        .lead {
+          margin: 20px auto 24px;
+          font-size: 16px;
+        }
+        small {
+          font-size: 10px;
+        }
+        .wave {
+          top: 10%;
+          width: 51vw;
+          transform: translateY(-50%) scaleY(0.38);
+        }
+        .home {
+          width: calc(100% - 24px);
+          padding: 3px;
+          border-radius: 12px;
+        }
+        .home:before {
+          inset: -12% -2%;
+        }
+        .home img {
+          border-radius: 9px;
+        }
+        .choices button {
+          font-size: 15px;
+        }
+        #preview {
+          padding: 4% 2%;
+          border-radius: 13px;
+        }
+        #preview img {
+          border-radius: 8px;
+        }
+        .label {
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body id="top">
+    <nav class="wrap">
+      <a class="logo" href="#top"><img src="mull.svg" alt="" />Mull</a>
+      <div class="links">
+        <a href="#how">How it works</a><a href="#faq">FAQ</a
+        ><a class="github" href="https://github.com/samsun076/Mull"
+          >GitHub
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M5 19 19 5M6 5h13v13" /></svg
+        ></a>
+      </div>
+    </nav>
+    <main>
+      <section class="hero">
+        <div class="wave left" aria-hidden="true"><canvas></canvas><span>08:12</span></div>
+        <div class="wave right" aria-hidden="true"><canvas></canvas><span>12:08</span></div>
+        <div class="wrap">
+          <h1>Too much to watch.<br /><em>Mull it over first.</em></h1>
+          <p class="lead">
+            Paste a YouTube link. Find out if it’s worth watching, jump to the best part, or ask the video a question.
+          </p>
+          <div class="actions">
+            <button class="cta" title="Copy the install command for Terminal">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              >
+                <path
+                  d="M10 8h10q2 0 2 2v10q0 2-2 2H10q-2 0-2-2V10q0-2 2-2ZM16 5V4q0-2-2-2H4Q2 2 2 4v10q0 2 2 2h1"
+                /></svg
+              >Install for Mac</button
+            ><button class="demo">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              >
+                <path d="M5 3Q5 1 7 2L21 11Q22 12 21 13L7 22Q5 23 5 21Z" /></svg
+              >Watch demo <span>0:24</span>
+            </button>
+          </div>
+          <small>Free &amp; open source · Apple Silicon · macOS 15+</small>
+        </div>
+      </section>
+      <button class="home zoom" aria-label="Enlarge Mull Home">
+        <img
+          src="home.webp"
+          width="1280"
+          height="805"
+          alt="Mull Home shows four videos with verdicts, including Watch the best part for How to Record the Sound of Silence."
+        />
+      </button>
+      <section class="wrap example" id="example">
+        <span class="label">How to Record the Sound of Silence</span>
+        <h2>A 43-minute talk.<br /><span>Ten minutes before your call.</span></h2>
+        <div class="showcase">
+          <div class="choices">
+            <button aria-pressed="true" aria-controls="preview">
+              <span class="num">01</span
+              ><span
+                ><strong>Worth it?</strong
+                ><span
+                  >Take the TL;DR, watch it all, or jump straight to the best part. Here, it’s a four-minute field test
+                  at 8:12.</span
+                ></span
+              ></button
+            ><button aria-pressed="false" aria-controls="preview">
+              <span class="num">02</span
+              ><span
+                ><strong>Ask one thing.</strong
+                ><span
+                  >“How would I try this on my next hike?” Each Chat answer links back to the moments it came
+                  from.</span
+                ></span
+              ></button
+            ><button aria-pressed="false" aria-controls="preview">
+              <span class="num">03</span
+              ><span
+                ><strong>Go deeper.</strong
+                ><span
+                  >Ask follow-ups, read the full Summary or search the Transcript. Keep an answer and the links come
+                  with it.</span
+                ></span
+              >
+            </button>
+          </div>
+          <button class="zoom" aria-label="Enlarge example" id="preview" aria-live="polite">
+            <img
+              src="verdict.webp"
+              alt="Worth it? suggests watching the field test from 8:12 to 12:08."
+              width="610"
+              height="320"
+            /><img
+              src="chat.webp"
+              alt="Chat answers “How would I try this on my next hike?” with three time links."
+              width="720"
+              height="448"
+            /><img
+              src="kept.webp"
+              alt="The Kept tab saves the question, answer and links together."
+              width="610"
+              height="372"
+            />
+          </button>
+        </div>
+      </section>
+      <section id="how" class="wrap">
+        <span class="label">How it works</span>
+        <h2>Your Mac. Your AI.</h2>
+        <div class="steps">
+          <article>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            >
+              <path d="M9 15l6-6M6 12l-2 2a5 5 0 0 0 7 7l3-3M18 12l2-2a5 5 0 0 0-7-7l-3 3" />
+            </svg>
+            <h3>Paste a link.</h3>
+            <p>Copy a YouTube link and press ⌘V anywhere on Home. Mull gets the audio with yt-dlp.</p>
+          </article>
+          <article>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            >
+              <path d="M2 11v2m4-6v10M10 3v18m4-14v10m4-12v14m4-8v2" />
+            </svg>
+            <h3>Your Mac listens.</h3>
+            <p>Cohere Transcribe 2 Nano makes the Transcript locally. Nemotron 3 labels who spoke when.</p>
+          </article>
+          <article>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            >
+              <path d="M21 14q0 3-3 3h-8l-6 4V6q0-3 3-3h11q3 0 3 3ZM8 8h9M8 12h5" />
+            </svg>
+            <h3>Your AI reads.</h3>
+            <p>Claude Code or Codex reads the Transcript, writes the Summary and answers your questions.</p>
+          </article>
+        </div>
+        <p class="stack">
+          Built with FastAPI and React. Sign in with the Claude or ChatGPT plan you already use. No API key or extra
+          bill.
+        </p>
+      </section>
+      <section class="wrap split" id="faq">
+        <h2>Questions</h2>
+        <div>
+          <details>
+            <summary>Is Mull free?</summary>
+            <p>
+              Yes. Mull is open source under the MIT licence. Summaries and Chats count towards your existing Claude or
+              ChatGPT plan. No Mull account, API key or extra subscription.
+            </p>
+          </details>
+          <details>
+            <summary>What do I need on my Mac?</summary>
+            <p>
+              Apple Silicon (M1 or newer), macOS 15 or later and about 4 GB free to install. Keep another 2 GB free
+              while Mull works. On first launch, Setup downloads about 1.1 GB of models and helps you sign in to Claude
+              Code or Codex.
+            </p>
+          </details>
+          <details>
+            <summary>What leaves my Mac?</summary>
+            <p>
+              YouTube gets the video request and handles playback. Your AI gets video details, the Transcript, the
+              Summary and your questions. The audio stays on your Mac until Mull finishes the Transcript, then Mull
+              deletes it. Mull collects no analytics.
+            </p>
+          </details>
+          <details>
+            <summary>Can I paste a playlist?</summary>
+            <p>
+              One video at a time. Mull queues the links you paste. It can’t open private, members-only or
+              age-restricted videos, or a live stream that’s still going.
+            </p>
+          </details>
+          <details>
+            <summary>Can I read my files without Mull?</summary>
+            <p>
+              Yes. Your Transcripts, Summaries, Chats and Kept answers live in ~/Mull/ as Markdown and JSON. The time
+              links work outside Mull too.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="install wrap" id="install">
+        <img src="mull.svg" alt="" width="100" height="100" />
+        <h2>Get Mull for Mac.</h2>
+        <p>Copy this line into Terminal, then open Mull from Spotlight.</p>
+        <div class="command">
+          <code>curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh</code>
+          <button class="cta" aria-label="Copy install command">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            >
+              <path
+                d="M10 8h10q2 0 2 2v10q0 2-2 2H10q-2 0-2-2V10q0-2 2-2ZM16 5V4q0-2-2-2H4Q2 2 2 4v10q0 2 2 2h1"
+              /></svg
+            >Copy
+          </button>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <div class="row">
+        <a class="logo" href="#top"><img src="mull.svg" alt="" />Mull</a>
+        <div class="links">
+          <a href="https://github.com/samsun076/Mull"
+            >GitHub
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              stroke-linecap="round"
+            >
+              <path d="M5 19 19 5M6 5h13v13" /></svg></a
+          ><a href="https://github.com/samsun076/Mull/blob/main/LICENSE">MIT licence</a
+          ><a href="https://github.com/samsun076/Mull/blob/main/THIRD_PARTY_NOTICES.md">Credits</a>
+        </div>
+      </div>
+      <p>You are responsible for what you download. Mull doesn't condone breaking YouTube's terms or copyright law.</p>
+    </footer>
+    <dialog aria-label="Mull demo">
+      <header><strong>Mull in 24 seconds</strong><button class="close" aria-label="Close demo">×</button></header>
+      <video
+        src="demo.mp4"
+        controls
+        preload="none"
+        playsinline
+        muted
+        aria-label="A silent demo of pasting a link, reading Worth it?, asking a question and keeping the answer"
+      ></video>
+    </dialog>
+    <dialog id="detail" aria-label="Screenshot">
+      <button class="close" aria-label="Close screenshot">×</button><img alt="" />
+    </dialog>
+    <div class="notice" role="status"></div>
+    <script>
+      const film = document.querySelector("dialog");
+      const video = film.querySelector("video");
+      document.querySelector(".demo").onclick = () => {
+        film.showModal();
+        video.currentTime = 0;
+        video.play().catch(() => {
+          /* Native controls remain available. */
+        });
+      };
+      film.querySelector(".close").onclick = () => film.close();
+      film.onclick = (e) => {
+        if (e.target === film) film.close();
+      };
+      film.onclose = () => video.pause();
+
+      const command = document.querySelector("code");
+      const notice = document.querySelector(".notice");
+      let timer;
+      document.querySelectorAll(".cta").forEach((button) => {
+        button.onclick = async () => {
+          clearTimeout(timer);
+          try {
+            await navigator.clipboard.writeText(command.textContent);
+            notice.textContent = "Copied. Paste the command into Terminal on your Mac.";
+          } catch {
+            command.scrollIntoView({ block: "center" });
+            const selection = getSelection();
+            const range = document.createRange();
+            range.selectNodeContents(command);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            notice.textContent = "Copy the selected command and paste it into Terminal on your Mac.";
+          }
+          timer = setTimeout(() => (notice.textContent = ""), 4200);
+        };
+      });
+
+      const detail = document.querySelector("#detail");
+      document.querySelectorAll(".zoom").forEach(
+        (button) =>
+          (button.onclick = () => {
+            const shot = button.querySelector("img.active") || button.querySelector("img");
+            const enlarged = detail.querySelector("img");
+            enlarged.src = shot.src;
+            enlarged.alt = shot.alt;
+            detail.showModal();
+            detail.scrollLeft = 0;
+          }),
+      );
+      detail.onclick = () => detail.close();
+      const choices = document.querySelectorAll(".choices button");
+      const shots = document.querySelectorAll("#preview img");
+      choices.forEach(
+        (button, i) =>
+          (button.onclick = () => {
+            choices.forEach((b, n) => b.setAttribute("aria-pressed", i === n));
+            shots.forEach((s, n) => {
+              s.classList.toggle("active", n === i);
+              s.setAttribute("aria-hidden", i !== n);
+            });
+          }),
+      );
+      choices[0].click();
+
+      // A fixed illustration, with the two time marks from the field test.
+      document.querySelectorAll("canvas").forEach((canvas, index) => {
+        const ctx = canvas.getContext("2d");
+        canvas.width = 900;
+        canvas.height = 780;
+        ctx.scale(2, 2);
+        let seed = 126 + index;
+        const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 140; i++) {
+          const x = i * 3.4;
+          const peak = (c, w) => Math.exp(-(((x - c) / w) ** 2));
+          const h =
+            (5 + peak(120, 45) * 62 + peak(32, 50) * 37 + peak(206, 27) * 33 + peak(286, 35) * 12) *
+            (0.32 + random() ** 2 * 1.4) *
+            (0.86 + 0.22 * Math.sin(x / 7 + index));
+          const grad = ctx.createLinearGradient(0, 195 - h, 0, 195 + h);
+          grad.addColorStop(0, "#ee361b");
+          grad.addColorStop(0.35, "#ff7132");
+          grad.addColorStop(0.5, "#ffc689");
+          grad.addColorStop(0.65, "#ff7635");
+          grad.addColorStop(1, "#c22c1d");
+          ctx.globalAlpha = 0.4 + random() * 0.6;
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, 195 - h, 1.65, 2 * h);
+          ctx.fillStyle = "#ff7943";
+          for (let k = 0; k < 14; k++) {
+            ctx.globalAlpha = random() * 0.75;
+            ctx.fillRect(x, 195 + (random() - 0.5) * (h * 4 + 135), 1, 1);
+          }
+        }
+      });
+    </script>
+  </body>
+</html>
