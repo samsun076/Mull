@@ -5,6 +5,7 @@ import os
 import plistlib
 import signal
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -145,3 +146,16 @@ def test_the_launcher_wears_the_mulled_icon_at_every_macos_size(tmp_path):
     small = subprocess.run(["/usr/bin/sips", "-g", "pixelWidth", str(tmp_path / "Mull.iconset/icon_16x16.png")],
                            capture_output=True, text=True, check=True).stdout
     assert small.split()[-1] == "16"
+
+
+def test_make_launcher_leaves_pod_convos_folders_for_mull_to_move_when_it_starts(tmp_path):
+    home = tmp_path / "home"
+    old = [home / "Library" / "Application Support" / "Pod_Convo", home / "Pod_Convo"]
+    for folder in old:
+        folder.mkdir(parents=True)
+    env = {key: value for key, value in os.environ.items() if not key.startswith("MULL_")} | {"HOME": str(home)}
+    mull = os.path.join(os.path.dirname(sys.executable), "mull")
+    subprocess.run([mull, "make-launcher"], env=env, check=True, capture_output=True)
+    assert (home / "Applications" / "Mull.app").is_dir()
+    assert all(folder.is_dir() for folder in old)
+    assert not (home / "Mull").exists() and not (home / "Library" / "Application Support" / "Mull").exists()

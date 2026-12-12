@@ -28,17 +28,20 @@ def main() -> None:
     port = int(os.environ.get("MULL_PORT", PORT))
     # Development and testing only: use another settings folder instead of the real one.
     given = os.environ.get("MULL_SETTINGS_DIR")
-    # Mull was Pod_Convo: its folders move to Mull's once (the old settings folder stays in use if that fails).
-    settings_dir = Path(given) if given else migrate.move_old_data(Path.home())
+
+    def settings_dir() -> Path:
+        # Mull was Pod_Convo: when it starts, its folders move to Mull's once (the old one stays in use if that fails).
+        return Path(given) if given else migrate.move_old_data(Path.home())
+
     command = sys.argv[1:]
     if command == ["open"]:
-        launcher.open_app(settings_dir, port)
-    elif command == ["make-launcher"]:
+        launcher.open_app(settings_dir(), port)
+    elif command == ["make-launcher"]:  # run by the install line: it never moves the user's data
         print(f"Made {launcher.make_launcher(Path(sys.argv[0]).absolute())}")
     elif len(command) == 2 and command[0] == "speakers":
-        print(json.dumps(speakers.HelperEngine(settings_dir).label(Path(command[1])), indent=1))
+        print(json.dumps(speakers.HelperEngine(settings_dir()).label(Path(command[1])), indent=1))
     elif not command:
-        serve(settings_dir, port)
+        serve(settings_dir(), port)
     else:
         sys.exit("Usage: mull")
 

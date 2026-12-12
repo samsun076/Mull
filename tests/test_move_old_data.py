@@ -106,7 +106,7 @@ def test_a_failed_episode_folder_move_keeps_using_the_old_folder_and_says_so(hom
     assert (home / "Pod_Convo" / "Some Show").is_dir()
     assert not (home / "Mull").exists()
     assert saved(settings_dir)["episode_folder"] == str(home / "Pod_Convo")
-    assert str(home / "Pod_Convo") in saved(settings_dir)["move_problem"]
+    assert "from ~/Pod_Convo to ~/Mull" in saved(settings_dir)["move_problem"]
 
 
 def test_a_later_start_that_can_move_clears_the_problem(home, locked):

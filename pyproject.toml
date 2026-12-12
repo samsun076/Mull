@@ -40,3 +40,7 @@ artifacts = ["src/mull/static/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv]
+# `uv tool install .` (and install.sh with MULL_SOURCE=<this folder>) rebuilds when the code changes, not only pyproject.
+cache-keys = [{ file = "pyproject.toml" }, { file = "src/**/*" }]

@@ -17,6 +17,10 @@ def move_old_data(home: Path) -> Path:
     """Move Pod_Convo's settings folder and (if it is still the default one) its Episode folder. Returns the
     settings folder to use."""
     support = home / "Library" / "Application Support"
+
+    def short(path: Path) -> str:  # as people write it: ~/Mull
+        return f"~/{path.relative_to(home)}"
+
     settings_dir, problems = support / NEW_NAME, []
     old_settings = support / OLD_NAME
     if Instance(old_settings).running():
@@ -26,7 +30,7 @@ def move_old_data(home: Path) -> Path:
             old_settings.rename(settings_dir)
         except OSError as error:
             settings_dir = old_settings
-            problems.append(f"Mull couldn't move its settings folder {old_settings} to {support / NEW_NAME} "
+            problems.append(f"Mull couldn't move its settings folder {short(old_settings)} to {short(support / NEW_NAME)} "
                             f"({error.strerror or error}), so it is still using the old one.")
     saved = settings.read(settings_dir)
 
@@ -35,16 +39,16 @@ def move_old_data(home: Path) -> Path:
     if folder is None or _expand(folder, home) == old_folder:
         if old_folder.is_dir():
             if new_folder.exists():
-                problems.append(f"Mull didn't move your Videos from {old_folder} to {new_folder}, as "
-                                f"{new_folder} already exists, so it is still using {old_folder}.")
+                problems.append(f"Mull didn't move your Videos from {short(old_folder)} to {short(new_folder)}, as "
+                                f"{short(new_folder)} already exists, so it is still using {short(old_folder)}.")
                 folder = str(old_folder)
             else:
                 try:
                     old_folder.rename(new_folder)
                     folder = str(new_folder)
                 except OSError as error:
-                    problems.append(f"Mull couldn't move your Videos from {old_folder} to {new_folder} "
-                                    f"({error.strerror or error}), so it is still using {old_folder}.")
+                    problems.append(f"Mull couldn't move your Videos from {short(old_folder)} to {short(new_folder)} "
+                                    f"({error.strerror or error}), so it is still using {short(old_folder)}.")
                     folder = str(old_folder)
         elif folder is not None:
             folder = str(new_folder)  # the old default, gone: Mull's default from now on
