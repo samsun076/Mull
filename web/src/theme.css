@@ -52,6 +52,7 @@
   --tab-count-opacity: 1; /* the count on the Kept tab */
   --video-bg: #000;
   --home-glow-opacity: 0.28; /* Home's thumbnail glow */
+  --margins-opacity: 0.24; /* Home's Margins, at their strongest */
   --more-thumb-opacity: 0.2; /* the Show's thumbnail behind More from ‹Show› */
   color-scheme: light;
 }
@@ -88,6 +89,7 @@
   --tab-count-opacity: 0.6;
   --video-bg: #000;
   --home-glow-opacity: 0.55;
+  --margins-opacity: 0.32;
   --more-thumb-opacity: 0.35;
   color-scheme: dark;
 }
@@ -123,6 +125,7 @@
   --sh: 0 1px 2px rgb(68 41 9 / 9%), 0 7px 20px -5px rgb(68 41 9 / 15%);
   --speaker: #6a5f55;
   --home-glow-opacity: 0.1;
+  --margins-opacity: 0.2;
   --more-thumb-opacity: 0.16;
 }
 
@@ -703,6 +706,112 @@
 /* Home's thumbnail glow: stronger in dark. */
 @utility home-glow {
   opacity: var(--home-glow-opacity);
+}
+
+/* ── Home's Margins (spec §10): two 3 × 2 grids of thumbnails at −6°, either side of the heading and paste box,
+   fading into the page. From docs/design/collage/collage.css (#81, "edges"). Only on a wide window (lib/margins.ts). */
+:root {
+  --margins-height: 260px; /* the layer, from the top of Home; it scrolls away */
+  --margins-half-paste: 380px; /* half the paste box: the clear middle */
+  --margins-tile-min: 106px;
+  --margins-tile-max: 185px;
+  --margins-tile-share: 0.42; /* a tile's width, as a share of the margin beside the paste box */
+  --margins-tile-tuck: -0.42; /* how far each grid tucks past the window's edge, in tiles */
+  --margins-gap: 8px;
+  --margins-radius: 11px;
+  --margins-blur: 1.2px;
+  --margins-tilt: -6deg;
+  --margins-top: 60%; /* each grid's middle, down the layer */
+  --margins-fade-in: 240ms; /* a new Video's tile */
+  /* the vertical fade: clear above, strongest just behind the heading, clear again below */
+  --margins-fade-top: 62px;
+  --margins-peak-from: 119px;
+  --margins-peak-to: 132px;
+  /* the glow behind them is softer at the top while they show */
+  --margins-glow-mask: linear-gradient(rgb(0 0 0 / 47%), rgb(0 0 0 / 60%) 290px, black 530px);
+  /* the 12 original starter tiles: warm gradients drawn in code (no images) */
+  --starter-hot: #ff6027;
+  --starter-light: #ffd58b;
+  --starter-mid: #df6047;
+  --starter-deep: #7a396f;
+  --starter-opacity: 0.63;
+  --starter-opacity-even: 0.33;
+  --starter-opacity-third: 0.47;
+  --starter-hue: -34deg;
+}
+
+@utility margins {
+  --margin: calc(50vw - var(--margins-half-paste));
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--margins-height);
+  overflow: hidden;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(
+      transparent var(--margins-fade-top),
+      black var(--margins-peak-from) var(--margins-peak-to),
+      transparent
+    ),
+    linear-gradient(
+      90deg,
+      black,
+      black calc(var(--margin) * 0.55),
+      transparent var(--margin) calc(100% - var(--margin)),
+      black calc(100% - var(--margin) * 0.55)
+    );
+  mask-composite: intersect;
+  opacity: var(--margins-opacity);
+}
+@utility margins-panel {
+  --tile: clamp(var(--margins-tile-min), var(--margin) * var(--margins-tile-share), var(--margins-tile-max));
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, var(--tile));
+  gap: var(--margins-gap);
+  top: var(--margins-top);
+  transform: translateY(-50%) rotate(var(--margins-tilt));
+  filter: blur(var(--margins-blur));
+}
+@utility margins-left {
+  left: calc(var(--tile) * var(--margins-tile-tuck));
+}
+@utility margins-right {
+  right: calc(var(--tile) * var(--margins-tile-tuck));
+}
+@utility margins-tile {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--margins-radius);
+  overflow: hidden;
+}
+/* An empty slot: the starter look varies with its place in its grid. */
+@utility margins-starter {
+  background:
+    radial-gradient(at 80% 90%, var(--starter-hot), transparent 60%),
+    linear-gradient(135deg, var(--starter-light), var(--starter-mid) 50%, var(--starter-deep));
+  opacity: var(--starter-opacity);
+  &:nth-child(even) {
+    transform: rotate(180deg);
+    opacity: var(--starter-opacity-even);
+  }
+  &:nth-child(3n) {
+    opacity: var(--starter-opacity-third);
+    filter: hue-rotate(var(--starter-hue));
+  }
+}
+/* Home's glow, softer at the top while the Margins show. */
+@utility home-glow-margins {
+  mask-image: var(--margins-glow-mask);
+}
+/* A new Video's tile fades in (only without reduced motion: use it as motion-safe:margins-fade-in). */
+@utility margins-fade-in {
+  animation: margins-fade-in var(--margins-fade-in) ease-out;
+}
+@keyframes margins-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* A shelf: four cards across, lined up with the row above; more scroll sideways. */

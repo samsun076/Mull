@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FirstEpisode, HowItWorks } from '@/components/FirstRun'
 import { HomeFilters, type View } from '@/components/HomeFilters'
 import { InTheWorks } from '@/components/InTheWorks'
+import { Margins } from '@/components/Margins'
 import { ListView } from '@/components/ListView'
 import { PickUp, StartHere } from '@/components/PickUp'
 import { Shelf } from '@/components/Shelf'
@@ -14,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { addEpisode, listEpisodes, thumbnailUrl, type Episode } from '@/lib/api'
 import { firstEpisode, inTheWorks, pickUp, readyForYou, shelves, startHere } from '@/lib/library'
 import { onLive } from '@/lib/live'
+import { useMarginsWide } from '@/lib/margins'
 import { openHub } from '@/lib/route'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +38,7 @@ export function Home() {
   const busy = useRef(false)
   const [show, setShow] = useState<string | null>(null)
   const [view, setView] = useView()
+  const wide = useMarginsWide()
 
   const refresh = useCallback(
     () =>
@@ -118,11 +121,19 @@ export function Home() {
     <div className="relative isolate">
       {/* A soft glow from the last Episode's thumbnail, at the top only; it scrolls away (spec §10). */}
       {glow && (
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-home-glow overflow-hidden home-glow">
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-x-0 top-0 -z-10 h-home-glow overflow-hidden home-glow',
+            wide && 'home-glow-margins',
+          )}
+        >
           <img src={thumbnailUrl(glow.id)} alt="" className="size-full scale-110 object-cover blur-glow saturate-150" />
           <div className="absolute inset-0 bg-linear-to-b from-transparent to-background to-85%" />
         </div>
       )}
+      {/* Thumbnails in the margins beside the heading and paste box, on a wide window only (spec §10). */}
+      {wide && loaded && <Margins episodes={episodes} />}
       <header className="sticky top-0 z-10 flex h-top items-center bg-top-glass px-top-x backdrop-blur-top backdrop-saturate-140">
         <Logo />
         <div className="ml-auto flex items-center gap-top-buttons">

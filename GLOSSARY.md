@@ -75,3 +75,7 @@ _Avoid_: Main AI, primary provider
 **Hub**:
 An Episode's home in the app, gathering its Transcript, Summary and Chat.
 _Avoid_: Page, dashboard, workspace
+
+**Margins**:
+Home's two tilted grids of Episode thumbnails, either side of the heading and paste box. They start as 12 starter tiles; each new Episode's thumbnail takes one slot, so Home slowly becomes your library.
+_Avoid_: Collage (that's Setup's), wallpaper
