@@ -12,7 +12,7 @@ a **Channel** and an Episode a **Video**; the code and the spec keep Show and Ep
 
 - An Apple Silicon Mac with macOS 15 or newer (the speech and speaker-label engines are Mac-only for now).
 - [uv](https://docs.astral.sh/uv/) for the Python side.
-- [Node.js](https://nodejs.org/) 20 or newer, only if you change the web app in `web/`.
+- [Node.js](https://nodejs.org/) 20.19+ or 22.12+, only if you change the web app in `web/`.
 - A signed-in [Claude Code](https://code.claude.com/docs/en/overview) or
   [Codex](https://developers.openai.com/codex/cli) CLI, to see Summaries and Chat working.
 

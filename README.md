@@ -53,8 +53,8 @@
 - **Claude Code or Codex, signed in.** One is enough:
   - [Claude Code](https://code.claude.com/docs/en/setup) (sign in with your Claude account): run
     `curl -fsSL https://claude.ai/install.sh | bash`, then `claude` and sign in.
-  - [Codex CLI](https://developers.openai.com/codex/cli) (sign in with your ChatGPT account): run `npm install -g @openai/codex`,
-    then `codex login`.
+  - [Codex CLI](https://developers.openai.com/codex/cli) (sign in with your ChatGPT account): it needs Node.js and npm
+    (get them from [nodejs.org](https://nodejs.org/)), then run `npm install -g @openai/codex` and `codex login`.
 
   You can install Mull first. Its Setup page checks for them and opens the sign-in for you.
 
@@ -84,7 +84,7 @@ have Chrome or Edge, otherwise in a browser tab.
 You don't have to wait: **Go to Home** and paste a link. Videos wait in line until the models are in.
 
 Closing the window doesn't stop Mull, so Videos keep processing. It quits by itself after 30 minutes with no window
-open and nothing to do, or use **Settings › Quit Mull**.
+open and nothing to do, or use **Settings › About › Quit Mull**.
 
 ## Use it
 
@@ -106,9 +106,9 @@ Paste the install line again:
 curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh
 ```
 
-Or, if you prefer uv: `uv tool upgrade mull-app --reinstall-package mull-app`. (A plain `uv tool upgrade mull-app`
-says "Nothing to upgrade", because Mull's version number doesn't change between updates.) Quit Mull from Settings and
-open it again to use the new version. Settings › About shows the version and the update line.
+Or, if you prefer uv: `uv tool upgrade mull-app --reinstall-package mull-app`. It may still print "Nothing to
+upgrade" even though it did update. (A plain `uv tool upgrade mull-app` really doesn't update, because Mull's version
+number doesn't change between updates.) Quit Mull from Settings › About and open it again to use the new version. Settings › About shows the version and the update line.
 
 ## Where your files live
 
@@ -125,7 +125,7 @@ is done.
 
 ## Uninstall
 
-Quit Mull first (Settings › Quit Mull). Then, in Terminal:
+Quit Mull first (Settings › About › Quit Mull). Then, in Terminal:
 
 ```sh
 uv tool uninstall mull-app
@@ -134,7 +134,8 @@ rm -rf ~/Library/Application\ Support/Mull
 ```
 
 That removes the app, the command, your settings and the models. **Your Videos stay** in `~/Mull/`; drag that folder to
-the Trash if you don't want them either. uv stays too; see
+the Trash if you don't want them either. To free about 1.4 GB more, you can also run `uv cache clean` (uv's download
+cache). uv itself stays; see
 [uv's uninstall guide](https://docs.astral.sh/uv/getting-started/installation/#uninstallation) to remove it.
 
 ## Privacy
@@ -146,7 +147,7 @@ There is **no telemetry**: Mull sends no analytics, crash reports or usage data 
   own embedded player.
 - **Goes to your AI** (Anthropic through Claude Code, or OpenAI through Codex): the video's title, channel and
   description, its Transcript, its Summary and your Chat questions, to write the Summary, guess speaker names and
-  answer you. Your AI's own terms apply. Mull runs it in a clean room: no tools, and none of your own `CLAUDE.md`,
+  answer you. Your AI's own terms apply. Mull runs it in a clean room: no tools (Codex: a read-only shell in the Video's folder), and none of your own `CLAUDE.md`,
   `AGENTS.md`, hooks, plugins or MCP servers.
 - **Other downloads:** the models (from Hugging Face) and the speaker-label helper (from this repo's GitHub releases)
   on first run; a daily check for a newer YouTube downloader (yt-dlp, from PyPI); and ad-break hints from
@@ -162,8 +163,14 @@ channel, and a live stream only once it has finished.
 **"YouTube blocked the download."** YouTube sometimes asks for a bot check. Mull updates its downloader and tries again
 by itself; if that fails too, wait a while, then press **Retry**.
 
-**"Claude isn't signed in."** or **"Claude hit its usage limit."** The Transcript is still made, and the Summary waits.
-Press **Sign in** (it opens Terminal with the real login) or wait for the limit to reset. Mull carries on by itself.
+**"Claude is signed out."** (a banner) or **"Your Summary is waiting for Claude."** The Transcript is still made, and
+the Summary waits. Press **Sign in** (it opens Terminal with the real login); once you're signed in, the Summary
+carries on by itself. At a usage limit, the Summary tab says something like **"Claude's limit resets at 4 pm. Your Summary
+will continue then."**, and it does.
+
+**In Chat: "Claude isn't signed in. Sign in, then send again."** or **"Claude hit its usage limit. … Ask again
+then."** Chat doesn't carry on by itself: sign in (or wait for the limit to reset), then send your question again.
+With Codex, these say Codex instead of Claude.
 
 **"Your Mac is almost full."** Mull pauses when less than 2 GB is free. Free up some space; it checks again every
 minute and carries on.
