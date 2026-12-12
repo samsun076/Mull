@@ -7,7 +7,7 @@ Turn long-form YouTube podcasts into clean transcripts, summaries, and a hub you
 Needs a Mac with Apple Silicon (M1 or newer) and macOS 15 or newer. Paste this line into Terminal:
 
 ```sh
-curl -LsSf https://raw.githubusercontent.com/samsun076/Pod_Convo/main/install.sh | sh
+curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh
 ```
 
 It installs [uv](https://docs.astral.sh/uv/) if you don't have it, then Pod_Convo. No admin password, Homebrew, Xcode or Node needed.
@@ -17,7 +17,7 @@ Then open **Pod_Convo** from Spotlight. You can keep it in your Dock. It opens i
 ## Update
 
 ```sh
-uv tool upgrade pod-convo
+uv tool upgrade mull
 ```
 
 ## Note

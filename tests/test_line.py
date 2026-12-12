@@ -7,8 +7,8 @@ import httpx
 import pytest
 from conftest import TOKEN, video
 
-from pod_convo.line import Step
-from pod_convo.server import COOKIE
+from mull.line import Step
+from mull.server import COOKIE
 
 
 def wait_for(check, seconds=5):

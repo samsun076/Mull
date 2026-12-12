@@ -2,7 +2,7 @@
 
 You are the **orchestrator**. You build Pod_Convo v1 by working through the build tickets **one at a time**. You never write product code yourself. You start workers, read their reports, merge, and close tickets.
 
-- **Tracker:** [Pod_Convo v1 build](https://github.com/samsun076/Pod_Convo/issues/31). Its sub-issues are the tickets (`01 · …` to `24 · …`), labelled `build:v1` and `ready-for-agent`, with GitHub "blocked by" links.
+- **Tracker:** [Pod_Convo v1 build](https://github.com/samsun076/Mull/issues/31). Its sub-issues are the tickets (`01 · …` to `24 · …`), labelled `build:v1` and `ready-for-agent`, with GitHub "blocked by" links.
 - **Spec:** `docs/spec/v1.md` · **Words:** `GLOSSARY.md` · **Mockups:** branch `prototype/look-and-feel`, `prototypes/final-look.prototype.html?variant=D`.
 - **Your workspace:** branch `build/v1`, the integration branch. Every ticket is merged here.
 - **Orca:** load the orchestration guide once (`orca skills get orchestration`) and use its commands. Always add `--environment local`. Use the executable in `$ORCA_CLI_COMMAND`.
@@ -90,7 +90,7 @@ Extra rules:
 - Dave is away, so the orchestrator answers product questions; still ask with `ask` if the spec does not say.
 - If you stop a server, stop only the one you started, by its PID (never a broad pkill).
 - Use temp settings and Episode folders, never Dave's real data. Avoid leaving test folders in Dave's Trash.
-- Disk space is tight. Unless you are testing the model download itself, don't download models: make `<temp settings dir>/models` a symlink to the shared `~/.cache/pod-convo-test-models` (create it if missing; never delete or edit it).
+- Disk space is tight. Unless you are testing the model download itself, don't download models: make `<temp settings dir>/models` a symlink to the shared `~/.cache/mull-test-models` (create it if missing; never delete or edit it).
 - Clean up before you report (required): delete every temp settings dir, Episode folder, downloaded model, audio file, throwaway Chrome profile and CLAUDE_CONFIG_DIR/CODEX_HOME you made, and anything else large in your scratchpad. Keep only screenshots in `~/Pod_Convo-uat/<NN>/`. Say in your report how much you deleted and that your scratchpad is under 50 MB.
 - Browser: only the automation Chrome (~/.chrome-automation, port 9222) or your own --user-data-dir, never Dave's Chrome. Close every tab you opened before you report. Don't leave videos playing.
 - browser-harness falls back to Dave's real Chrome when `BU_CDP_WS` is empty. Always set `BU_CDP_WS` to your Chrome's websocket URL, check it is non-empty before every run (`[ -n "$BU_CDP_WS" ] || exit 1`), and never run browser-harness without it, not even an empty script to stop a daemon (stop your daemon by killing its PID instead). If a page shows Dave's own tabs or logins, stop at once, close only what you opened, and say so in your report.
@@ -98,7 +98,7 @@ Extra rules:
 - No AppleScript/JXA driving Terminal, Chrome or other apps: it raises macOS permission prompts nobody can answer.
 - Dave is signed in to `claude` and `codex`. A few short real questions are fine. Never sign him out; never edit his real ~/.claude or ~/.codex settings, hooks, CLAUDE.md or memory. Use a throwaway CLAUDE_CONFIG_DIR / CODEX_HOME or a fake CLI for signed-out and destructive tests.
 - The repo is public. Never put secrets, tokens or personal data in commits, issues or logs.
-- If `gh issue ...` fails with a 504 (GraphQL), use `gh api repos/samsun076/Pod_Convo/...` (REST).
+- If `gh issue ...` fails with a 504 (GraphQL), use `gh api repos/samsun076/Mull/...` (REST).
 - Read the carried-over comments on this ticket: earlier tickets leave follow-ups there.
 ```
 

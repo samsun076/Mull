@@ -13,8 +13,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
-from pod_convo.events import EventBus
-from pod_convo.library import Library, card
+from mull.events import EventBus
+from mull.library import Library, card
 
 RESCAN_SECONDS = 30  # also notice copied-in Episode folders now and then
 INTERNET_POLL_SECONDS = 2

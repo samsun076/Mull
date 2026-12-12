@@ -11,8 +11,8 @@ import wave
 
 import pytest
 
-from pod_convo import speakers
-from pod_convo.speech import EngineFailed
+from mull import speakers
+from mull.speech import EngineFailed
 
 
 def fake_helper(script: str) -> bytes:

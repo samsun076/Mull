@@ -9,8 +9,8 @@ import re
 import threading
 from pathlib import Path
 
-from pod_convo import links
-from pod_convo.transcript import markdown
+from mull import links
+from mull.transcript import markdown
 
 FIRST = 10 * 60  # seconds of Transcript the AI reads
 ROLES = ("host", "guest")

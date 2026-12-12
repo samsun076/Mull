@@ -10,8 +10,8 @@ import threading
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pod_convo import links
-from pod_convo.transcript import FILLERS, words
+from mull import links
+from mull.transcript import FILLERS, words
 
 PARTS = ("theme", "key_points", "topics", "guests", "mentioned", "quotes", "starters")
 FEWEST_KEY_POINTS, MOST_KEY_POINTS = 4, 6

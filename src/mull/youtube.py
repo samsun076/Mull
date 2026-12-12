@@ -26,16 +26,16 @@ BOT_CHECK = "YouTube asked us to prove we're not a bot. Wait a bit, then try aga
 
 # yt-dlp's error lines → what we tell the user. First match wins.
 ERRORS = [
-    ("private video", "This video is private, so Pod_Convo can't get it."),
-    ("members-only", "This video is for channel members only, so Pod_Convo can't get it."),
-    ("join this channel", "This video is for channel members only, so Pod_Convo can't get it."),
-    ("confirm your age", "This video is age-restricted and needs a YouTube sign-in, so Pod_Convo can't get it."),
-    ("age-restricted", "This video is age-restricted and needs a YouTube sign-in, so Pod_Convo can't get it."),
+    ("private video", "This video is private, so Mull can't get it."),
+    ("members-only", "This video is for channel members only, so Mull can't get it."),
+    ("join this channel", "This video is for channel members only, so Mull can't get it."),
+    ("confirm your age", "This video is age-restricted and needs a YouTube sign-in, so Mull can't get it."),
+    ("age-restricted", "This video is age-restricted and needs a YouTube sign-in, so Mull can't get it."),
     ("live event will begin", UPCOMING),
     ("premieres in", UPCOMING),
-    ("removed", "This video was removed, so Pod_Convo can't get it."),
-    ("terminated", "This video was removed, so Pod_Convo can't get it."),
-    ("unavailable", "This video is unavailable, so Pod_Convo can't get it."),
+    ("removed", "This video was removed, so Mull can't get it."),
+    ("terminated", "This video was removed, so Mull can't get it."),
+    ("unavailable", "This video is unavailable, so Mull can't get it."),
     ("not a bot", BOT_CHECK),
 ]
 

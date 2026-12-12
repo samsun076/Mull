@@ -25,7 +25,7 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
-from pod_convo.claude import STOP_SECONDS, STRIPPED, HelperFailed, Reply, ResumeFailed
+from mull.claude import STOP_SECONDS, STRIPPED, HelperFailed, Reply, ResumeFailed
 
 NAME = "Codex"
 LINGER_SECONDS = 60  # the shared app-server is stopped this long after the last Chat or job lets go of it
@@ -241,7 +241,7 @@ class Server:
         threading.Thread(target=self._read, args=(process,), daemon=True).start()
         threading.Thread(target=self._read_stderr, args=(process,), daemon=True).start()
         try:
-            self.request("initialize", {"clientInfo": {"name": "pod_convo", "title": "Pod_Convo", "version": "1"},
+            self.request("initialize", {"clientInfo": {"name": "mull", "title": "Mull", "version": "1"},
                                         "capabilities": {"experimentalApi": False, "requestAttestation": False}})
             self._send({"method": "initialized"})
         except (HelperFailed, RpcError) as error:
@@ -306,7 +306,7 @@ class Server:
         if message["method"].endswith("requestApproval"):
             reply = {"id": message["id"], "result": {"decision": "decline"}}
         else:
-            reply = {"id": message["id"], "error": {"code": -32601, "message": "Pod_Convo doesn't do that"}}
+            reply = {"id": message["id"], "error": {"code": -32601, "message": "Mull doesn't do that"}}
         try:
             self._send(reply)
         except HelperFailed:

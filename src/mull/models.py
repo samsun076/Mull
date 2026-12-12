@@ -8,8 +8,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from pod_convo import settings
-from pod_convo.events import EventBus
+from mull import settings
+from mull.events import EventBus
 
 # The parts, in download order, with about how many bytes each is (for one progress bar over all of them).
 PARTS = {"fast": 915_636_154, "helper": 8_000_000, "speakers": 202_000_000}
@@ -17,7 +17,7 @@ RETRIES = 3
 RETRY_SECONDS = 10
 FAILED = {
     "id": "models",
-    "message": "Pod_Convo couldn't download its models.",
+    "message": "Mull couldn't download its models.",
     "advice": "New Episodes wait until it can. Check your internet, then Retry.",
     "button": "Retry",
 }

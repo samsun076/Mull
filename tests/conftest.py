@@ -14,9 +14,9 @@ import httpx
 import pytest
 import uvicorn
 
-from pod_convo.server import create_app
-from pod_convo.speech import EngineFailed, EngineStopped
-from pod_convo.youtube import YouTube
+from mull.server import create_app
+from mull.speech import EngineFailed, EngineStopped
+from mull.youtube import YouTube
 
 TOKEN = "test-token"
 
@@ -30,8 +30,8 @@ def _free_port() -> int:
 @pytest.fixture(autouse=True)
 def no_helper_download(monkeypatch):
     """The app fetches the speaker-label helper from GitHub at start. In tests that goes nowhere (and fails quietly),
-    also for a real `pod-convo` run as its own process."""
-    monkeypatch.setenv("POD_CONVO_HELPER_URL", "http://127.0.0.1:9/no-helper.tar.gz")
+    also for a real `mull` run as its own process."""
+    monkeypatch.setenv("MULL_HELPER_URL", "http://127.0.0.1:9/no-helper.tar.gz")
 
 
 @pytest.fixture(autouse=True)
@@ -45,7 +45,7 @@ def own_codex_home(tmp_path, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def own_claude_config(tmp_path, monkeypatch):
-    """The same for `claude`: a test that starts a real `pod-convo` (its own process, with the real `claude` on PATH)
+    """The same for `claude`: a test that starts a real `mull` (its own process, with the real `claude` on PATH)
     and gets it to ask an AI would otherwise run the user's signed-in `claude` with their real config."""
     config = tmp_path / "claude-config"
     config.mkdir()
@@ -59,7 +59,7 @@ def free_port() -> int:
 
 @pytest.fixture
 def fake_uv(tmp_path, monkeypatch):
-    """Stands in for uv (and so the network) when a test runs the real `pod-convo` as its own process:
+    """Stands in for uv (and so the network) when a test runs the real `mull` as its own process:
     the yt-dlp update at start goes to this. Returns the file it logs each call to."""
     log, uv = tmp_path / "uv.log", tmp_path / "fake-uv"
     log.touch()

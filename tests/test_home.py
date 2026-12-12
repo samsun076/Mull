@@ -5,7 +5,7 @@ import time
 import pytest
 from conftest import video
 
-from pod_convo.line import Step
+from mull.line import Step
 
 
 def wait_for(check, seconds=5):

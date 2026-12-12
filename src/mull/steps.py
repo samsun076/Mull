@@ -9,14 +9,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
-from pod_convo import claude, names, summary
-from pod_convo.library import writing
-from pod_convo.line import Cancelled, Job, Offline, Step, StepFailed, WaitForAI, WaitForModels
-from pod_convo.speakers import HelperDownloadFailed
-from pod_convo.speech import Engine, EngineFailed, EngineStopped
-from pod_convo.transcript import build, markdown
-from pod_convo.updates import Updates
-from pod_convo.youtube import BOT_CHECK, NO_ANSWER, DownloadFailed, DownloadStopped, YouTube
+from mull import claude, names, summary
+from mull.library import writing
+from mull.line import Cancelled, Job, Offline, Step, StepFailed, WaitForAI, WaitForModels
+from mull.speakers import HelperDownloadFailed
+from mull.speech import Engine, EngineFailed, EngineStopped
+from mull.transcript import build, markdown
+from mull.updates import Updates
+from mull.youtube import BOT_CHECK, NO_ANSWER, DownloadFailed, DownloadStopped, YouTube
 
 BLOCKED = "YouTube blocked the download."
 WAIT_THEN_RETRY = "Wait a bit, then Retry."
@@ -56,8 +56,8 @@ class GetAudio(Step):
             raise Cancelled() from None
 
 
-COULDNT_TRANSCRIBE = "Pod_Convo couldn't make the Transcript."
-TRY_AGAIN = "Retry. If it fails again, quit and reopen Pod_Convo, then Retry."
+COULDNT_TRANSCRIBE = "Mull couldn't make the Transcript."
+TRY_AGAIN = "Retry. If it fails again, quit and reopen Mull, then Retry."
 DOWNLOADING = "Downloading the speech model"
 SO_FAR = ".transcript-so-far.json"  # the Transcript while it is being made; gone once transcript.json is written
 
@@ -115,8 +115,8 @@ class MakeTranscript(Step):
             raise Cancelled() from None
 
 
-COULDNT_LABEL = "Pod_Convo couldn't find who is speaking."
-COULDNT_GET_HELPER = "Pod_Convo couldn't download its speaker-label helper."
+COULDNT_LABEL = "Mull couldn't find who is speaking."
+COULDNT_GET_HELPER = "Mull couldn't download its speaker-label helper."
 CHECK_INTERNET = "Check your internet connection, then Retry."
 
 
@@ -313,7 +313,7 @@ SUMMARY_SECONDS = 10 * 60  # longest one try at the Summary may take
 DIDNT_COME_OUT = "The Summary didn't come out right."
 PRESS_RETRY = "Press Retry to write it again."
 TOO_BIG = "This Transcript is too big for {ai}."
-FAIL_SWITCH = "POD_CONVO_FAIL_SUMMARY"
+FAIL_SWITCH = "MULL_FAIL_SUMMARY"
 PICK_ROOMIER = "Pick a model with more room in Settings › AI, or another AI, then Retry."
 
 

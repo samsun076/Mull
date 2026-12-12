@@ -25,7 +25,7 @@ def slow_move(monkeypatch):
             go.wait(5)
 
     to_another_disk(monkeypatch)
-    monkeypatch.setattr("pod_convo.library.shutil.copytree", slow_copy)
+    monkeypatch.setattr("mull.library.shutil.copytree", slow_copy)
     yield copied, go
     go.set()
 

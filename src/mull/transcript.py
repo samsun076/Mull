@@ -8,7 +8,7 @@ sentences, so neither is a good line. Every word keeps its own time.
 import re
 from bisect import bisect_right
 
-from pod_convo import links
+from mull import links
 
 PARAGRAPH_PAUSE = 1.0  # seconds of quiet after a sentence end that starts a new paragraph
 # Tuned on a real 1 h interview: fast talk rarely pauses 1 s (8 paragraphs, one 21 min long). So once a

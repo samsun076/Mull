@@ -1,11 +1,11 @@
-"""settings.json: everything small. Lives in ~/Library/Application Support/Pod_Convo/."""
+"""settings.json: everything small. Lives in ~/Library/Application Support/Mull/."""
 
 import json
 import threading
 from pathlib import Path
 
-DEFAULT_DIR = Path.home() / "Library" / "Application Support" / "Pod_Convo"
-DEFAULT_EPISODE_FOLDER = Path.home() / "Pod_Convo"
+DEFAULT_DIR = Path.home() / "Library" / "Application Support" / "Mull"
+DEFAULT_EPISODE_FOLDER = Path.home() / "Mull"
 
 
 def episode_folder(settings_dir: Path) -> Path:

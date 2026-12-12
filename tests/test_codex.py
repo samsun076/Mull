@@ -102,7 +102,7 @@ def test_with_the_login_in_the_keychain_codex_runs_in_the_users_own_home_with_th
 
 
 def test_the_app_server_offers_none_of_the_users_own_skills(codex, monkeypatch, tmp_path):
-    from pod_convo.codex import Server
+    from mull.codex import Server
     me = tmp_path / "me"  # the user's home folder: skills for their own work, in both places Codex looks
     for skill, name in ((me / ".agents/skills/herdr", "herdr"), (me / ".codex/skills/tools/deploy", "ship-it")):
         skill.mkdir(parents=True)
@@ -123,8 +123,8 @@ def test_the_app_server_offers_none_of_the_users_own_skills(codex, monkeypatch, 
 def quick(monkeypatch):
     """Chats let go of Codex after 0.3 s with nothing to do, and the app-server stops 0.5 s after its last user
     (instead of 10 min and ~60 s). Ask for it before the server."""
-    monkeypatch.setenv("POD_CONVO_CHAT_IDLE_SECONDS", "0.3")
-    monkeypatch.setenv("POD_CONVO_CODEX_LINGER_SECONDS", "0.5")
+    monkeypatch.setenv("MULL_CHAT_IDLE_SECONDS", "0.3")
+    monkeypatch.setenv("MULL_CODEX_LINGER_SECONDS", "0.5")
 
 
 def test_every_codex_chat_shares_one_app_server_which_stops_after_the_last_one_closes(quick, done, codex):
@@ -232,7 +232,7 @@ def test_a_request_on_a_new_run_is_not_failed_by_the_old_run_ending(codex, tmp_p
     what the new run is answering."""
     import time
 
-    from pod_convo.codex import Server
+    from mull.codex import Server
     codex.set(exit_seconds=0.4, account_seconds=0.8)  # the old one takes a while to stop; answers are slow
     server = Server(lambda: str(codex.path), tmp_path / "room", linger=0)
     server.use()
@@ -249,7 +249,7 @@ def test_closing_a_codex_thread_mid_answer_ends_the_answer(codex, tmp_path):
     """A Codex Chat deleted while it answers: its worker must not wait for that answer forever."""
     import threading
 
-    from pod_convo.codex import Server, Thread
+    from mull.codex import Server, Thread
     codex.set(hold=True, ignore_interrupt=True)
     server = Server(lambda: str(codex.path), tmp_path / "room", linger=0)
     thread = Thread(server, tmp_path, "Be brief.")

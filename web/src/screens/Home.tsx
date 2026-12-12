@@ -288,7 +288,7 @@ function AddedToast({ episode, first, onOpen }: { episode: Episode; first: boole
   )
 }
 
-const VIEW = 'pod_convo_home_view'
+const VIEW = 'mull_home_view'
 
 /** Grid or List, remembered in this browser. */
 function useView(): [View, (view: View) => void] {

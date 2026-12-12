@@ -505,7 +505,7 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
 function AboutSection({ version }: { version: string }) {
   return (
     <>
-      <Row title={`Pod_Convo ${version}`} small={<>Update with <span className="font-mono">uv tool upgrade pod-convo</span></>}>
+      <Row title={`Pod_Convo ${version}`} small={<>Update with <span className="font-mono">uv tool upgrade mull</span></>}>
         <Button size="sm" variant="outline" onClick={() => void quitApp()} className="h-small-button-height bg-transparent px-small-button-x">
           <Power aria-hidden className="size-icon-sm" />
           Quit Pod_Convo

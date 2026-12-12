@@ -1,7 +1,7 @@
-"""`pod-convo`: start the local server and print the opening URL.
+"""`mull`: start the local server and print the opening URL.
 
-`pod-convo open` is what the Pod_Convo launcher app runs; `pod-convo make-launcher` builds that app.
-`pod-convo speakers <audio>` runs the speaker-label helper on an audio file and prints who spoke when (for checking).
+`mull open` is what the Mull launcher app runs; `mull make-launcher` builds that app.
+`mull speakers <audio>` runs the speaker-label helper on an audio file and prints who spoke when (for checking).
 """
 
 import json
@@ -14,20 +14,22 @@ from pathlib import Path
 
 import uvicorn
 
-from pod_convo import launcher, settings, speakers
-from pod_convo.instance import Instance
-from pod_convo.server import create_app
+from mull import launcher, migrate, settings, speakers
+from mull.instance import Instance
+from mull.server import create_app
 
 HOST = "127.0.0.1"
-PORT = 47474  # one fixed port; POD_CONVO_PORT overrides it for development only
+PORT = 47474  # one fixed port; MULL_PORT overrides it for development only
 IDLE_CHECK_SECONDS = 30
 OPENING_CODE_SECONDS = 600
 
 
 def main() -> None:
-    port = int(os.environ.get("POD_CONVO_PORT", PORT))
+    port = int(os.environ.get("MULL_PORT", PORT))
     # Development and testing only: use another settings folder instead of the real one.
-    settings_dir = Path(os.environ.get("POD_CONVO_SETTINGS_DIR", settings.DEFAULT_DIR))
+    given = os.environ.get("MULL_SETTINGS_DIR")
+    # Mull was Pod_Convo: its folders move to Mull's once (the old settings folder stays in use if that fails).
+    settings_dir = Path(given) if given else migrate.move_old_data(Path.home())
     command = sys.argv[1:]
     if command == ["open"]:
         launcher.open_app(settings_dir, port)
@@ -38,13 +40,13 @@ def main() -> None:
     elif not command:
         serve(settings_dir, port)
     else:
-        sys.exit("Usage: pod-convo")
+        sys.exit("Usage: mull")
 
 
 def serve(settings_dir: Path, port: int) -> None:
     instance = Instance(settings_dir)
     if not instance.claim():
-        sys.exit("Pod_Convo is already running.")
+        sys.exit("Mull is already running.")
     server: _Server | None = None
     try:
         with socket.socket() as probe:
@@ -53,7 +55,7 @@ def serve(settings_dir: Path, port: int) -> None:
         app = create_app(token=instance.token(), port=port, settings_dir=settings_dir)
         # The URL carries a one-time code (good for 10 min), never the lasting token.
         code = app.state.codes.new(seconds=OPENING_CODE_SECONDS)
-        print(f"Pod_Convo is running. Open: http://{HOST}:{port}/open?code={code}", flush=True)
+        print(f"Mull is running. Open: http://{HOST}:{port}/open?code={code}", flush=True)
         server = _Server(app, uvicorn.Config(
             app,
             host=HOST,
@@ -63,7 +65,7 @@ def serve(settings_dir: Path, port: int) -> None:
             timeout_graceful_shutdown=2,
         ))
 
-        def quit_now() -> None:  # Settings › Quit Pod_Convo
+        def quit_now() -> None:  # Settings › Quit Mull
             server.should_exit = True
 
         app.state.quit = quit_now

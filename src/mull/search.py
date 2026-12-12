@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 from typing import NamedTuple
 
-from pod_convo import links
-from pod_convo.library import Library
-from pod_convo.steps import SO_FAR
+from mull import links
+from mull.library import Library
+from mull.steps import SO_FAR
 
 MOST_LINES = 20  # lines given per Episode; the rest are counted in `more`
 

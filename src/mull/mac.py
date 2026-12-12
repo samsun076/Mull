@@ -22,7 +22,7 @@ class Mac:
 
     @contextmanager
     def keep_awake(self):
-        """Keep the Mac from idle-sleeping while inside. `caffeinate -w` also ends if Pod_Convo dies."""
+        """Keep the Mac from idle-sleeping while inside. `caffeinate -w` also ends if Mull dies."""
         with self._lock:
             self._holders += 1
             if self._holders == 1:
@@ -63,7 +63,7 @@ class Mac:
     def run_in_terminal(self, command: str) -> None:
         """Open a new macOS Terminal window running `command` (a shell line). Done by opening a `.command` file
         (it deletes itself), so no "wants to control Terminal" permission is needed, unlike AppleScript."""
-        handle, name = tempfile.mkstemp(prefix="pod-convo-", suffix=".command")
+        handle, name = tempfile.mkstemp(prefix="mull-", suffix=".command")
         with os.fdopen(handle, "w") as script:
             script.write(f'#!/bin/sh\nrm -f "$0"\n{command}\n')
         os.chmod(name, 0o700)

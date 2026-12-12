@@ -1,6 +1,6 @@
 # Builds the speaker-label helper (helper/) on Apple Silicon and releases it with a checksum.
 # Runs only when a `helper-v<version>` tag is pushed, or by hand (then it keeps the file as a build artifact, no release).
-# The app pins one version and its checksum in src/pod_convo/speakers.py.
+# The app pins one version and its checksum in src/mull/speakers.py.
 name: Speaker helper
 
 on:

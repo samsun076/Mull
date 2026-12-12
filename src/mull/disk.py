@@ -8,7 +8,7 @@ MIN_FREE = 2_000_000_000  # bytes
 FULL = {
     "id": "disk_full",
     "message": "Your Mac is almost full.",
-    "advice": "Free up 2 GB and Pod_Convo carries on by itself.",
+    "advice": "Free up 2 GB and Mull carries on by itself.",
     "button": "Check again",
 }
 

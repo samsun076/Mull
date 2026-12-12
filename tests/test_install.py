@@ -22,22 +22,24 @@ def mac(tmp_path):
 
     fake("sysctl", 'echo "$ARM64"')
     fake("sw_vers", 'echo "$MACOS"')
-    # The uv installer: puts a fake uv in ~/.local/bin; that uv "installs" a fake pod-convo there too.
+    # The uv installer: puts a fake uv in ~/.local/bin; that uv "installs" a fake mull there too.
     fake("curl", f"""cat <<'EOS'
 mkdir -p "$HOME/.local/bin"
 cat > "$HOME/.local/bin/uv" <<'EOF'
 #!/bin/sh
 echo "uv $*" >> "{log}"
 if [ "$1 $2" = "tool dir" ]; then echo "$HOME/.local/bin"; exit 0; fi
-printf '#!/bin/sh\\necho "pod-convo $*" >> "{log}"\\n' > "$HOME/.local/bin/pod-convo"
-chmod +x "$HOME/.local/bin/pod-convo"
+if [ "$1 $2" = "tool list" ]; then ls "$HOME/.local/share/uv/tools" 2>/dev/null; exit 0; fi
+if [ "$1 $2" = "tool uninstall" ]; then rm -rf "$HOME/.local/share/uv/tools/$3" "$HOME/.local/bin/$3"; exit 0; fi
+printf '#!/bin/sh\\necho "mull $*" >> "{log}"\\n' > "$HOME/.local/bin/mull"
+chmod +x "$HOME/.local/bin/mull"
 EOF
 chmod +x "$HOME/.local/bin/uv"
 EOS""")
 
     def install(arm64="1", macos="15.5"):
         env = {"HOME": str(home), "PATH": f"{bin}:/usr/bin:/bin", "ARM64": arm64, "MACOS": macos,
-               "POD_CONVO_SOURCE": "/src/Pod_Convo"}
+               "MULL_SOURCE": "/src/Mull"}
         result = subprocess.run(["/bin/sh", str(INSTALL)], env=env, capture_output=True, text=True)
         result.log = log.read_text().splitlines() if log.exists() else []
         return result
@@ -45,14 +47,36 @@ EOS""")
     return install
 
 
-def test_installs_uv_then_pod_convo_then_builds_the_launcher(mac):
+def test_installs_uv_then_mull_then_builds_the_launcher(mac):
     result = mac()
     assert result.returncode == 0, result.stderr
     run = [line for line in result.log if not line.startswith(("sysctl", "sw_vers"))]
     assert run[0] == "curl -LsSf https://astral.sh/uv/install.sh"
-    assert "uv tool install --force --python 3.12 pod-convo @ /src/Pod_Convo" in run
-    assert run[-1] == "pod-convo make-launcher"
-    assert "Pod_Convo" in result.stdout
+    assert "uv tool install --force --python 3.12 mull-app @ /src/Mull" in run
+    assert "mull make-launcher" in run
+    assert "Mull is installed" in result.stdout
+    assert "Pod_Convo" not in result.stdout + result.stderr
+
+
+def test_a_mac_that_had_pod_convo_ends_with_only_mull_and_its_data_untouched(mac, tmp_path):
+    home = tmp_path / "home"
+    (home / "Applications" / "Pod_Convo.app" / "Contents").mkdir(parents=True)
+    (home / ".local" / "share" / "uv" / "tools" / "pod-convo").mkdir(parents=True)
+    (home / ".local" / "bin").mkdir(parents=True)
+    (home / ".local" / "bin" / "pod-convo").write_text("#!/bin/sh\n")
+    data = [home / "Pod_Convo" / "Some Show" / "episode.json",
+            home / "Library" / "Application Support" / "Pod_Convo" / "settings.json"]
+    for file in data:
+        file.parent.mkdir(parents=True)
+        file.write_text("{}")
+    result = mac()
+    assert result.returncode == 0, result.stderr
+    run = [line for line in result.log if not line.startswith(("sysctl", "sw_vers"))]
+    assert run.index("uv tool uninstall pod-convo") > run.index("mull make-launcher")
+    assert not (home / "Applications" / "Pod_Convo.app").exists()
+    assert not (home / ".local" / "bin" / "pod-convo").exists()
+    assert all(file.read_text() == "{}" for file in data)  # Mull moves them itself, on its first start
+    assert "Pod_Convo" not in result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("arm64, macos, says", [
@@ -64,7 +88,7 @@ def test_an_unsupported_mac_gets_one_sentence_and_nothing_installed(mac, arm64, 
     assert result.returncode != 0
     message = (result.stdout + result.stderr).strip()
     assert says in message and message.count("\n") == 0
-    assert not [line for line in result.log if line.startswith(("curl", "uv", "pod-convo"))]
+    assert not [line for line in result.log if line.startswith(("curl", "uv", "mull"))]
 
 
 def test_uv_already_there_is_not_installed_again(mac, tmp_path):

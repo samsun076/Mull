@@ -1,6 +1,6 @@
 """The speech-to-text slot (spec §3, §6.2): audio in, words with times out.
 
-The Mac plug-in runs each engine in its own Python process (`pod_convo.speech_worker`), so a crash
+The Mac plug-in runs each engine in its own Python process (`mull.speech_worker`), so a crash
 can't take the server down, Cancel can stop it at once, and its memory is given back when it ends.
 Other operating systems later = other `Engine`s here; the rest of the app doesn't change.
 """
@@ -15,9 +15,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from pod_convo import settings
+from mull import settings
 
-FAIL_SWITCH = "POD_CONVO_FAIL_SPEECH"  # debug only: "1" makes the main engine fail, so the fallback runs
+FAIL_SWITCH = "MULL_FAIL_SPEECH"  # debug only: "1" makes the main engine fail, so the fallback runs
 
 
 @dataclass(frozen=True)
@@ -100,7 +100,7 @@ def download(settings_dir: Path, quality: str, progress: Callable[[float], None]
     model = MODELS[quality]
     job = {"fetch_only": True, "repo": model.repo, "revision": model.revision}
     process = subprocess.Popen(
-        [sys.executable, "-m", "pod_convo.speech_worker", json.dumps(job)],
+        [sys.executable, "-m", "mull.speech_worker", json.dumps(job)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, env=_env(settings_dir / "models"),
     )
     errors: list[str] = []
@@ -139,7 +139,7 @@ class WorkerEngine:
         job = {"engine": self._spec.engine, "repo": self._spec.repo, "revision": self._spec.revision,
                "audio": str(audio), "out": str(out)}
         process = subprocess.Popen(
-            [sys.executable, "-m", "pod_convo.speech_worker", json.dumps(job)],
+            [sys.executable, "-m", "mull.speech_worker", json.dumps(job)],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, env=_env(self._models_dir),
         )
         errors: list[str] = []

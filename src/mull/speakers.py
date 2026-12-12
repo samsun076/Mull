@@ -22,11 +22,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from pod_convo.speech import EngineFailed, EngineStopped, failed, kill_on_stop
-from pod_convo.speech_worker import to_16k_mono
+from mull.speech import EngineFailed, EngineStopped, failed, kill_on_stop
+from mull.speech_worker import to_16k_mono
 
-NAME = "pod-convo-speakers"
-URL_SWITCH = "POD_CONVO_HELPER_URL"  # development and testing only: download the pinned helper from elsewhere
+NAME = "pod-convo-speakers"  # the pinned release's file name (from before the rename to Mull)
+URL_SWITCH = "MULL_HELPER_URL"  # development and testing only: download the pinned helper from elsewhere
 
 
 @dataclass(frozen=True)
@@ -37,11 +37,20 @@ class Release:
 
 
 def pinned() -> Release:
-    """The helper version this Pod_Convo uses (`.github/workflows/speaker-helper.yml` makes it)."""
+    """The helper version this Mull uses (`.github/workflows/speaker-helper.yml` makes it)."""
     version = "0.1.0"
-    url = (f"https://github.com/samsun076/Pod_Convo/releases/download/helper-v{version}/"
+    url = (f"https://github.com/samsun076/Mull/releases/download/helper-v{version}/"
            f"{NAME}-{version}-macos-arm64.tar.gz")
     return Release(version, os.environ.get(URL_SWITCH, url), "698c699798b9c49a886f86c79f411a6c068911345319bc15451dad03ee29cbe0")
+
+
+def _helper_env() -> dict:
+    """The helper's environment: no Hugging Face token is ever passed on. The pinned helper (built before the rename)
+    still reads the old name of the debug switch MULL_FAIL_NEMOTRON."""
+    env = {k: v for k, v in os.environ.items() if k not in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")}
+    if os.environ.get("MULL_FAIL_NEMOTRON") == "1":
+        env["POD_CONVO_FAIL_NEMOTRON"] = "1"
+    return env
 
 
 class HelperDownloadFailed(Exception):
@@ -119,7 +128,7 @@ def fetch_models(settings_dir: Path, progress: Callable[[float], None], release:
 
     threading.Thread(target=watch, daemon=True).start()
     try:
-        env = {k: v for k, v in os.environ.items() if k not in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")}
+        env = _helper_env()
         run = subprocess.run([helper_path, quiet, "--model", "nemotron", "--models-dir", models_dir, "--out", out],
                              capture_output=True, text=True, env=env)
         if run.returncode != 0 and NO_SPEECH not in run.stderr:
@@ -154,7 +163,7 @@ class HelperEngine:
         try:
             _to_wav(audio, wav)
             # The helper's models live in the app's own folder; no Hugging Face token is ever passed on.
-            env = {k: v for k, v in os.environ.items() if k not in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN")}
+            env = _helper_env()
             process = subprocess.Popen(
                 [helper_path, wav, "--model", self._model, "--models-dir", self._settings_dir / "models" / "fluidaudio",
                  "--out", out],
@@ -191,7 +200,7 @@ def parse(text: str) -> dict:
         if said.get("fallback_reason"):
             labels["fallback_reason"] = str(said["fallback_reason"])  # why community-1 was used, kept in raw/
     except (ValueError, TypeError, KeyError) as error:
-        raise EngineFailed(f"The speaker-label helper gave output Pod_Convo can't read: {error!r}") from error
+        raise EngineFailed(f"The speaker-label helper gave output Mull can't read: {error!r}") from error
     if any(t["speaker"] not in labels["speakers"] for t in turns):
         raise EngineFailed("The speaker-label helper gave a turn for a Speaker it didn't list.")
     return labels

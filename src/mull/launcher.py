@@ -1,4 +1,4 @@
-"""The Pod_Convo launcher app (built on this Mac by the install line) and what a click does.
+"""The Mull launcher app (built on this Mac by the install line) and what a click does.
 
 A click: start the server if it isn't running, then show the app. If a window is already open it is brought
 to the front instead, so there is never a second server or a second window.
@@ -8,6 +8,7 @@ import fcntl
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -16,15 +17,16 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from pod_convo.instance import Instance
+from mull.instance import Instance
 
 START_SECONDS = 60  # the first start after install can be slow
 ANSWER_SECONDS = 10  # how long a busy server may take to say how many windows are open
 RECONNECT_SECONDS = 5  # windows left open when the server stopped reconnect by themselves within this
 WINDOW_SECONDS = 20  # how long a new window may take to connect
-BUNDLE_ID = "local.pod-convo.launcher"  # gives macOS something to remember the user's "Allow" by
-WHY_CONTROL = "Pod_Convo brings its open window to the front when you click it again."
-ENV_KEPT = ("POD_CONVO_SETTINGS_DIR", "POD_CONVO_PORT", "POD_CONVO_BROWSER_ARGS")  # development and testing
+BUNDLE_ID = "local.mull.launcher"  # gives macOS something to remember the user's "Allow" by
+ICON = Path(__file__).parent / "Mull.icns"
+WHY_CONTROL = "Mull brings its open window to the front when you click it again."
+ENV_KEPT = ("MULL_SETTINGS_DIR", "MULL_PORT", "MULL_BROWSER_ARGS")  # development and testing
 
 
 class Browser(Protocol):
@@ -47,7 +49,7 @@ def open_app(settings_dir: Path, port: int, browser: Browser | None = None) -> N
             may_return = instance.windows_may_return()
             _start_server(settings_dir, port)
             if not _wait(lambda: _windows(port, token) is not None, START_SECONDS):
-                raise SystemExit("Pod_Convo didn't start. See server.log in its settings folder.")
+                raise SystemExit("Mull didn't start. See server.log in its settings folder.")
             if may_return:
                 _wait(lambda: _windows(port, token), RECONNECT_SECONDS)
         origin = f"http://127.0.0.1:{port}"
@@ -59,7 +61,7 @@ def open_app(settings_dir: Path, port: int, browser: Browser | None = None) -> N
             return  # too busy to say, and a window may be open: never risk a second one
         code = _code(port, token)
         if code is None:
-            raise SystemExit("Pod_Convo isn't answering. Try again in a moment.")
+            raise SystemExit("Mull isn't answering. Try again in a moment.")
         browser.open(f"{origin}/open?code={code}")
         _wait(lambda: _windows(port, token), WINDOW_SECONDS)
 
@@ -79,7 +81,7 @@ def find_browser() -> Browser:
 class AppWindow:
     def __init__(self, app: Path, bundle: str) -> None:
         self.app, self.bundle = app, bundle
-        self.extra = shlex.split(os.environ.get("POD_CONVO_BROWSER_ARGS", ""))
+        self.extra = shlex.split(os.environ.get("MULL_BROWSER_ARGS", ""))
 
     def open(self, url: str) -> None:
         subprocess.run(["/usr/bin/open", "-na", str(self.app), "--args", *self.extra, f"--app={url}"],
@@ -87,7 +89,7 @@ class AppWindow:
 
     def bring_forward(self, origin: str) -> bool | None:
         """Through the browser's own scripting (browsers ignore window.focus() for a top-level window).
-        The first time, macOS asks the user once to let Pod_Convo control the browser."""
+        The first time, macOS asks the user once to let Mull control the browser."""
         try:  # long timeout: the first time, macOS waits for the user to click Allow
             done = subprocess.run(["/usr/bin/osascript", "-l", "JavaScript", "-e", RAISE, self._target(), origin],
                                   capture_output=True, text=True, timeout=120)
@@ -97,7 +99,7 @@ class AppWindow:
         return True if answer == "raised" else False if answer == "none" else None
 
     def _target(self) -> str:
-        """The browser's bundle id; or, when POD_CONVO_BROWSER_ARGS gives its own --user-data-dir
+        """The browser's bundle id; or, when MULL_BROWSER_ARGS gives its own --user-data-dir
         (development and testing), the pid of that one browser process, so the user's own browser is left alone."""
         profile = next((arg for arg in self.extra if arg.startswith("--user-data-dir=")), None)
         if not profile:
@@ -137,36 +139,42 @@ class DefaultBrowser:
         return None  # a tab in some browser: no way to find it
 
 
-def make_launcher(pod_convo: Path, apps: Path | None = None) -> Path:
-    """Build Pod_Convo.app in ~/Applications (Spotlight finds it; it can go in the Dock).
+def make_launcher(mull: Path, apps: Path | None = None) -> Path:
+    """Build Mull.app in ~/Applications (Spotlight finds it; it can go in the Dock).
     Built here with macOS's own osacompile, so Gatekeeper never asks about it."""
     apps = apps or Path.home() / "Applications"
     apps.mkdir(parents=True, exist_ok=True)
     env = {"HOME": str(Path.home())} | {key: os.environ[key] for key in ENV_KEPT if key in os.environ}
     command = " ".join(
-        [f"{key}={shlex.quote(value)}" for key, value in env.items()] + [shlex.quote(str(pod_convo)), "open"])
+        [f"{key}={shlex.quote(value)}" for key, value in env.items()] + [shlex.quote(str(mull)), "open"])
     script = (
         "try\n"
         f'  do shell script "{_applescript_string(command)}"\n'
         "on error errorText\n"
-        '  display alert "Pod_Convo couldn\'t open." message errorText\n'
+        '  display alert "Mull couldn\'t open." message errorText\n'
         "end try"
     )
-    app = apps / "Pod_Convo.app"
+    app = apps / "Mull.app"
     subprocess.run(["/usr/bin/osacompile", "-o", str(app), "-e", script], check=True, capture_output=True)
     info = app / "Contents" / "Info.plist"
+    # The Mulled icon (scripts/make-icon.sh). osacompile's own icon sits in Assets.car, which macOS would pick first.
+    resources = app / "Contents" / "Resources"
+    shutil.copyfile(ICON, resources / "applet.icns")
+    (resources / "Assets.car").unlink(missing_ok=True)
+    subprocess.run(["/usr/bin/plutil", "-remove", "CFBundleIconName", str(info)], capture_output=True)
     for key, value in (("CFBundleIdentifier", BUNDLE_ID), ("NSAppleEventsUsageDescription", WHY_CONTROL)):
         subprocess.run(["/usr/bin/plutil", "-replace", key, "-string", value, str(info)], check=True)
     # Changing Info.plist breaks osacompile's ad-hoc signature: sign it again (still ad-hoc, built here).
     subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", str(app)], check=True, capture_output=True)
+    subprocess.run(["/usr/bin/touch", str(app)])  # so Finder and the Dock pick up the new icon
     return app
 
 
 def _start_server(settings_dir: Path, port: int) -> None:
-    env = os.environ | {"POD_CONVO_SETTINGS_DIR": str(settings_dir), "POD_CONVO_PORT": str(port)}
+    env = os.environ | {"MULL_SETTINGS_DIR": str(settings_dir), "MULL_PORT": str(port)}
     with open(settings_dir / "server.log", "a") as log:
         subprocess.Popen(
-            [sys.executable, "-m", "pod_convo"], env=env, start_new_session=True,
+            [sys.executable, "-m", "mull"], env=env, start_new_session=True,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,  # stdout has the opening URL
             stderr=log,
         )
@@ -196,7 +204,7 @@ def _code(port: int, token: str) -> str | None:
 def _api(method: str, port: int, token: str, path: str, timeout: float) -> dict | None:
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}", method=method,
-        headers={"Host": f"127.0.0.1:{port}", "Cookie": f"pod_convo_token={token}"},
+        headers={"Host": f"127.0.0.1:{port}", "Cookie": f"mull_token={token}"},
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:

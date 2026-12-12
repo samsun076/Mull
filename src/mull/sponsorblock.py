@@ -18,7 +18,7 @@ Fetch = Callable[[str], bytes]
 
 
 def _fetch(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "Pod_Convo"})
+    request = urllib.request.Request(url, headers={"User-Agent": "Mull"})
     with urllib.request.urlopen(request, timeout=15) as response:
         return response.read()
 

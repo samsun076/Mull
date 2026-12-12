@@ -8,14 +8,14 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from pod_convo import settings
-from pod_convo.events import EventBus
-from pod_convo.youtube import YouTube
+from mull import settings
+from mull.events import EventBus
+from mull.youtube import YouTube
 
 DAILY = timedelta(days=1)
 FAILED = {
     "id": "ytdlp_update",
-    "message": "Pod_Convo couldn't update its YouTube downloader.",
+    "message": "Mull couldn't update its YouTube downloader.",
     "advice": "Downloads may fail until it can. It tries again by itself.",
     "button": "Try again",
 }

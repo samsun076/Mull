@@ -4,7 +4,7 @@ Pod_Convo itself is MIT-licensed (see `LICENSE`). It uses or downloads the softw
 
 There are three kinds:
 
-- **Shipped with Pod_Convo:** the built web app (`src/pod_convo/static/`) contains code and fonts from the npm packages under "Web app". Their notices are below.
+- **Shipped with Pod_Convo:** the built web app (`src/mull/static/`) contains code and fonts from the npm packages under "Web app". Their notices are below.
 - **Installed alongside it:** `uv` installs the Python packages from PyPI when you install Pod_Convo. Each comes with its own licence file.
 - **Downloaded on first use:** the speech-to-text models, the speaker-label helper and its models, and SponsorBlock data.
 

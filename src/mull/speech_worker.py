@@ -1,6 +1,6 @@
 """The Mac speech-to-text worker, run as its own process by `speech.WorkerEngine`.
 
-    python -m pod_convo.speech_worker '{"engine": …, "repo": …, "revision": …, "audio": …, "out": …}'
+    python -m mull.speech_worker '{"engine": …, "repo": …, "revision": …, "audio": …, "out": …}'
 
 It downloads the model on first use, decodes the audio, transcribes it, and writes the engine's own
 output to `out` (`{"fetch_only": true, "repo": …, "revision": …}` only downloads the model).

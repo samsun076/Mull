@@ -5,7 +5,7 @@ import pytest
 from conftest import TOKEN, video
 from test_line import add, episode_json, settled, status, wait_for
 
-from pod_convo.server import COOKIE
+from mull.server import COOKIE
 
 BOT = "ERROR: [youtube] 1bR0gtecoHU: Sign in to confirm you're not a bot. Use --cookies-from-browser"
 

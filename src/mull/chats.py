@@ -12,9 +12,9 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from pod_convo import claude, links, summary
-from pod_convo.events import EventBus
-from pod_convo.library import Library, safe_name, writing
+from mull import claude, links, summary
+from mull.events import EventBus
+from mull.library import Library, safe_name, writing
 
 FRESH_AT = 0.8  # a Chat this full (of what its AI can hold) offers Start fresh Chat
 RECAP_SECONDS = 120  # longest the AI may take to write a Recap
@@ -619,7 +619,7 @@ class Chats:
                 _drop(state)
                 reply = ask(resume=False, lost=True)
         except _NoAI as missing:
-            return _broke(f"Pod_Convo couldn't find {name}.", f"Install {name} and sign in, then ask again.",
+            return _broke(f"Mull couldn't find {name}.", f"Install {name} and sign in, then ask again.",
                           f"No `{missing}` on PATH or in the usual places.")
         except claude.HelperFailed as failed:
             if state.helper:

@@ -8,7 +8,7 @@ from conftest import TOKEN
 from test_line import add, episode_json, settled, status, wait_for
 from test_make_transcript import episode_dir
 
-from pod_convo.server import COOKIE
+from mull.server import COOKIE
 
 
 @pytest.fixture

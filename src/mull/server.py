@@ -17,28 +17,28 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Red
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from pod_convo import claude as claude_cli
-from pod_convo import codex as codex_cli
-from pod_convo import settings
-from pod_convo import names, speakers, summary
-from pod_convo import speech as speech_slot
-from pod_convo import sponsorblock as sponsorblock_api
-from pod_convo.chats import AI_NAMES, FRESH_AT, IDLE_SECONDS, Chats, Locked, NotAnswer, NotFound
-from pod_convo.disk import Disk
-from pod_convo.events import EventBus
-from pod_convo.idle import Idle
-from pod_convo.library import Library, card, writing, youtube_info
-from pod_convo.search import Search
-from pod_convo.line import Line, Mac, Step, waits_for_models
-from pod_convo.mac import Mac as RealMac
-from pod_convo.models import Models
-from pod_convo.speech import Engine
-from pod_convo.steps import AI, SO_FAR, SUMMARY_SECONDS, FindSpeakers, GetAudio, GuessNames, Labeller, MakeTranscript, WriteSummary
-from pod_convo.updates import Updates
-from pod_convo.youtube import Refused, YouTube, video_id
+from mull import claude as claude_cli
+from mull import codex as codex_cli
+from mull import settings
+from mull import names, speakers, summary
+from mull import speech as speech_slot
+from mull import sponsorblock as sponsorblock_api
+from mull.chats import AI_NAMES, FRESH_AT, IDLE_SECONDS, Chats, Locked, NotAnswer, NotFound
+from mull.disk import Disk
+from mull.events import EventBus
+from mull.idle import Idle
+from mull.library import Library, card, writing, youtube_info
+from mull.search import Search
+from mull.line import Line, Mac, Step, waits_for_models
+from mull.mac import Mac as RealMac
+from mull.models import Models
+from mull.speech import Engine
+from mull.steps import AI, SO_FAR, SUMMARY_SECONDS, FindSpeakers, GetAudio, GuessNames, Labeller, MakeTranscript, WriteSummary
+from mull.updates import Updates
+from mull.youtube import Refused, YouTube, video_id
 
 STATIC_DIR = Path(__file__).parent / "static"
-COOKIE = "pod_convo_token"
+COOKIE = "mull_token"
 LONG_SECONDS = 6 * 3600  # longer than this: ask before adding
 
 
@@ -242,7 +242,7 @@ def create_app(
         return Library(settings.episode_folder(settings_dir))
 
     def free_bytes() -> int:
-        pretend = os.environ.get("POD_CONVO_FREE_GB_FILE")  # debug only: a file holding how many GB are free
+        pretend = os.environ.get("MULL_FREE_GB_FILE")  # debug only: a file holding how many GB are free
         if pretend:
             return int(float(Path(pretend).read_text().strip() or 0) * 1e9)
         return mac.free_bytes(settings.episode_folder(settings_dir))
@@ -256,7 +256,7 @@ def create_app(
     find_claude = given(claude) if claude else claude_cli.find
     find_codex = given(codex) if codex else codex_cli.find
     engines = {"claude": claude_cli.Claude(find_claude, room),
-               "codex": codex_cli.Codex(find_codex, room, float(os.environ.get("POD_CONVO_CODEX_LINGER_SECONDS",
+               "codex": codex_cli.Codex(find_codex, room, float(os.environ.get("MULL_CODEX_LINGER_SECONDS",
                                                                                 codex_cli.LINGER_SECONDS)))}
 
     def model(ai: str) -> str | None:
@@ -265,8 +265,8 @@ def create_app(
         return None if picked == settings.RECOMMENDED["id"] else picked
 
     chats = Chats(library, events, room, mac.trash, ais=engines, model=model,
-                  idle_seconds=float(os.environ.get("POD_CONVO_CHAT_IDLE_SECONDS", IDLE_SECONDS)),
-                  fresh_at=float(os.environ.get("POD_CONVO_FRESH_AT_PERCENT", FRESH_AT * 100)) / 100)
+                  idle_seconds=float(os.environ.get("MULL_CHAT_IDLE_SECONDS", IDLE_SECONDS)),
+                  fresh_at=float(os.environ.get("MULL_FRESH_AT_PERCENT", FRESH_AT * 100)) / 100)
 
     def names_changed(id: str) -> None:
         """Speaker names changed (guessed, renamed or merged): tell the web app, rewrite what shows them."""
@@ -299,15 +299,15 @@ def create_app(
             FindSpeakers(speakers_slot or (lambda: speakers.engines(settings_dir)), get_audio, lambda: models.ready()),
             GuessNames(ai, names_changed),
             WriteSummary(ai, settings_dir, sponsorblock or sponsorblock_api.segments,
-                         float(os.environ.get("POD_CONVO_SUMMARY_SECONDS", SUMMARY_SECONDS))),
+                         float(os.environ.get("MULL_SUMMARY_SECONDS", SUMMARY_SECONDS))),
         ]
     line = Line(library, steps, events, mac, models_ready=lambda: models.ready(), room=disk.room,
-                room_seconds=float(os.environ.get("POD_CONVO_DISK_CHECK_SECONDS", 60)), saved=episode_saved)
+                room_seconds=float(os.environ.get("MULL_DISK_CHECK_SECONDS", 60)), saved=episode_saved)
 
     def fetch_model(part: str, progress: Callable[[float], None]) -> None:
         """Download one model part (see models.PARTS, and "best"), resuming."""
-        if os.environ.get("POD_CONVO_FAIL_MODELS") == "1":  # debug only: every model download fails
-            raise OSError("Forced to fail by POD_CONVO_FAIL_MODELS=1 (debug switch).")
+        if os.environ.get("MULL_FAIL_MODELS") == "1":  # debug only: every model download fails
+            raise OSError("Forced to fail by MULL_FAIL_MODELS=1 (debug switch).")
         if part in speech_slot.MODELS:
             speech_slot.download(settings_dir, part, progress)
         elif part == "helper":
@@ -323,7 +323,7 @@ def create_app(
         problems_changed()
 
     models = Models(settings_dir, events, fetch, models_changed,
-                    retry_seconds=float(os.environ.get("POD_CONVO_MODEL_RETRY_SECONDS", 10)))
+                    retry_seconds=float(os.environ.get("MULL_MODEL_RETRY_SECONDS", 10)))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -343,7 +343,7 @@ def create_app(
     own_origins = {f"http://{host}" for host in own_hosts}
 
     def refused() -> PlainTextResponse:
-        return PlainTextResponse("Refused. Open Pod_Convo from its launcher.", status_code=403)
+        return PlainTextResponse("Refused. Open Mull from its launcher.", status_code=403)
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -584,7 +584,8 @@ def create_app(
             "models_download": models.state(),
             "episode_folder": str(folder),
             "episodes": len(Library(folder).episodes()),
-            "version": package_version("pod-convo"),
+            "version": package_version("mull-app"),
+            "move_problem": saved.get("move_problem"),  # Mull couldn't move Pod_Convo's folders (migrate.py)
         }
 
     @app.get("/api/settings")
@@ -638,12 +639,12 @@ def create_app(
         mac.show_in_finder(settings_dir / "server.log")
         return {}
 
-    # How Quit Pod_Convo stops the server. `pod-convo` sets its own (a clean uvicorn stop); this is the fallback.
+    # How Quit Mull stops the server. `mull` sets its own (a clean uvicorn stop); this is the fallback.
     app.state.quit = lambda: os.kill(os.getpid(), signal.SIGTERM)
 
     @app.post("/api/quit")
     def quit_app() -> dict:
-        """Settings › Quit Pod_Convo. Open windows then show "Pod_Convo stopped." """
+        """Settings › Quit Mull. Open windows then show "Mull stopped." """
         app.state.quit()
         return {}
 
