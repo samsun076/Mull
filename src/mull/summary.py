@@ -14,10 +14,14 @@ from mull import links
 from mull.transcript import FILLERS, words
 
 PARTS = ("worth_it", "theme", "key_points", "topics", "guests", "mentioned", "quotes", "starters")
-FEWEST_KEY_POINTS, MOST_KEY_POINTS = 4, 6
-FEWEST_QUOTES, MOST_QUOTES = 3, 5
+FEWEST_KEY_POINTS, MOST_KEY_POINTS = 4, 6  # from LONG_MINUTES on; a shorter video needs fewer (see rules)
+FEWEST_QUOTES, MOST_QUOTES = 3, 5  # from LONG_MINUTES on; a shorter video may have none
 MOST_QUOTE_SENTENCES = 3
 MOST_TLDR_LINES = 3
+MOST_TLDR_CHARS = 140  # one TL;DR line; a longer one is bad output
+SHORT_MINUTES = 5  # under this, the Topic timeline may be left out
+LONG_MINUTES = 20  # from this on, the full rules: 4–6 Key points, a Topic timeline, 3–5 Best quotes
+MINUTES_PER_KEY_POINT = 5  # under LONG_MINUTES: at least one Key point per 5 minutes, and always at least 1
 VERDICT_WORDS = {"tldr": "TL;DR is enough", "best_part": "Watch the best part", "full": "Worth the full watch"}
 VERDICTS = tuple(VERDICT_WORDS)
 STARTERS = 3  # Starter questions: saved with the Summary, shown in every empty Chat
@@ -27,8 +31,11 @@ DEFAULT_PROMPT = Path(__file__).with_name(PROMPT_FILE)
 # The parts and their shape never change: this always goes after the prompt, edited or not. The same instructions go
 # with both jobs (Worth it? first, then the rest), so the AI's prompt cache helps the second one.
 FORMAT = """The Summary is written in two jobs: first Worth it? alone, then every other part. Each question says which.
+Write every part only from the Transcript and the YouTube info (title, channel, description, chapters) given in the
+question. No outside knowledge: no fact, name, number or claim that they don't say. If they don't say it, leave it
+out. A short video simply has less to say: fewer parts is right, padding is wrong.
 Reply with JSON only, no other words, with the parts it asks for, in exactly this shape:
-{"worth_it": {"tldr": ["…", "…"], "for": "…", "best_part": {"from": "00:12:30", "to": "00:25:00", "why": "…"} or null,
+{"worth_it": {"tldr": [{"text": "…", "at": "00:03:10"}], "for": "…", "best_part": {"from": "00:12:30", "to": "00:25:00", "why": "…"} or null,
               "verdict": "tldr | best_part | full", "reason": "…"},
  "theme": "…",
  "key_points": [{"text": "…", "at": "00:06:12"}],
@@ -41,11 +48,14 @@ Reply with JSON only, no other words, with the parts it asks for, in exactly thi
  "ad_breaks": [{"from": "00:12:20", "to": "00:14:31"}]}
 
 - "worth_it": helps someone decide fast whether to watch. "tldr": 1 to 3 short lines, what they'd know if they
-  watched it all. "for": one line, who it is for. "best_part": the one stretch most worth watching, "from" the time
-  of its first Transcript line and "to" of its last, "why" a few words; null if no part stands out (often so in a
-  short video). "verdict": exactly one of "tldr" (the TL;DR is enough), "best_part" (watch the best part; needs
+  watched it all, each at most 140 characters, with "at" the Transcript line that says it. "for": one line, who it is
+  for. "best_part": the one stretch most worth watching, "from" the time of its first Transcript line and "to" of
+  its last, "why" a few words; null if no part stands out (usually so in a video under 10 minutes). "verdict": exactly one of "tldr" (the TL;DR is enough), "best_part" (watch the best part; needs
   one) or "full" (worth the full watch). "reason": one line.
-- "key_points": 4 to 6. "quotes": 3 to 5. "starters": exactly 3.
+- How much, by the video's length (the second question says the numbers for this one): "key_points" 1 to 6, about
+  one per 3 to 5 minutes, and 4 to 6 from 20 minutes on. "topics": one or more; [] is fine under 5 minutes.
+  "quotes": 3 to 5 from 20 minutes on; in a shorter video 0 to 5, only lines that really stand out.
+  "guests" and "mentioned" may be []. "starters": exactly 3.
 - "at" is the time of the Transcript line it comes from, copied exactly as it is written there (hh:mm:ss).
   Each Transcript line starts with its time and Speaker id. A time that is not a line's time is wrong.
 - "topics" start at a line's time, in order; the first one at the first line.
@@ -134,15 +144,24 @@ def question(episode: dict, transcript: dict, hints: list[dict] = ()) -> str:
 WORTH_IT_ASK = 'Write only Worth it? now. Reply with JSON only: {"worth_it": {…}}, in the shape above.\n'
 
 
-def rest_ask(worth_it: dict) -> str:
-    """The second job: every other part, given the Worth it? already written so it isn't written again."""
+def rest_ask(worth_it: dict, transcript: dict) -> str:
+    """The second job: every other part, given the Worth it? already written so it isn't written again, and how much
+    this video needs by its length (see rules)."""
     best = worth_it["best_part"]
+    need = rules(transcript)
+    long = "under 1 minute" if need["minutes"] < 1 else f"about {round(need['minutes'])} minutes"
+    points = need["key_points"]
     out = ["Worth it? is already written (don't write it again):",
            *[f"- TL;DR: {line}" for line in worth_it["tldr"]],
            f"- Who it's for: {worth_it['for']}",
            f"- Best part: [{links.clock(best['start'])}]–[{links.clock(best['end'])}] {best['why'] or ''}".rstrip()
            if best else "- Best part: none",
            f"- Verdict: {worth_it['verdict']}. {worth_it['reason']}",
+           "",
+           f"This video is {long} long, so: at least {points} Key point{'s' if points > 1 else ''} (at most 6), "
+           + ("a Topic timeline" if need["topics"] else "a Topic timeline only if the subject changes ([] is fine)")
+           + (f", at least {need['quotes']} Best quotes." if need["quotes"] else ", and Best quotes only if a line "
+              "really stands out ([] is fine)."),
            "",
            'Write every other part now. Reply with JSON only, in the shape above, without "worth_it".']
     return "\n".join(out) + "\n"
@@ -188,25 +207,26 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
     worth_it = worth_it or _worth_it(given["worth_it"], lines)
     theme = _text(given["theme"], "theme")
     ad_breaks = _ad_breaks(given.get("ad_breaks"), lines, not_ads)
+    fewest = rules(transcript)  # a short video needs less
 
     def in_ad(time: float) -> bool:
         return inside(ad_breaks, time)
 
     key_points = [_linked(lines, _text(p.get("text"), "key point"), p.get("at"))
-                  for p in _list(given["key_points"], "key_points", at_least=FEWEST_KEY_POINTS)]
+                  for p in _list(given["key_points"], "key_points", at_least=fewest["key_points"])]
     key_points = [p for p in key_points if not in_ad(p["time"])][:MOST_KEY_POINTS]
-    if len(key_points) < FEWEST_KEY_POINTS:
-        raise BadOutput(f"Fewer than {FEWEST_KEY_POINTS} Key points outside the Ad breaks.")
+    if len(key_points) < fewest["key_points"]:
+        raise BadOutput(f"Fewer than {fewest['key_points']} Key points outside the Ad breaks.")
 
     starts = {}
-    for topic in _list(given["topics"], "topics", at_least=1):
+    for topic in _list(given["topics"], "topics", at_least=fewest["topics"]):
         index = _line(lines, topic.get("at"))
         while index is not None and in_ad(lines[index]["start"]):  # a Topic starts after an Ad break, not in it
             index = index + 1 if index + 1 < len(lines) else None
         if index is not None:
             starts.setdefault(index, topic)
     starts = sorted(starts.items())
-    if not starts:
+    if len(starts) < fewest["topics"]:
         raise BadOutput("Every Topic is inside an Ad break.")
     topics = []
     for n, (index, topic) in enumerate(starts):
@@ -245,7 +265,7 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
     raw_tokens = _cleaned([(token, i) for i, w in enumerate(heard) for token in links.plain_words(w["text"]).split()])
     said = [links.plain_words(line["text"]) for line in lines]
     quotes = []
-    for quote in _list(given["quotes"], "quotes", at_least=FEWEST_QUOTES):
+    for quote in _list(given["quotes"], "quotes", at_least=fewest["quotes"]):
         text = _maybe(quote.get("text"))
         at = links.TIME.fullmatch(f"[{quote.get('at')}]") if isinstance(quote.get("at"), str) else None
         index = links.said_in(lines, said, links.seconds(at) if at else 0, text) if text else None
@@ -258,8 +278,8 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
             continue
         if all(q["time"] != lines[index]["start"] or q["text"] != text for q in quotes):
             quotes.append({"text": text, "time": lines[index]["start"], "speaker_id": lines[index]["speaker"]})
-    if len(quotes) < FEWEST_QUOTES:
-        raise BadOutput(f"Fewer than {FEWEST_QUOTES} Best quotes were said word for word, outside the Ad breaks.")
+    if len(quotes) < fewest["quotes"]:
+        raise BadOutput(f"Fewer than {fewest['quotes']} Best quotes were said word for word, outside the Ad breaks.")
 
     starters = given["starters"]
     if not isinstance(starters, list) or len(starters) < STARTERS or not all(_maybe(q) for q in starters[:STARTERS]):
@@ -270,15 +290,33 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
             "ad_breaks": ad_breaks}
 
 
+def rules(transcript: dict) -> dict:
+    """How much the Summary must have, by the Episode's length (spec §6.6): the fewest Key points, Topics and Best
+    quotes. From LONG_MINUTES on: 4 Key points, 1 Topic, 3 Best quotes. Shorter: about one Key point per 5 minutes (at
+    least 1), the Best quotes may be empty, and under SHORT_MINUTES the Topic timeline too."""
+    lines = transcript["lines"]
+    minutes = (lines[-1]["end"] if lines else 0) / 60
+    if minutes >= LONG_MINUTES:
+        return {"minutes": minutes, "key_points": FEWEST_KEY_POINTS, "topics": 1, "quotes": FEWEST_QUOTES}
+    return {"minutes": minutes, "key_points": max(1, min(FEWEST_KEY_POINTS, int(minutes // MINUTES_PER_KEY_POINT))),
+            "topics": 0 if minutes < SHORT_MINUTES else 1, "quotes": 0}
+
+
 def _worth_it(given, lines: list[dict]) -> dict:
-    """Worth it?: the TL;DR (cut to 3 lines), who it's for, the Best part as whole Transcript lines (like an Ad break)
-    or None, and one of the three verdicts with its reason. A bad verdict, or a Best part that points at nothing or
-    ends before it starts, is bad output."""
+    """Worth it?: the TL;DR (cut to 3 lines, each at most MOST_TLDR_CHARS long and pointing at the Transcript line it
+    comes from), who it's for, the Best part as whole Transcript lines (like an Ad break) or None, and one of the three
+    verdicts with its reason. A bad verdict, a TL;DR line too long or with no real time, or a Best part that points at
+    nothing or ends before it starts, is bad output."""
     if not isinstance(given, dict):
         raise BadOutput('"worth_it" isn\'t an entry.')
     tldr = given.get("tldr")
-    if not isinstance(tldr, list) or not tldr or not all(_maybe(t) for t in tldr):
+    if not isinstance(tldr, list) or not tldr or not all(isinstance(t, dict) and _maybe(t.get("text")) for t in tldr):
         raise BadOutput("The TL;DR is empty.")
+    tldr = tldr[:MOST_TLDR_LINES]
+    for t in tldr:
+        if len(_maybe(t["text"])) > MOST_TLDR_CHARS:
+            raise BadOutput(f"A TL;DR line is longer than {MOST_TLDR_CHARS} characters.")
+        _line(lines, t.get("at"))  # every TL;DR line comes from a real moment
     verdict = given.get("verdict")
     if verdict not in VERDICTS:
         raise BadOutput(f"The verdict {verdict!r} isn't one of {', '.join(VERDICTS)}.")
@@ -293,7 +331,7 @@ def _worth_it(given, lines: list[dict]) -> dict:
         best = {"start": lines[first]["start"], "end": end, "why": _maybe(best.get("why"))}
     elif verdict == "best_part":
         raise BadOutput("The verdict is to watch the Best part, but there is none.")
-    return {"tldr": [_maybe(t) for t in tldr[:MOST_TLDR_LINES]], "for": _text(given.get("for"), "Who it's for"),
+    return {"tldr": [_maybe(t["text"]) for t in tldr], "for": _text(given.get("for"), "Who it's for"),
             "best_part": best, "verdict": verdict, "reason": _text(given.get("reason"), "verdict reason")}
 
 
@@ -443,9 +481,10 @@ def for_ai(summary: dict, transcript: dict) -> str:
     summary = shown(summary, transcript)
     out = [f"Theme: {summary['theme']}", "", "Key points:"]
     out += [f"- {p['text']} [{links.clock(p['time'])}]" for p in summary["key_points"]]
-    out += ["", "Topic timeline:"]
-    out += [f"- [{links.clock(t['start'])}] {t['title']}" + (f": {t['gist']}" if t["gist"] else "")
-            for t in summary["topics"]]
+    if summary["topics"]:  # a short video may have none
+        out += ["", "Topic timeline:"]
+        out += [f"- [{links.clock(t['start'])}] {t['title']}" + (f": {t['gist']}" if t["gist"] else "")
+                for t in summary["topics"]]
     if summary["guests"]:
         out += ["", "Guests:"] + [f"- {g['name']}: {g['bio']}" for g in summary["guests"]]
     if summary["mentioned"]:
@@ -476,9 +515,10 @@ def markdown(summary: dict, transcript: dict, episode: dict) -> str:
         out.append("")
     out += ["## Theme", "", summary["theme"], "", "## Key points", ""]
     out += [f"- {p['text']} {at(p['time'])}" for p in summary["key_points"]]
-    out += ["", "## Topic timeline", ""]
-    out += [f"- {at(t['start'])}–{links.clock(t['end'])} **{t['title']}**" + (f": {t['gist']}" if t["gist"] else "")
-            for t in summary["topics"]]
+    if summary["topics"]:  # a short video may have none (so may Guest, Mentioned and Best quotes)
+        out += ["", "## Topic timeline", ""]
+        out += [f"- {at(t['start'])}–{links.clock(t['end'])} **{t['title']}**" + (f": {t['gist']}" if t["gist"] else "")
+                for t in summary["topics"]]
     if summary["guests"]:
         out += ["", "## Guest", ""]
         for g in summary["guests"]:
@@ -491,9 +531,11 @@ def markdown(summary: dict, transcript: dict, episode: dict) -> str:
             row += f" <{m['url']}>" if m["url"] else ""
             row += f" {at(m['time'])}" if m["time"] is not None else ""
             out.append(row)
-    out += ["", "## Best quotes", ""]
-    for q in summary["quotes"]:
-        out += [f"> “{q['text']}” — {q['speaker']} {at(q['time'])}", ""]
+    out.append("")
+    if summary["quotes"]:
+        out += ["## Best quotes", ""]
+        for q in summary["quotes"]:
+            out += [f"> “{q['text']}” — {q['speaker']} {at(q['time'])}", ""]
     out += ["## Starter questions", ""]
     out += [f"- {q}" for q in summary.get("starters") or []]
     return "\n".join(out) + "\n"

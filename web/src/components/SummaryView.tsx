@@ -11,7 +11,7 @@ const MENTIONED_SHOWN = 8 // the top ones; the rest behind Show more…
 const MENTIONED_ALL_UP_TO = 10 // …unless there are only this many
 
 /** The 7 parts of an Episode's Summary (spec §6.6), Worth it? first (an old Summary without it offers a Rewrite), with its Ad breaks as grey blocks in the Topic timeline. Every ▶
- * plays that moment. Under them: **Rewrite** (only once the Episode is ready; `rewriting` while it is being written
+ * plays that moment. A part with nothing in it (often so in a short video) is hidden. Under them: **Rewrite** (only once the Episode is ready; `rewriting` while it is being written
  * again or waits for an AI) and **Older versions**, which makes the one picked the current Summary (`canPick`: not
  * while the Summary is being written). **Ask about this** on a Topic starts a new Chat about it (`onAsk`). */
 export function SummaryView({
@@ -66,18 +66,20 @@ export function SummaryView({
           ))}
         </ol>
       </Part>
-      <Part title="Topic timeline">
-        {/* One time column for every row, as wide as the widest chip (an h:mm:ss one is wider than m:ss). */}
-        <ol className="grid grid-cols-[minmax(var(--spacing-chapter-time),max-content)_1fr] gap-x-toast-gap">
-          {timeline(summary).map((row) =>
-            row.ad ? (
-              <AdRow key={`ad-${row.ad.start}`} ad={row.ad} player={player} />
-            ) : (
-              <TopicRow key={row.topic.start} topic={row.topic} player={player} onAsk={onAsk} />
-            ),
-          )}
-        </ol>
-      </Part>
+      {summary.topics.length > 0 && (
+        <Part title="Topic timeline">
+          {/* One time column for every row, as wide as the widest chip (an h:mm:ss one is wider than m:ss). */}
+          <ol className="grid grid-cols-[minmax(var(--spacing-chapter-time),max-content)_1fr] gap-x-toast-gap">
+            {timeline(summary).map((row) =>
+              row.ad ? (
+                <AdRow key={`ad-${row.ad.start}`} ad={row.ad} player={player} />
+              ) : (
+                <TopicRow key={row.topic.start} topic={row.topic} player={player} onAsk={onAsk} />
+              ),
+            )}
+          </ol>
+        </Part>
+      )}
       {summary.guests.length > 0 && (
         <Part title="Guest">
           <div className="flex flex-col gap-bio-gap">
@@ -99,19 +101,21 @@ export function SummaryView({
         </Part>
       )}
       {summary.mentioned.length > 0 && <Mentioned items={summary.mentioned} player={player} />}
-      <Part title="Best quotes">
-        <div className="flex flex-col gap-quote-gap">
-          {summary.quotes.map((quote, i) => (
-            <figure key={i} className="border-l-2 border-primary pl-quote-x">
-              <blockquote className="text-read">“{quote.text}”</blockquote>
-              <figcaption className="mt-meta-gap flex items-center gap-note-gap text-meta text-muted-foreground">
-                {quote.speaker}
-                <TimeChip seconds={quote.time} player={player} speaker={quote.speaker} quote={quote.text} />
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </Part>
+      {summary.quotes.length > 0 && (
+        <Part title="Best quotes">
+          <div className="flex flex-col gap-quote-gap">
+            {summary.quotes.map((quote, i) => (
+              <figure key={i} className="border-l-2 border-primary pl-quote-x">
+                <blockquote className="text-read">“{quote.text}”</blockquote>
+                <figcaption className="mt-meta-gap flex items-center gap-note-gap text-meta text-muted-foreground">
+                  {quote.speaker}
+                  <TimeChip seconds={quote.time} player={player} speaker={quote.speaker} quote={quote.text} />
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </Part>
+      )}
       <footer className="flex items-center gap-note-gap border-t border-border pt-kp-y text-meta text-muted-foreground">
         <span className="min-w-0 truncate">
           Written by {aiName(summary.ai)} · {day(summary.written.slice(0, 10)).replace(/, \d+$/, '')}
