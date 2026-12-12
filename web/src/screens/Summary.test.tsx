@@ -60,11 +60,13 @@ const written: Summary = {
 const older = { version: '2026-12-03-09-00-00', written: '2026-12-03T09:00:00+00:00', ai: 'claude', theme: 'An older take.' }
 let episode: Episode
 let summary: Summary | null
+let early: Summary['worth_it'] // Worth it?, written before the rest of the first Summary
 let asked: string[]
 
 beforeEach(() => {
   episode = ready
   summary = written
+  early = null
   asked = []
   FakePlayer.made = []
   vi.stubGlobal('YT', FakeYT)
@@ -74,7 +76,7 @@ beforeEach(() => {
       new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     if (url === '/api/problems') return reply({ problems: [] })
     if (url === `/api/episodes/${episode.id}`) return reply({ episode, youtube })
-    if (url === `/api/episodes/${episode.id}/summary`) return reply({ summary, older: summary ? [older] : [] })
+    if (url === `/api/episodes/${episode.id}/summary`) return reply({ summary, worth_it: early, older: summary ? [older] : [] })
     if (url === `/api/episodes/${episode.id}/summary/rewrite`) {
       episode = { ...episode, status: 'in_line', step: 'summary', steps_done: episode.steps_done.slice(0, -1) }
       return reply({ episode })
@@ -167,6 +169,16 @@ test('the Guest part is hidden when there is no guest', async () => {
 
   await screen.findByRole('region', { name: 'Key points' })
   expect(screen.queryByRole('region', { name: 'Guest' })).not.toBeInTheDocument()
+})
+
+test('a short video\'s Summary hides the parts it has none of: Topic timeline, Guest, Mentioned, Best quotes', async () => {
+  summary = { ...written, topics: [], guests: [], mentioned: [], quotes: [] }
+  render(<App />)
+
+  await screen.findByRole('region', { name: 'Key points' })
+  for (const name of ['Topic timeline', 'Guest', 'Mentioned', 'Best quotes']) {
+    expect(screen.queryByRole('region', { name })).not.toBeInTheDocument()
+  }
 })
 
 test('signed out, the Summary waits with Sign in and Open Settings; YouTube chapters show meanwhile', async () => {
@@ -277,4 +289,48 @@ test('a Rewrite that failed or waits for an AI leaves Older versions working; wa
 
   expect(await screen.findByRole('button', { name: 'Rewriting…' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Older versions · 1' })).toBeEnabled()
+})
+
+test('Worth it? comes first: it shows at the top while the rest of the Summary is written, then all 7 parts', async () => {
+  summary = null
+  early = written.worth_it
+  episode = {
+    ...ready,
+    status: 'working',
+    step: 'summary',
+    progress: null,
+    note: 'Writing the rest of the Summary',
+    steps_done: ['audio', 'transcript', 'speakers', 'names'],
+    worth_it: { verdict: 'best_part', tldr: written.worth_it!.tldr },
+  }
+  render(<App />)
+
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+  expect(within(worth).getByText('Watch the best part')).toBeInTheDocument()
+  const rest = screen.getByText('Writing the rest of the Summary…')
+  expect(worth.compareDocumentPosition(rest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'Theme' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('list', { name: 'Steps' })).not.toBeInTheDocument()
+
+  summary = written
+  early = null
+  episode = ready
+  await act(async () => FakeSource.emit('episode', ready))
+  expect(await screen.findByRole('region', { name: 'Theme' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Worth it?' })).toBeInTheDocument()
+  expect(screen.queryByText('Writing the rest of the Summary…')).not.toBeInTheDocument()
+})
+
+test('the Summary tab fetches Worth it? as soon as the card says it is written', async () => {
+  summary = null
+  episode = { ...ready, status: 'working', step: 'summary', progress: 0, steps_done: ['audio', 'transcript', 'speakers', 'names'] }
+  render(<App />)
+  await screen.findByRole('list', { name: 'Steps' })
+  expect(screen.queryByRole('region', { name: 'Worth it?' })).not.toBeInTheDocument()
+
+  early = written.worth_it
+  episode = { ...episode, progress: null, note: 'Writing the rest of the Summary', worth_it: { verdict: 'best_part', tldr: [] } }
+  await act(async () => FakeSource.emit('episode', episode))
+
+  expect(await screen.findByRole('region', { name: 'Worth it?' })).toBeInTheDocument()
 })

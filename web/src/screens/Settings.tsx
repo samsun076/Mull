@@ -1,5 +1,6 @@
 import { ArrowLeft, Check, FolderOpen, Power, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { CopyButton } from '@/components/ChatPane'
 import { ErrorDetails } from '@/components/ErrorDetails'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Logo } from '@/components/TopBar'
@@ -31,6 +32,8 @@ import { cn } from '@/lib/utils'
 const SECTIONS = ['AI', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About'] as const
 const PROMPT_SAVE_MS = 700 // the Summary prompt saves this long after the last key
 const CREDIT = 'https://sponsor.ajay.app/'
+// Updating = the install line again: `uv tool upgrade` alone never sees new code at the same URL and version.
+const INSTALL_LINE = 'curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh'
 const DOWNLOAD_NOTE =
   "You are responsible for what you download. Mull doesn't condone breaking YouTube's terms or copyright law."
 
@@ -516,11 +519,14 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
 function AboutSection({ version }: { version: string }) {
   return (
     <>
-      <Row title={`Mull ${version}`} small={<>Update with <span className="font-mono">uv tool upgrade mull-app</span></>}>
+      <Row title={`Mull ${version}`}>
         <Button size="sm" variant="outline" onClick={() => void quitApp()} className="h-small-button-height bg-transparent px-small-button-x">
           <Power aria-hidden className="size-icon-sm" />
           Quit Mull
         </Button>
+      </Row>
+      <Row title="Update" small={<>Paste this into Terminal: <span className="select-all break-all font-mono">{INSTALL_LINE}</span></>}>
+        <CopyButton text={INSTALL_LINE} />
       </Row>
       <Row title="Ad breaks" small={<>Uses SponsorBlock data from <a href={CREDIT} target="_blank" rel="noreferrer" className="underline">{CREDIT}</a></>} />
       <Row title="Downloads" small={DOWNLOAD_NOTE} />

@@ -190,7 +190,7 @@ def test_with_codex_as_the_default_ai_it_names_the_speakers_and_writes_the_summa
     assert shown["theme"] == "Databricks' CEO on where AI is going." and shown["ai"] == "codex"
     assert shown["guests"][0]["name"] == "Ali Ghodsi"  # the names came from Codex too
     jobs = codex.got("thread/start")
-    assert len(jobs) == 2 and all(job["params"]["ephemeral"] for job in jobs)  # one-shot: not kept
+    assert len(jobs) == 3 and all(job["params"]["ephemeral"] for job in jobs)  # names, Worth it?, the rest: one-shot
     assert all(job["params"]["cwd"] == str(next(episode_folder.glob("*/*"))) for job in jobs)
     assert claude.runs() == []
 

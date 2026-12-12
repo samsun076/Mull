@@ -63,7 +63,7 @@ class Job:
 
     folder: Path
     episode: dict  # the step may add keys; the line saves them when the step finishes
-    progress: Callable[..., None]  # progress(0–100, note=None); a note replaces the step's own words on the card
+    progress: Callable[..., None]  # progress(0–100 or None, note=None); a note replaces the step's own words on the card
     cancelled: threading.Event
 
     def stop_if_cancelled(self) -> None:
@@ -277,8 +277,8 @@ class Line:
         cancelled = self._cancel
         last = [None]
 
-        def progress(pct: float, note: str | None = None) -> None:
-            whole = max(0, min(100, int(pct)))
+        def progress(pct: float | None, note: str | None = None) -> None:
+            whole = None if pct is None else max(0, min(100, int(pct)))
             if (whole, note) != last[0]:
                 last[0] = (whole, note)
                 self._change(folder, episode, cancelled, progress=whole, note=note)

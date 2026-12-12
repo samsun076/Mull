@@ -461,10 +461,10 @@ def create_app(
         if not found:
             raise HTTPException(404, "No such Video")
         made = summary.load(found[0])
-        if not made:
-            return {"summary": None, "older": []}
+        if not made:  # Worth it? may be written already, while the rest of the first Summary is
+            return {"summary": None, "worth_it": summary.early(found[0], None), "older": []}
         transcript = json.loads((found[0] / "transcript.json").read_text())
-        return {"summary": summary.shown(made, transcript), "older": summary.older(found[0])}
+        return {"summary": summary.shown(made, transcript), "worth_it": None, "older": summary.older(found[0])}
 
     @app.post("/api/episodes/{id}/summary/rewrite")
     def rewrite_summary(id: str) -> dict:
