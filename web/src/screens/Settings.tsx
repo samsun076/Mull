@@ -32,7 +32,7 @@ const SECTIONS = ['AI', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'Abou
 const PROMPT_SAVE_MS = 700 // the Summary prompt saves this long after the last key
 const CREDIT = 'https://sponsor.ajay.app/'
 const DOWNLOAD_NOTE =
-  "You are responsible for what you download. Pod_Convo doesn't condone breaking YouTube's terms or copyright law."
+  "You are responsible for what you download. Mull doesn't condone breaking YouTube's terms or copyright law."
 
 const sectionId = (name: string) => `settings-${name.toLowerCase().replace(/ /g, '-')}`
 
@@ -300,7 +300,7 @@ function TranscriptSection({ settings, change }: { settings: SettingsData; chang
       title="Quality"
       small={
         <>
-          Best needs a 4.3 GB download. Only new Episodes change.
+          Best needs a 4.3 GB download. Only new Videos change.
           {showBest && best.state === 'downloading' && (
             <span role="status" className="mt-bar-top block">
               Downloading the Best model… {best.percent ?? 0}%
@@ -404,7 +404,7 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
   const [moving, setMoving] = useState<Moving>({ state: 'idle' })
   const [error, setError] = useState<string | null>(null)
   const [leftBehind, setLeftBehind] = useState<string[]>([])
-  const count = settings.episodes === 1 ? '1 Episode' : `${settings.episodes} Episodes`
+  const count = settings.episodes === 1 ? '1 Video' : `${settings.episodes} Videos`
 
   const move = async (folder: string) => {
     setMoving({ state: 'moving', folder })
@@ -427,7 +427,7 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
 
   return (
     <>
-      <Row title="Episode folder" small={<span className="font-mono">{settings.episode_folder} · {count}</span>}>
+      <Row title="Video folder" small={<span className="font-mono">{settings.episode_folder} · {count}</span>}>
         {moving.state === 'idle' && (
           <Button size="sm" variant="outline" onClick={() => setMoving({ state: 'asking', folder: settings.episode_folder })}
             className="h-small-button-height bg-transparent px-small-button-x">
@@ -435,6 +435,17 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
           </Button>
         )}
       </Row>
+      {settings.move_problem && (
+        <div className="border-t px-row-x py-row-y">
+          <ErrorMessage
+            heading={false}
+            wait
+            icon={<FolderOpen aria-hidden className="size-icon shrink-0 text-primary" />}
+            message={settings.move_problem}
+            advice="Nothing was lost. Mull tries again the next time it starts."
+          />
+        </div>
+      )}
       {leftBehind.length > 0 && moving.state === 'idle' && (
         <div className="border-t px-row-x py-row-y">
           <ErrorMessage
@@ -458,7 +469,7 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
           {moving.state === 'asking' ? (
             <>
               <Input
-                aria-label="New Episode folder"
+                aria-label="New Video folder"
                 autoFocus
                 onFocus={(event) => event.target.select()}
                 value={moving.folder}
@@ -505,10 +516,10 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
 function AboutSection({ version }: { version: string }) {
   return (
     <>
-      <Row title={`Pod_Convo ${version}`} small={<>Update with <span className="font-mono">uv tool upgrade pod-convo</span></>}>
+      <Row title={`Mull ${version}`} small={<>Update with <span className="font-mono">uv tool upgrade mull-app</span></>}>
         <Button size="sm" variant="outline" onClick={() => void quitApp()} className="h-small-button-height bg-transparent px-small-button-x">
           <Power aria-hidden className="size-icon-sm" />
-          Quit Pod_Convo
+          Quit Mull
         </Button>
       </Row>
       <Row title="Ad breaks" small={<>Uses SponsorBlock data from <a href={CREDIT} target="_blank" rel="noreferrer" className="underline">{CREDIT}</a></>} />

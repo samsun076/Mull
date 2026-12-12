@@ -5,7 +5,7 @@ import time
 import pytest
 from conftest import video
 
-from pod_convo.line import Step
+from mull.line import Step
 
 
 def wait_for(check, seconds=5):
@@ -126,7 +126,7 @@ def test_a_rewrite_of_an_episode_from_before_ready_at_still_says_it_was_ready(st
         wait_for(lambda: card(client)["status"] == "ready")
         [path] = episode_folder.glob("*/*/episode.json")
         older = json.loads(path.read_text())
-        del older["ready_at"]  # made before Pod_Convo saved when it became ready
+        del older["ready_at"]  # made before Mull saved when it became ready
         path.write_text(json.dumps(older))
 
         assert client.post("/api/episodes/1bR0gtecoHU/summary/rewrite").status_code == 200

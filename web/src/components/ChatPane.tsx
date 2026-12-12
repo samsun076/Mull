@@ -47,7 +47,7 @@ const COPIED_MS = 1500 // how long Copy shows its tick
 const RED_AT = 0.9 // the context ring turns red this full
 const TRANSCRIPT_WARN_AT = 0.7 // the Transcript alone fills this much of the AI: warn
 /** Before the Summary (and its Starter questions) exists, an empty Chat offers these (spec §9). */
-const PLAIN_STARTERS = ["What's the main idea?", 'What did the guest disagree with?', 'Give me the best 5 minutes']
+const PLAIN_STARTERS = ["What's the main idea?", 'Is it worth watching all of it?', 'Give me the best 5 minutes']
 
 type ChatEvent = { episode: string; chat: Chat }
 type DraftEvent = { episode: string; chat: string; status: string; text: string }
@@ -248,7 +248,7 @@ export function ChatPane({
             heading={false}
             className="mx-auto max-w-col"
             icon={<TriangleAlert aria-hidden className="size-icon shrink-0 text-destructive" />}
-            message="Pod_Convo couldn't delete this Chat."
+            message="Mull couldn't delete this Chat."
             advice="It's still here. Try again in a moment."
             button={
               <Button size="sm" variant="destructive" onClick={() => setDeleting(true)} className="h-small-button-height px-small-button-x">
@@ -285,7 +285,7 @@ export function ChatPane({
           {!chat ? (
             <div className="flex flex-1 flex-col justify-center">
               <h2 className="mb-chat-empty-gap font-display text-chat-empty">
-                {fresh?.topic ? 'Ask about this Topic.' : 'Ask anything about this Episode.'}
+                {fresh?.topic ? 'Ask about this Topic.' : 'Ask anything about this Video.'}
               </h2>
               <p className="mb-chat-empty-gap text-muted-foreground">
                 {fresh?.topic ? (
@@ -372,8 +372,8 @@ export function ChatPane({
           <div className="rounded-xl bg-bg2 pt-ask-top pr-ask-right pb-ask-bottom pl-ask-left shadow-ask">
             <textarea
               ref={box}
-              aria-label="Ask about this Episode"
-              placeholder="Ask about this Episode…"
+              aria-label="Ask about this Video"
+              placeholder="Ask about this Video…"
               value={text}
               onChange={(event) => setText(event.target.value)}
               onKeyDown={(event) => {
@@ -415,7 +415,7 @@ export function ChatPane({
           </div>
           <p className="mt-chat-foot-top text-center text-chat-foot text-dim">
             {unsent
-              ? "Pod_Convo didn't take that question. Send it again."
+              ? "Mull didn't take that question. Send it again."
               : !chat && signIn.signedIn !== false
                 ? 'Click a question to ask it, or type your own.'
                 : 'Answers come from the Transcript. Click ▶ to check the moment.'}
@@ -734,7 +734,7 @@ function NotInstalledBox({ ai, command, onCheck }: { ai: string; command: string
       wait
       className="mb-answer-bottom"
       icon={<Bot aria-hidden className="size-icon shrink-0 text-primary" />}
-      message={`Pod_Convo couldn't find ${ai}.`}
+      message={`Mull couldn't find ${ai}.`}
       advice="Install it with this line in Terminal, then Check again."
       button={
         <>
@@ -761,7 +761,7 @@ function SignInBox({ ai, onSignIn }: { ai: string; onSignIn: () => void }) {
       className="mb-answer-bottom"
       icon={<Bot aria-hidden className="size-icon shrink-0 text-primary" />}
       message={`${ai} isn't signed in.`}
-      advice="Sign in in the Terminal window that opens. Pod_Convo notices by itself."
+      advice="Sign in in the Terminal window that opens. Mull notices by itself."
       button={
         <Button size="sm" onClick={onSignIn} className="h-small-button-height px-small-button-x">
           Sign in
@@ -924,7 +924,7 @@ function ChatLocked({ broke, opens }: { broke: boolean; opens: string }) {
           <Lock aria-hidden className="size-icon" />
         </div>
         <h2 className="font-display text-lock text-foreground">
-          {broke ? 'No Chat for this Episode yet.' : opens}
+          {broke ? 'No Chat for this Video yet.' : opens}
         </h2>
         <p className="max-w-lock">
           {broke
@@ -937,8 +937,8 @@ function ChatLocked({ broke, opens }: { broke: boolean; opens: string }) {
           <div className="rounded-xl bg-bg2 pt-ask-top pr-ask-right pb-ask-bottom pl-ask-left opacity-55 shadow-ask">
             <textarea
               disabled
-              aria-label="Ask about this Episode"
-              placeholder="Ask about this Episode…"
+              aria-label="Ask about this Video"
+              placeholder="Ask about this Video…"
               className="h-ask-line w-full resize-none border-0 bg-transparent text-ask outline-none"
             />
             <div className="mt-1 flex items-center">

@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from pod_convo.summary import BadOutput, checked
+from mull.summary import BadOutput, checked
 
 
 def line(speaker, start, text):
@@ -289,7 +289,7 @@ def test_an_ai_that_crashes_twice_says_so_not_that_the_summary_came_out_wrong(op
 
 
 def test_an_ai_that_takes_too_long_twice_says_so(start_server, claude, monkeypatch):
-    monkeypatch.setenv("POD_CONVO_SUMMARY_SECONDS", "0.5")  # 10 min, sped up
+    monkeypatch.setenv("MULL_SUMMARY_SECONDS", "0.5")  # 10 min, sped up
     claude.set(answers=[NAMES, {"seconds": 3}])
     app, base = start_server()
     with httpx.Client(base_url=base) as client:
@@ -508,7 +508,7 @@ def test_old_versions_are_trimmed_by_when_they_were_last_current_so_one_just_pic
 
 
 def test_a_damaged_older_version_file_is_skipped(tmp_path):
-    from pod_convo.summary import older
+    from mull.summary import older
     (tmp_path / "old-summaries").mkdir()
     (tmp_path / "old-summaries" / "broken.json").write_text(json.dumps({"retired": "2026-12-04T10:00:00", "theme": "x"}))
     (tmp_path / "old-summaries" / "good.json").write_text(json.dumps(

@@ -11,7 +11,7 @@ export function Shelf({ shelf, onChange }: { shelf: ShelfData; onChange: (episod
       <h3 className="mb-shelf-head flex items-baseline gap-note-gap font-display text-shelf">
         {shelf.show}
         <span className="font-sans text-note font-medium tracking-normal text-muted-foreground">
-          {count} {count === 1 ? 'Episode' : 'Episodes'}
+          {count} {count === 1 ? 'Video' : 'Videos'}
         </span>
       </h3>
       <div className="grid shelf-cols grid-flow-col items-start gap-cards-gap overflow-x-auto pb-shelf-scroll">
@@ -32,7 +32,7 @@ export function Shelf({ shelf, onChange }: { shelf: ShelfData; onChange: (episod
           <div className="flex min-w-0 flex-col gap-meta-gap">
             <div className="text-meta font-medium text-muted-foreground">{shelf.show}</div>
             <div className="font-display text-card-title text-muted-foreground">More from {shelf.show}</div>
-            <div className="text-meta text-dim">Opens the Show on YouTube ↗</div>
+            <div className="text-meta text-dim">Opens the Channel on YouTube ↗</div>
           </div>
         </a>
       </div>

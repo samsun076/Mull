@@ -5,7 +5,7 @@ import json
 import pytest
 from test_line import add, episode_json, settled, status, wait_for
 
-from pod_convo import speech as speech_slot
+from mull import speech as speech_slot
 
 
 @pytest.fixture
@@ -84,7 +84,7 @@ def test_when_both_engines_fail_the_card_turns_red_with_what_broke(opened, speec
     wait_for(lambda: status(client, "1bR0gtecoHU")["status"] == "failed")
     card = status(client, "1bR0gtecoHU")
     assert card["step"] == "transcript"
-    assert card["error"]["message"] == "Pod_Convo couldn't make the Transcript."
+    assert card["error"]["message"] == "Mull couldn't make the Transcript."
     assert "Metal: command buffer failed" in card["error"]["details"]
     assert "out of memory" in card["error"]["details"]
 
@@ -101,7 +101,7 @@ def test_fast_is_the_default_and_best_picks_the_2b_model(settings_dir):
 
 
 def test_a_debug_switch_forces_the_main_engine_to_fail(settings_dir, tmp_path, monkeypatch):
-    monkeypatch.setenv("POD_CONVO_FAIL_SPEECH", "1")
+    monkeypatch.setenv("MULL_FAIL_SPEECH", "1")
     main, _ = speech_slot.engines(settings_dir)
-    with pytest.raises(speech_slot.EngineFailed, match="POD_CONVO_FAIL_SPEECH"):
+    with pytest.raises(speech_slot.EngineFailed, match="MULL_FAIL_SPEECH"):
         main.transcribe(tmp_path / "audio.webm", lambda *_, **__: None, None)

@@ -1,6 +1,6 @@
 # Builds the speaker-label helper (helper/) on Apple Silicon and releases it with a checksum.
 # Runs only when a `helper-v<version>` tag is pushed, or by hand (then it keeps the file as a build artifact, no release).
-# The app pins one version and its checksum in src/pod_convo/speakers.py.
+# The app pins one version and its checksum in src/mull/speakers.py.
 name: Speaker helper
 
 on:
@@ -50,7 +50,7 @@ jobs:
           name="${{ steps.package.outputs.name }}"
           gh release create "$GITHUB_REF_NAME" "dist/$name.tar.gz" "dist/$name.tar.gz.sha256" \
             --title "Speaker-label helper ${GITHUB_REF_NAME#helper-v}" \
-            --notes "The Swift speaker-label helper Pod_Convo downloads by itself. Apple Silicon, macOS 15+." \
+            --notes "The Swift speaker-label helper Mull downloads by itself. Apple Silicon, macOS 15+." \
             --latest=false
 
       - name: Keep the build

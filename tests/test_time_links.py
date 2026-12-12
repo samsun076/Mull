@@ -47,7 +47,7 @@ LONG = {"lines": [{"start": s, "end": s + 20, "speaker": "S1", "text": f"Line at
 
 
 def test_a_short_time_in_a_long_episode_takes_the_hour_of_the_answers_other_times():
-    from pod_convo import links
+    from mull import links
 
     text, _, _ = links.check("Function [01:01:40], then the drink [06:52].", LONG)  # meant 1:06:52
 
@@ -55,7 +55,7 @@ def test_a_short_time_in_a_long_episode_takes_the_hour_of_the_answers_other_time
 
 
 def test_a_time_with_four_parts_becomes_a_real_time():
-    from pod_convo import links
+    from mull import links
 
     text, _, _ = links.check("Nicotine [02:00:00], then sleep [00:02:00:25].", LONG)  # meant 2:00:25
 
@@ -63,7 +63,7 @@ def test_a_time_with_four_parts_becomes_a_real_time():
 
 
 def test_a_full_time_in_no_line_takes_the_hour_of_a_line_that_starts_at_that_minute_and_second():
-    from pod_convo import links
+    from mull import links
     transcript = {"speakers": [{"id": "S1"}], "lines": [
         {"speaker": "S1", "start": 0.0, "end": 1500.0, "text": "Hello."},
         {"speaker": "S1", "start": 5111.4, "end": 5200.0, "text": "The bit they meant."}]}
@@ -74,7 +74,7 @@ def test_a_full_time_in_no_line_takes_the_hour_of_a_line_that_starts_at_that_min
 
 
 def test_a_full_time_inside_a_line_stays_there_even_if_another_hour_has_a_line_starting_at_it():
-    from pod_convo import links
+    from mull import links
     transcript = {"speakers": [{"id": "S1"}], "lines": [
         {"speaker": "S1", "start": 1795.0, "end": 1830.0, "text": "Now, sleep."},
         {"speaker": "S1", "start": 5400.0, "end": 5420.0, "text": "Something else."}]}

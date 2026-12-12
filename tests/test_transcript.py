@@ -2,7 +2,7 @@
 
 import pytest
 
-from pod_convo.transcript import build, markdown
+from mull.transcript import build, markdown
 
 
 def cohere(*words: tuple[str, float, float]) -> dict:

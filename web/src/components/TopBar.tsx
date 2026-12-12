@@ -1,15 +1,14 @@
-import { Play, Settings } from 'lucide-react'
+import { Settings } from 'lucide-react'
+import mark from '@/assets/mark.svg'
 import { Button } from '@/components/ui/button'
 import { openSettings } from '@/lib/route'
 
-/** "Pod_Convo" with its orange square, at the left of the top bar. */
+/** "Mull" with its Mulled mark (made from docs/design/icon/mulled/ by scripts/make-icon.sh), left of the top bar. */
 export function Logo() {
   return (
     <div className="flex items-center gap-logo-gap whitespace-nowrap font-display text-logo">
-      <i aria-hidden className="logo-mark grid size-logo place-items-center rounded-logo text-primary-foreground">
-        <Play className="size-logo-glyph fill-current" />
-      </i>
-      Pod_Convo
+      <img src={mark} alt="" className="size-logo" />
+      Mull
     </div>
   )
 }

@@ -58,7 +58,7 @@ export type AddResult =
   | { kind: 'refused'; message: string }
   | { kind: 'confirm'; question: string }
 
-const SERVER_DOWN = "Pod_Convo didn't answer. Try again in a moment."
+const SERVER_DOWN = "Mull didn't answer. Try again in a moment."
 
 export async function addEpisode(link: string, longOk = false): Promise<AddResult> {
   let response: Response
@@ -401,6 +401,7 @@ export type Settings = {
   episode_folder: string
   episodes: number
   version: string
+  move_problem: string | null // Mull couldn't move a folder from its old name, Pod_Convo (it still uses the old one)
 }
 export type SettingsChange = Partial<{
   default_ai: string
@@ -456,7 +457,7 @@ export async function openLogFolder(): Promise<void> {
   await fetch('/api/log-folder', { method: 'POST' }).catch(() => null)
 }
 
-/** Quit Pod_Convo: the server stops; the window then shows "Pod_Convo stopped." */
+/** Quit Mull: the server stops; the window then shows "Mull stopped." */
 export async function quitApp(): Promise<void> {
   await fetch('/api/quit', { method: 'POST' }).catch(() => null)
 }

@@ -75,12 +75,12 @@ afterEach(() => {
 
 async function search(words: string) {
   fireEvent.keyDown(window, { key: 'k', metaKey: true })
-  const box = await screen.findByRole('searchbox', { name: 'Search Episodes and Transcripts' })
+  const box = await screen.findByRole('searchbox', { name: 'Search Videos and Transcripts' })
   fireEvent.change(box, { target: { value: words } })
   return screen.findByRole('dialog', { name: 'Search' })
 }
 
-test('⌘K opens search; results are grouped by Episode with the lines that match', async () => {
+test('⌘K opens search; results are grouped by Video with the lines that match', async () => {
   render(<App />)
   const dialog = await search('boring')
 
@@ -98,10 +98,10 @@ test('⌘K opens search; results are grouped by Episode with the lines that matc
 
 test('the top-bar search button (⌘K in its tooltip) opens search too', async () => {
   render(<App />)
-  const button = await screen.findByRole('button', { name: 'Search Episodes and Transcripts' })
+  const button = await screen.findByRole('button', { name: 'Search Videos and Transcripts' })
   expect(button).toHaveAttribute('title', expect.stringContaining('⌘K'))
   fireEvent.click(button)
-  expect(await screen.findByRole('searchbox', { name: 'Search Episodes and Transcripts' })).toHaveFocus()
+  expect(await screen.findByRole('searchbox', { name: 'Search Videos and Transcripts' })).toHaveFocus()
 })
 
 test('clicking a line opens the Hub with the video at that moment and the Transcript scrolled there', async () => {
@@ -117,7 +117,7 @@ test('clicking a line opens the Hub with the video at that moment and the Transc
   expect(scrolledTo.at(-1)).toContain('Honestly, I think it looks pretty boring.')
 })
 
-test('clicking an Episode opens its Hub', async () => {
+test('clicking a Video opens its Hub', async () => {
   render(<App />)
   const dialog = await search('boring')
   fireEvent.click(await within(dialog).findByRole('button', { name: new RegExp(episode.title) }))

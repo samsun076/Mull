@@ -1,18 +1,19 @@
-"""The launcher: what a click on Pod_Convo.app does. The browser is faked (its windows really connect, and
-reconnect like the web app does); the server is the real `pod-convo`, with a fake uv for its network edge."""
+"""The launcher: what a click on Mull.app does. The browser is faked (its windows really connect, and
+reconnect like the web app does); the server is the real `mull`, with a fake uv for its network edge."""
 
 import os
 import plistlib
 import signal
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
 import httpx
 import pytest
 
-from pod_convo import launcher
-from pod_convo.instance import Instance
+from mull import launcher
+from mull.instance import Instance
 
 
 def test_windows_counts_open_live_update_streams(opened):
@@ -123,13 +124,38 @@ def test_a_server_too_busy_to_answer_never_gets_a_second_window(launch, monkeypa
     assert launch.browser.raised == 1
 
 
-def test_make_launcher_builds_an_app_that_runs_pod_convo_open(tmp_path):
-    app = launcher.make_launcher(Path("/Users/someone/.local/bin/pod-convo"), apps=tmp_path)
-    assert app == tmp_path / "Pod_Convo.app"
+def test_make_launcher_builds_an_app_that_runs_mull_open(tmp_path):
+    app = launcher.make_launcher(Path("/Users/someone/.local/bin/mull"), apps=tmp_path)
+    assert app == tmp_path / "Mull.app"
     script = subprocess.run(["/usr/bin/osadecompile", str(app / "Contents/Resources/Scripts/main.scpt")],
                             capture_output=True, text=True, check=True).stdout
-    assert "/Users/someone/.local/bin/pod-convo open" in script
+    assert "/Users/someone/.local/bin/mull open" in script
     info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
-    assert info["CFBundleIdentifier"] == "local.pod-convo.launcher"  # so macOS remembers "Allow" for it
+    assert info["CFBundleIdentifier"] == "local.mull.launcher"  # so macOS remembers "Allow" for it
     assert "front" in info["NSAppleEventsUsageDescription"]
     subprocess.run(["/usr/bin/codesign", "--verify", str(app)], check=True)
+
+
+def test_the_launcher_wears_the_mulled_icon_at_every_macos_size(tmp_path):
+    app = launcher.make_launcher(Path("/Users/someone/.local/bin/mull"), apps=tmp_path / "Applications")
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    icon = app / "Contents/Resources" / f"{info['CFBundleIconFile'].removesuffix('.icns')}.icns"
+    subprocess.run(["/usr/bin/iconutil", "-c", "iconset", str(icon), "-o", str(tmp_path / "Mull.iconset")], check=True)
+    sizes = {path.name for path in (tmp_path / "Mull.iconset").iterdir()}
+    assert {f"icon_{n}x{n}{at}.png" for n in (16, 32, 128, 256, 512) for at in ("", "@2x")} <= sizes
+    small = subprocess.run(["/usr/bin/sips", "-g", "pixelWidth", str(tmp_path / "Mull.iconset/icon_16x16.png")],
+                           capture_output=True, text=True, check=True).stdout
+    assert small.split()[-1] == "16"
+
+
+def test_make_launcher_leaves_pod_convos_folders_for_mull_to_move_when_it_starts(tmp_path):
+    home = tmp_path / "home"
+    old = [home / "Library" / "Application Support" / "Pod_Convo", home / "Pod_Convo"]
+    for folder in old:
+        folder.mkdir(parents=True)
+    env = {key: value for key, value in os.environ.items() if not key.startswith("MULL_")} | {"HOME": str(home)}
+    mull = os.path.join(os.path.dirname(sys.executable), "mull")
+    subprocess.run([mull, "make-launcher"], env=env, check=True, capture_output=True)
+    assert (home / "Applications" / "Mull.app").is_dir()
+    assert all(folder.is_dir() for folder in old)
+    assert not (home / "Mull").exists() and not (home / "Library" / "Application Support" / "Mull").exists()

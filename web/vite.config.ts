@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   build: {
-    outDir: '../src/pod_convo/static',
+    outDir: '../src/mull/static',
     emptyOutDir: true,
     rollupOptions: {
       output: {

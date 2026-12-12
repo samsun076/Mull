@@ -5,7 +5,7 @@ import type { Look } from './api'
  * (handy for screenshots). The last Look is also kept in this browser, so the page starts in it before the server
  * answers.
  */
-const KEPT = 'pod_convo_look'
+const KEPT = 'mull_look'
 let look: Look = kept()
 
 function kept(): Look {
