@@ -26,6 +26,10 @@ export function InTheWorks({
           {works.map((episode) => (
             <Row key={episode.id} episode={episode}>
               <WorkStatus episode={episode} onChange={onChange} />
+              {/* Worth it? is written first, so its verdict shows while the rest of the Summary is written */}
+              {episode.worth_it && (
+                <VerdictChip verdict={episode.worth_it.verdict} tldr={episode.worth_it.tldr} className="mt-meta-gap" />
+              )}
             </Row>
           ))}
         </Part>

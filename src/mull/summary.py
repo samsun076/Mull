@@ -24,8 +24,10 @@ STARTERS = 3  # Starter questions: saved with the Summary, shown in every empty 
 PROMPT_FILE = "summary-prompt.md"  # the user's own prompt in Application Support, if they edited it
 DEFAULT_PROMPT = Path(__file__).with_name(PROMPT_FILE)
 
-# The parts and their shape never change: this always goes after the prompt, edited or not.
-FORMAT = """Reply with JSON only, no other words, in exactly this shape:
+# The parts and their shape never change: this always goes after the prompt, edited or not. The same instructions go
+# with both jobs (Worth it? first, then the rest), so the AI's prompt cache helps the second one.
+FORMAT = """The Summary is written in two jobs: first Worth it? alone, then every other part. Each question says which.
+Reply with JSON only, no other words, with the parts it asks for, in exactly this shape:
 {"worth_it": {"tldr": ["…", "…"], "for": "…", "best_part": {"from": "00:12:30", "to": "00:25:00", "why": "…"} or null,
               "verdict": "tldr | best_part | full", "reason": "…"},
  "theme": "…",
@@ -96,13 +98,21 @@ def save_prompt(settings_dir: Path, text: str) -> dict:
 
 
 def question(episode: dict, transcript: dict, hints: list[dict] = ()) -> str:
-    """What the AI is asked: the YouTube info (chapters as hints), SponsorBlock's segments (`hints`, as hints), the
-    stretches the user said are not ads, the Speakers, then the whole Transcript."""
+    """What the AI is given, the same for both jobs: the whole Transcript first (so the AI's prompt cache helps the
+    second job), then the Speakers, the YouTube info (chapters as hints), SponsorBlock's segments (`hints`, as
+    hints) and the stretches the user said are not ads. Each job then adds what it asks for (WORTH_IT_ASK,
+    rest_ask)."""
     names = links.speaker_names(transcript)
     speakers = "; ".join(f"{s['id']} = {names[s['id']]}" + (f" ({s['role']})" if s.get("role") else "")
                          for s in transcript["speakers"])
     chapters = [f"[{links.clock(c.get('start_time') or 0)}] {c.get('title') or ''}" for c in episode.get("chapters") or []]
-    out = [
+    out = ["Transcript:"]
+    out += [f"[{links.clock(line['start'])}] {line['speaker']}: {line['text']}" for line in transcript["lines"]]
+    out += [
+        "(end of the Transcript)",
+        "",
+        f"Speakers: {speakers}",
+        "",
         f"Title: {episode.get('title') or ''}",
         f"Channel: {episode.get('show') or ''}",
         "Description:",
@@ -113,15 +123,28 @@ def question(episode: dict, transcript: dict, hints: list[dict] = ()) -> str:
         "",
         "SponsorBlock segments (hints only; may be wrong, and may miss ads):",
         *([f"[{links.clock(h['start'])}]–[{links.clock(h['end'])}] {h['category']}" for h in hints] or ["(none)"]),
-        "",
-        *(["The user said these stretches are not Ad breaks. Treat them as normal talk:",
-           *[f"[{links.clock(n['start'])}]–[{links.clock(n['end'])}]" for n in not_ads(transcript)], ""]
+        *(["", "The user said these stretches are not Ad breaks. Treat them as normal talk:",
+           *[f"[{links.clock(n['start'])}]–[{links.clock(n['end'])}]" for n in not_ads(transcript)]]
           if not_ads(transcript) else []),
-        f"Speakers: {speakers}",
-        "",
-        "Transcript:",
     ]
-    out += [f"[{links.clock(line['start'])}] {line['speaker']}: {line['text']}" for line in transcript["lines"]]
+    return "\n".join(out) + "\n\n"
+
+
+# The first job: Worth it? alone, so the verdict shows minutes after paste, not after the whole Summary.
+WORTH_IT_ASK = 'Write only Worth it? now. Reply with JSON only: {"worth_it": {…}}, in the shape above.\n'
+
+
+def rest_ask(worth_it: dict) -> str:
+    """The second job: every other part, given the Worth it? already written so it isn't written again."""
+    best = worth_it["best_part"]
+    out = ["Worth it? is already written (don't write it again):",
+           *[f"- TL;DR: {line}" for line in worth_it["tldr"]],
+           f"- Who it's for: {worth_it['for']}",
+           f"- Best part: [{links.clock(best['start'])}]–[{links.clock(best['end'])}] {best['why'] or ''}".rstrip()
+           if best else "- Best part: none",
+           f"- Verdict: {worth_it['verdict']}. {worth_it['reason']}",
+           "",
+           'Write every other part now. Reply with JSON only, in the shape above, without "worth_it".']
     return "\n".join(out) + "\n"
 
 
@@ -129,23 +152,40 @@ class BadOutput(Exception):
     """The AI's reply can't be used (broken structure, or a time link that points at nothing). `str()` says why."""
 
 
-def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: list[dict] = ()) -> dict:
+def checked_worth_it(reply: str, transcript: dict) -> dict:
+    """The first job's reply → Worth it? as saved (see summary.checked). Raises BadOutput."""
+    given = _json(reply)
+    if not isinstance(given, dict) or "worth_it" not in given:
+        raise BadOutput("The reply isn't JSON with Worth it?.")
+    if not transcript["lines"]:
+        raise BadOutput("The Transcript is empty.")
+    return _worth_it(given["worth_it"], transcript["lines"])
+
+
+def _json(reply: str):
+    found = re.search(r"\{.*\}", reply or "", re.S)
+    try:
+        return json.loads(found.group(0)) if found else None
+    except ValueError:
+        return None
+
+
+def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: list[dict] = (),
+            worth_it: dict | None = None) -> dict:
     """The AI's reply → the Summary as saved (see docs/api.md, Summary). Raises BadOutput.
+    `worth_it`: the Worth it? the first job already wrote (and checked); it is kept, and the reply needn't have one.
     `raw`: the speech-to-text output before clean-up, where Best quotes must be found word for word.
     `description`: the YouTube description, the only place a Mentioned URL may come from.
     `not_ads`: stretches the user said are not an ad ("Not an ad"); an Ad break over one is normal talk.
     Nothing linked inside an Ad break is kept."""
-    found = re.search(r"\{.*\}", reply or "", re.S)
-    try:
-        given = json.loads(found.group(0)) if found else None
-    except ValueError:
-        given = None
-    if not isinstance(given, dict) or not all(part in given for part in PARTS):
+    given = _json(reply)
+    wanted = [part for part in PARTS if not (worth_it and part == "worth_it")]
+    if not isinstance(given, dict) or not all(part in given for part in wanted):
         raise BadOutput("The reply isn't JSON with the 7 parts.")
     lines = transcript["lines"]
     if not lines:
         raise BadOutput("The Transcript is empty.")
-    worth_it = _worth_it(given["worth_it"], lines)
+    worth_it = worth_it or _worth_it(given["worth_it"], lines)
     theme = _text(given["theme"], "theme")
     ad_breaks = _ad_breaks(given.get("ad_breaks"), lines, not_ads)
 
@@ -470,6 +510,30 @@ def load(folder: Path) -> dict | None:
         return json.loads((folder / "summary.json").read_text())
     except (OSError, ValueError):
         return None
+
+
+EARLY = "worth-it.json"  # Worth it? written by the first job, until the rest of the Summary is saved with it
+
+
+def save_early(folder: Path, worth_it: dict, current: dict | None) -> None:
+    """Keep the first job's Worth it?, for the Summary that replaces `current` (None: the first Summary), so a Retry
+    or a restart writes only the rest."""
+    _write(folder / EARLY, json.dumps({"after": (current or {}).get("written"), "worth_it": worth_it},
+                                      indent=1, ensure_ascii=False))
+
+
+def early(folder: Path, current: dict | None) -> dict | None:
+    """The first job's Worth it? for the Summary that will replace `current`, if it is written. One kept for another
+    Summary (left from before a Rewrite) doesn't count."""
+    try:
+        kept = json.loads((folder / EARLY).read_text())
+        return kept["worth_it"] if kept.get("after") == (current or {}).get("written") else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def forget_early(folder: Path) -> None:
+    (folder / EARLY).unlink(missing_ok=True)
 
 
 OLDER = "old-summaries"  # the older versions, each a JSON + Markdown pair named by when it was written

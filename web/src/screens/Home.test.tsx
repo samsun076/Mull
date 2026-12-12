@@ -476,3 +476,44 @@ test("the More from ‹Channel› tile has the Channel's newest thumbnail behind
   expect(more.querySelector('img')).toHaveAttribute('src', '/api/episodes/lex2/thumbnail.jpg')
   expect(more).toHaveTextContent('Opens the Channel on YouTube ↗')
 })
+
+test('Worth it? is written first: In the works shows its verdict chip while the rest of the Summary is written', async () => {
+  library = [
+    card('long', 'Lex Fridman', {
+      status: 'working',
+      step: 'summary',
+      progress: null,
+      note: 'Writing the rest of the Summary',
+      steps_done: ['audio', 'transcript', 'speakers', 'names'],
+      worth_it: { verdict: 'tldr', tldr: ['The TL;DR says it.'] },
+    }),
+    card('seen', 'Acquired'),
+  ]
+  render(<App />)
+
+  const works = await screen.findByRole('region', { name: 'In the works' })
+  expect(works).toHaveTextContent('Writing the rest of the Summary')
+  expect(works).not.toHaveTextContent('%')
+  expect(within(works).getByText('TL;DR is enough')).toBeInTheDocument()
+})
+
+test('the very first Video shows its verdict chip as soon as Worth it? is written', async () => {
+  library = [
+    card('first', 'Lex Fridman', {
+      status: 'working',
+      step: 'summary',
+      progress: null,
+      note: 'Writing the rest of the Summary',
+      can_cancel: false,
+      ready_at: null,
+      opened: null,
+      steps_done: ['audio', 'transcript', 'speakers', 'names'],
+      worth_it: { verdict: 'full', tldr: ['Every minute counts.'] },
+    }),
+  ]
+  render(<App />)
+
+  const first = await screen.findByRole('region', { name: 'Your first Video' })
+  expect(first).toHaveTextContent('Writing the rest of the Summary. Chat is open.')
+  expect(within(first).getByText('Worth the full watch')).toBeInTheDocument()
+})

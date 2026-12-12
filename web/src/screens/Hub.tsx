@@ -4,7 +4,7 @@ import { Answer } from '@/components/Answer'
 import { ChatPane, type AskAbout } from '@/components/ChatPane'
 import { ErrorMessage } from '@/components/ErrorMessage'
 import { Progress } from '@/components/Progress'
-import { SummaryView } from '@/components/SummaryView'
+import { SummaryView, WorthItPart } from '@/components/SummaryView'
 import { TimeChip } from '@/components/TimeChip'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,7 @@ import {
   type AdBreak,
   type AIWait,
   type Episode,
+  type WorthIt,
   type YouTubeInfo,
 } from '@/lib/api'
 import { MAX_LEFT, MIN_LEFT, useDivider } from '@/lib/divider'
@@ -71,7 +72,7 @@ export function Hub({
   }
   const player = usePlayer(id)
   const [transcript, reloadTranscript] = useTranscript(episode)
-  const { summary, older, pick, notAd } = useSummary(episode)
+  const { summary, early, older, pick, notAd } = useSummary(episode)
   // after Not an ad: where that Ad break was, to offer Rewrite Summary there, until it is pressed
   const [offerAt, setOfferAt] = useState<number | null>(null)
   const [editing, setEditing] = useState(false)
@@ -260,7 +261,7 @@ export function Hub({
                       />
                     </div>
                   ) : (
-                    <SummaryTab episode={episode} youtube={youtube} player={player} onChange={setEpisode} />
+                    <SummaryTab episode={episode} early={early} youtube={youtube} player={player} onChange={setEpisode} />
                   ))}
                 {tab === 'Transcript' && (
                   <TranscriptTab
@@ -338,14 +339,17 @@ export function Hub({
 }
 
 /** While there is no Summary yet: the steps (with Cancel), what broke, or what it waits for; then the free YouTube
- * info (its chapters show only until the Summary exists). */
+ * info (its chapters show only until the Summary exists). Once Worth it? is written (`early`), it shows at the top
+ * instead of the steps while the rest of the Summary is written. */
 function SummaryTab({
   episode,
+  early,
   youtube,
   player,
   onChange,
 }: {
   episode: Episode
+  early: WorthIt | null
   youtube: YouTubeInfo | null
   player: Player
   onChange: (episode: Episode) => void
@@ -354,7 +358,19 @@ function SummaryTab({
     <div className="flex flex-col gap-section-gap">
       {episode.status === 'failed' && episode.error && <ErrorBox episode={episode} onChange={onChange} />}
       {episode.status === 'waiting_ai' && episode.waiting_for_ai && <WaitingBox wait={episode.waiting_for_ai} />}
-      {!['ready', 'waiting_ai'].includes(episode.status) && <Steps episode={episode} />}
+      {early ? (
+        <>
+          <WorthItPart worth={early} player={player} />
+          {['working', 'in_line', 'waiting'].includes(episode.status) && (
+            <p className="flex items-center gap-note-gap text-meta text-muted-foreground">
+              <span aria-hidden className="size-pulse animate-pulse rounded-pill bg-primary" />
+              Writing the rest of the Summary…
+            </p>
+          )}
+        </>
+      ) : (
+        !['ready', 'waiting_ai'].includes(episode.status) && <Steps episode={episode} />
+      )}
       {episode.can_cancel && episode.status !== 'ready' && (
         <div className="flex items-center gap-note-gap">
           <Button

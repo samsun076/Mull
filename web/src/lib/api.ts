@@ -361,12 +361,15 @@ export type AdBreak = { start: number; end: number }
 /** One of the (at most 2) older versions of the Summary, kept by Rewrite. `version` names it for switchSummary. */
 export type OlderSummary = { version: string; written: string; ai: string; theme: string }
 
-/** The Episode's Summary (null while there is none) and its older versions, newest first. Null: no answer. */
-export async function getSummary(id: string): Promise<{ summary: Summary | null; older: OlderSummary[] } | null> {
+/** The Episode's Summary (null while there is none), its Worth it? while only that is written (the first job of the
+ * first Summary, else null) and its older versions, newest first. Null: no answer. */
+export async function getSummary(
+  id: string,
+): Promise<{ summary: Summary | null; worth_it: WorthIt | null; older: OlderSummary[] } | null> {
   const response = await fetch(`/api/episodes/${encodeURIComponent(id)}/summary`).catch(() => null)
   if (!response?.ok) return null
   const got = await response.json()
-  return { summary: got.summary ?? null, older: got.older ?? [] }
+  return { summary: got.summary ?? null, worth_it: got.worth_it ?? null, older: got.older ?? [] }
 }
 
 /** Rewrite: the Summary is written again (at the end of the line). The Episode as it is now, or null. */
