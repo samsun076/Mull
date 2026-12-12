@@ -191,14 +191,18 @@ class Line:
 
     def opened(self, id: str) -> dict | None:
         """The user opened the Episode's Hub: note when. None if there is no such Episode."""
+        return self.note(id, opened=now())
+
+    def note(self, id: str, **changes) -> dict | None:
+        """Save changes made outside the line to the Episode, and tell the web app. None if there is no such Episode."""
         with self._lock:
             found = self._library().find(id)
             if not found:
                 return None
             folder, episode = found  # as last saved (under this lock), never the dict a step may be changing
-            episode["opened"] = now()
+            episode.update(changes)
             if self._current == id and self._working is not None:
-                self._working["opened"] = episode["opened"]  # the line saves that dict whole, so it keeps the time
+                self._working.update(changes)  # the line saves that dict whole, so it keeps them
             self._save(folder, episode)
             return episode
 

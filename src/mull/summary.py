@@ -1,4 +1,4 @@
-"""The Summary (spec §6.6): a short written guide to one Episode in 6 parts, written by the Default AI from the
+"""The Summary (spec §6.6): a short written guide to one Episode in 7 parts (Worth it? first), written by the Default AI from the
 Transcript. The AI points every time link at a real Transcript line by its time; the app turns that into the line's
 time and checks it. Best quotes must be said word for word; a Mentioned URL must be in the YouTube description.
 Everything is saved with Speaker ids, so a rename shows everywhere.
@@ -13,17 +13,22 @@ from pathlib import Path
 from mull import links
 from mull.transcript import FILLERS, words
 
-PARTS = ("theme", "key_points", "topics", "guests", "mentioned", "quotes", "starters")
+PARTS = ("worth_it", "theme", "key_points", "topics", "guests", "mentioned", "quotes", "starters")
 FEWEST_KEY_POINTS, MOST_KEY_POINTS = 4, 6
 FEWEST_QUOTES, MOST_QUOTES = 3, 5
 MOST_QUOTE_SENTENCES = 3
+MOST_TLDR_LINES = 3
+VERDICT_WORDS = {"tldr": "TL;DR is enough", "best_part": "Watch the best part", "full": "Worth the full watch"}
+VERDICTS = tuple(VERDICT_WORDS)
 STARTERS = 3  # Starter questions: saved with the Summary, shown in every empty Chat
 PROMPT_FILE = "summary-prompt.md"  # the user's own prompt in Application Support, if they edited it
 DEFAULT_PROMPT = Path(__file__).with_name(PROMPT_FILE)
 
 # The parts and their shape never change: this always goes after the prompt, edited or not.
 FORMAT = """Reply with JSON only, no other words, in exactly this shape:
-{"theme": "…",
+{"worth_it": {"tldr": ["…", "…"], "for": "…", "best_part": {"from": "00:12:30", "to": "00:25:00", "why": "…"} or null,
+              "verdict": "tldr | best_part | full", "reason": "…"},
+ "theme": "…",
  "key_points": [{"text": "…", "at": "00:06:12"}],
  "topics": [{"at": "00:00:00", "title": "…", "gist": "…"}],
  "guests": [{"speaker": "S2", "name": "…", "bio": "…"}],
@@ -33,6 +38,11 @@ FORMAT = """Reply with JSON only, no other words, in exactly this shape:
  "starters": ["…", "…", "…"],
  "ad_breaks": [{"from": "00:12:20", "to": "00:14:31"}]}
 
+- "worth_it": helps someone decide fast whether to watch. "tldr": 1 to 3 short lines, what they'd know if they
+  watched it all. "for": one line, who it is for. "best_part": the one stretch most worth watching, "from" the time
+  of its first Transcript line and "to" of its last, "why" a few words; null if no part stands out (often so in a
+  short video). "verdict": exactly one of "tldr" (the TL;DR is enough), "best_part" (watch the best part; needs
+  one) or "full" (worth the full watch). "reason": one line.
 - "key_points": 4 to 6. "quotes": 3 to 5. "starters": exactly 3.
 - "at" is the time of the Transcript line it comes from, copied exactly as it is written there (hh:mm:ss).
   Each Transcript line starts with its time and Speaker id. A time that is not a line's time is wrong.
@@ -131,10 +141,11 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
     except ValueError:
         given = None
     if not isinstance(given, dict) or not all(part in given for part in PARTS):
-        raise BadOutput("The reply isn't JSON with the 6 parts.")
+        raise BadOutput("The reply isn't JSON with the 7 parts.")
     lines = transcript["lines"]
     if not lines:
         raise BadOutput("The Transcript is empty.")
+    worth_it = _worth_it(given["worth_it"], lines)
     theme = _text(given["theme"], "theme")
     ad_breaks = _ad_breaks(given.get("ad_breaks"), lines, not_ads)
 
@@ -214,9 +225,43 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
     if not isinstance(starters, list) or len(starters) < STARTERS or not all(_maybe(q) for q in starters[:STARTERS]):
         raise BadOutput(f"There aren't {STARTERS} Starter questions.")
 
-    return {"theme": theme, "key_points": key_points, "topics": topics, "guests": guests, "mentioned": mentioned,
+    return {"worth_it": worth_it, "theme": theme, "key_points": key_points, "topics": topics, "guests": guests, "mentioned": mentioned,
             "quotes": quotes[:MOST_QUOTES], "starters": [_maybe(q) for q in starters[:STARTERS]],
             "ad_breaks": ad_breaks}
+
+
+def _worth_it(given, lines: list[dict]) -> dict:
+    """Worth it?: the TL;DR (cut to 3 lines), who it's for, the Best part as whole Transcript lines (like an Ad break)
+    or None, and one of the three verdicts with its reason. A bad verdict, or a Best part that points at nothing or
+    ends before it starts, is bad output."""
+    if not isinstance(given, dict):
+        raise BadOutput('"worth_it" isn\'t an entry.')
+    tldr = given.get("tldr")
+    if not isinstance(tldr, list) or not tldr or not all(_maybe(t) for t in tldr):
+        raise BadOutput("The TL;DR is empty.")
+    verdict = given.get("verdict")
+    if verdict not in VERDICTS:
+        raise BadOutput(f"The verdict {verdict!r} isn't one of {', '.join(VERDICTS)}.")
+    best = given.get("best_part")
+    if best is not None:
+        if not isinstance(best, dict):
+            raise BadOutput('"best_part" isn\'t an entry.')
+        first, last = _line(lines, best.get("from")), _line(lines, best.get("to"))
+        if last < first:
+            raise BadOutput("The Best part ends before it starts.")
+        end = lines[last]["end"] if last + 1 == len(lines) else min(lines[last]["end"], lines[last + 1]["start"])
+        best = {"start": lines[first]["start"], "end": end, "why": _maybe(best.get("why"))}
+    elif verdict == "best_part":
+        raise BadOutput("The verdict is to watch the Best part, but there is none.")
+    return {"tldr": [_maybe(t) for t in tldr[:MOST_TLDR_LINES]], "for": _text(given.get("for"), "Who it's for"),
+            "best_part": best, "verdict": verdict, "reason": _text(given.get("reason"), "verdict reason")}
+
+
+def brief(summary: dict | None) -> dict | None:
+    """What Home shows of Worth it? (the verdict chip, its TL;DR on hover): {verdict, tldr}, or None for a Summary
+    written before Worth it? existed."""
+    worth_it = (summary or {}).get("worth_it")
+    return {"verdict": worth_it["verdict"], "tldr": worth_it["tldr"]} if worth_it else None
 
 
 def inside(ad_breaks: list[dict], time: float) -> bool:
@@ -378,7 +423,18 @@ def markdown(summary: dict, transcript: dict, episode: dict) -> str:
     def at(seconds: float) -> str:
         return f"[{links.clock(seconds)}]({url}&t={int(seconds)}s)"
 
-    out = [f"# Summary: {episode['title']}", "", "## Theme", "", summary["theme"], "", "## Key points", ""]
+    out = [f"# Summary: {episode['title']}", ""]
+    worth_it = summary.get("worth_it")  # none in a Summary written before Worth it? existed
+    if worth_it:
+        out += ["## Worth it?", "", f"**{VERDICT_WORDS[worth_it['verdict']]}.** {worth_it['reason']}", ""]
+        out += [f"- {line}" for line in worth_it["tldr"]]
+        out += ["", f"**Who it's for:** {worth_it['for']}"]
+        best = worth_it["best_part"]
+        if best:
+            out += ["", f"**Best part:** {at(best['start'])}–{links.clock(best['end'])}"
+                    + (f" {best['why']}" if best["why"] else "")]
+        out.append("")
+    out += ["## Theme", "", summary["theme"], "", "## Key points", ""]
     out += [f"- {p['text']} {at(p['time'])}" for p in summary["key_points"]]
     out += ["", "## Topic timeline", ""]
     out += [f"- {at(t['start'])}–{links.clock(t['end'])} **{t['title']}**" + (f": {t['gist']}" if t["gist"] else "")

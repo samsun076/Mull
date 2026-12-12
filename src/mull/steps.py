@@ -371,6 +371,7 @@ class WriteSummary(Step):
             with writing():  # names may have changed meanwhile, but not while it is written
                 now = json.loads((job.folder / "transcript.json").read_text())
                 summary.replace(job.folder, made, now, job.episode)  # a Rewrite: the old one is kept as an older one
+            job.episode["worth_it"] = summary.brief(made)  # Home's verdict chip
             job.episode.setdefault("models", {})["summary"] = reply.ai
             job.episode.setdefault("timings", {})["summary"] = round(time.monotonic() - started, 1)
             return

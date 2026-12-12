@@ -1,11 +1,11 @@
-"""The Summary (spec §6.6): the Default AI writes 6 parts; the app checks every time link, quote and URL."""
+"""The Summary (spec §6.6): the Default AI writes 7 parts; the app checks every time link, quote and URL."""
 
 import json
 
 import httpx
 import pytest
 
-from mull.summary import BadOutput, checked
+from mull.summary import BadOutput, checked, markdown
 
 
 def line(speaker, start, text):
@@ -45,8 +45,19 @@ def good(**changes) -> dict:
                    {"text": "And then what?", "at": "00:18:40"},
                    {"text": "So walk me through it.", "at": "00:00:00"}],
         "starters": ["Why would a takeover look boring?", "What are the keys?", "What should labs do?"],
+        "worth_it": WORTH_IT,
     }
     return reply | changes
+
+
+WORTH_IT = {"tldr": ["AI takes over by a slow handover.", "No rule gets broken.", "Each step looks reasonable."],
+            "for": "People who wonder how AI could go wrong",
+            "best_part": {"from": "00:06:12", "to": "00:18:40", "why": "The boring takeover, step by step"},
+            "verdict": "best_part", "reason": "The middle has the whole argument."}
+
+
+def worth_it(**changes) -> dict:
+    return good(worth_it=WORTH_IT | changes)
 
 
 def check(reply, description=DESCRIPTION):
@@ -54,7 +65,7 @@ def check(reply, description=DESCRIPTION):
     return checked(text, TRANSCRIPT, RAW, description)
 
 
-def test_a_good_reply_becomes_the_6_parts_with_each_time_link_on_a_real_line():
+def test_a_good_reply_becomes_the_7_parts_with_each_time_link_on_a_real_line():
     summary = check(good())
 
     assert summary["theme"] == "AI goes wrong by a slow handover, not one dramatic moment."
@@ -65,6 +76,51 @@ def test_a_good_reply_becomes_the_6_parts_with_each_time_link_on_a_real_line():
     assert summary["guests"] == [{"speaker_id": "S2", "name": "Paul Christiano", "bio": "AI safety researcher."}]
     assert summary["quotes"][0] == {"text": "Nobody has to break a rule.", "time": 372.0, "speaker_id": "S2"}
     assert summary["starters"] == ["Why would a takeover look boring?", "What are the keys?", "What should labs do?"]
+
+
+def test_worth_it_comes_first_with_a_tldr_who_it_s_for_the_best_part_on_real_lines_and_a_verdict():
+    summary = check(good())
+
+    assert summary["worth_it"] == {
+        "tldr": ["AI takes over by a slow handover.", "No rule gets broken.", "Each step looks reasonable."],
+        "for": "People who wonder how AI could go wrong",
+        "best_part": {"start": 372.0, "end": 1142.0, "why": "The boring takeover, step by step"},
+        "verdict": "best_part", "reason": "The middle has the whole argument."}
+    assert list(summary)[0] == "worth_it"
+
+
+def test_summary_md_starts_with_worth_it():
+    md = markdown(check(good()), TRANSCRIPT, {"id": "abc", "title": "The handover"})
+
+    assert md.index("## Worth it?") < md.index("## Theme")
+    assert "**Watch the best part.** The middle has the whole argument." in md
+    assert "- AI takes over by a slow handover." in md
+    assert "**Who it's for:** People who wonder how AI could go wrong" in md
+    assert ("**Best part:** [00:06:12](https://www.youtube.com/watch?v=abc&t=372s)–00:19:02 "
+            "The boring takeover, step by step") in md
+
+
+def test_worth_it_keeps_at_most_3_tldr_lines_and_may_leave_the_best_part_out():
+    summary = check(worth_it(tldr=["One.", "Two.", "Three.", "Four."], best_part=None, verdict="tldr"))
+
+    assert summary["worth_it"]["tldr"] == ["One.", "Two.", "Three."]
+    assert summary["worth_it"]["best_part"] is None
+    assert summary["worth_it"]["verdict"] == "tldr"
+
+
+@pytest.mark.parametrize("reply", [
+    {k: v for k, v in good().items() if k != "worth_it"},
+    worth_it(verdict="maybe"),  # not one of the three
+    worth_it(verdict="best_part", best_part=None),  # "Watch the best part" with no best part
+    worth_it(best_part={"from": "00:06:12", "to": "03:00:00", "why": "…"}),  # a time outside the Episode
+    worth_it(best_part={"from": "00:18:40", "to": "00:06:12", "why": "…"}),  # ends before it starts
+    worth_it(tldr=[]),
+    worth_it(reason=""),
+    worth_it(**{"for": ""}),
+])
+def test_a_worth_it_with_a_bad_verdict_or_a_time_outside_the_episode_is_bad_output(reply):
+    with pytest.raises(BadOutput):
+        check(reply)
 
 
 @pytest.mark.parametrize("reply", [
@@ -193,6 +249,8 @@ SUMMARY = json.dumps({
                {"text": "We never said this.", "at": "00:00:00"}, {"text": "Welcome back.", "at": "00:00:00"},
                {"text": "we talk", "at": "00:00:02"}],
     "starters": ["Who is Ali Ghodsi?", "Is AGI already here?", "What does Databricks do?"],
+    "worth_it": {"tldr": ["Databricks' CEO says AGI is here."], "for": "People who follow AI companies",
+                 "best_part": None, "verdict": "tldr", "reason": "It is short and the TL;DR says it all."},
 })
 EVERY_JOB = json.dumps(json.loads(NAMES) | json.loads(SUMMARY))  # one answer that does for the names and the Summary
 
@@ -381,6 +439,33 @@ def test_picking_an_older_version_makes_it_the_current_one(opened, claude, episo
     assert (now["summary"]["theme"], now["summary"]["starters"]) == ("First.", ["A?", "B?", "C?"])
     assert [o["theme"] for o in now["older"]] == ["Second."]
     assert "First." in (the_folder(episode_folder) / "summary.md").read_text()
+
+
+def card(client):
+    [found] = [e for e in client.get("/api/episodes").json()["episodes"] if e["id"] == ID]
+    return found
+
+
+def test_home_s_card_has_the_current_summary_s_verdict_and_tldr(opened, claude, episode_folder):
+    _, client = opened
+    claude.set(answers=[NAMES, SUMMARY])
+    add(client, ID)
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+    assert card(client)["worth_it"] == {"verdict": "tldr", "tldr": ["Databricks' CEO says AGI is here."]}
+    assert summary(client)["worth_it"]["for"] == "People who follow AI companies"
+
+    full = json.loads(SUMMARY)["worth_it"] | {"verdict": "full", "tldr": ["Every minute counts."]}
+    claude.set(answer=json.dumps(json.loads(SUMMARY) | {"theme": "Second.", "worth_it": full}))
+    assert client.post(f"/api/episodes/{ID}/summary/rewrite").status_code == 200
+    wait_for(lambda: status(client, ID)["status"] == "ready" and summary(client)["theme"] == "Second.")
+    assert card(client)["worth_it"] == {"verdict": "full", "tldr": ["Every minute counts."]}
+
+    # An older version written before Worth it? existed: picking it leaves the card with no verdict.
+    [first] = client.get(f"/api/episodes/{ID}/summary").json()["older"]
+    path = the_folder(episode_folder) / "old-summaries" / f"{first['version']}.json"
+    path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if k != "worth_it"}))
+    client.post(f"/api/episodes/{ID}/summary/switch", json={"version": first["version"]})
+    assert card(client)["worth_it"] is None
 
 
 # ── Ad breaks (spec §6.6, §8, §9) ──

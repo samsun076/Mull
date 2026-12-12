@@ -25,8 +25,12 @@ One person talking in an Episode. The AI guesses each Speaker's name; the user c
 _Avoid_: Voice, participant
 
 **Summary**:
-A short written guide to one Episode, made from its Transcript: its Theme, Key points, Topic timeline, a short bio of each guest, what's Mentioned, and Best quotes.
+A short written guide to one Episode, made from its Transcript: Worth it? (a TL;DR, who it's for, the Best part and a verdict), its Theme, Key points, Topic timeline, a short bio of each guest, what's Mentioned, and Best quotes.
 _Avoid_: Overview, recap, notes
+
+**Worth it?**:
+The Summary's first part, for triage: a TL;DR of up to 3 lines, who it's for, the Best part (one time range worth watching, if any) and a verdict: **TL;DR is enough**, **Watch the best part** or **Worth the full watch**. Home shows the verdict as a chip.
+_Avoid_: Rating, score, recommendation
 
 **Topic**:
 One stretch of an Episode about a single subject, with a start and end time. The Summary's Topic timeline is the list of them.

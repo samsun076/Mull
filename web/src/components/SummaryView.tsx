@@ -2,14 +2,15 @@ import { ChevronDown, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { TimeChip } from '@/components/TimeChip'
 import { Button } from '@/components/ui/button'
-import { aiName, type AdBreak, type OlderSummary, type Summary, type Topic } from '@/lib/api'
+import { aiName, type AdBreak, type OlderSummary, type Summary, type Topic, type WorthIt } from '@/lib/api'
 import { clock, day, writtenAt } from '@/lib/format'
 import type { Player } from '@/lib/player'
+import { VerdictChip } from './Verdict'
 
 const MENTIONED_SHOWN = 8 // the top ones; the rest behind Show more…
 const MENTIONED_ALL_UP_TO = 10 // …unless there are only this many
 
-/** The 6 parts of an Episode's Summary (spec §6.6), with its Ad breaks as grey blocks in the Topic timeline. Every ▶
+/** The 7 parts of an Episode's Summary (spec §6.6), Worth it? first (an old Summary without it offers a Rewrite), with its Ad breaks as grey blocks in the Topic timeline. Every ▶
  * plays that moment. Under them: **Rewrite** (only once the Episode is ready; `rewriting` while it is being written
  * again or waits for an AI) and **Older versions**, which makes the one picked the current Summary (`canPick`: not
  * while the Summary is being written). **Ask about this** on a Topic starts a new Chat about it (`onAsk`). */
@@ -36,6 +37,17 @@ export function SummaryView({
 }) {
   return (
     <div className="flex flex-col gap-summary-gap">
+      {summary.worth_it ? (
+        <WorthItPart worth={summary.worth_it} player={player} />
+      ) : (
+        <button
+          disabled={!canRewrite}
+          onClick={onRewrite}
+          className="self-start text-meta font-medium text-primary disabled:text-dim"
+        >
+          Rewrite to get Worth it?
+        </button>
+      )}
       <Part title="Theme">
         <p className="font-display text-theme">{summary.theme}</p>
       </Part>
@@ -119,6 +131,42 @@ export function SummaryView({
         </span>
       </footer>
     </div>
+  )
+}
+
+/** Worth it?: the verdict and why, the TL;DR, who it's for, and the Best part with ▶ (if one stands out). */
+function WorthItPart({ worth, player }: { worth: WorthIt; player: Player }) {
+  const best = worth.best_part
+  return (
+    <Part title="Worth it?">
+      <div className="flex flex-col gap-worth-gap rounded-lg bg-card2 p-worth">
+        <p className="flex flex-wrap items-center gap-note-gap text-read">
+          <VerdictChip verdict={worth.verdict} />
+          <span>{worth.reason}</span>
+        </p>
+        <ul className="list-disc pl-tldr-x text-read">
+          {worth.tldr.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+        <dl className="grid grid-cols-[var(--spacing-worth-label)_1fr] gap-y-meta-gap text-ui">
+          <dt className="text-muted-foreground">Who it's for</dt>
+          <dd>{worth.for}</dd>
+          {best && (
+            <>
+              <dt className="text-muted-foreground">Best part</dt>
+              <dd>
+                <TimeChip seconds={best.start} player={player} />
+                <span className="ml-note-gap font-mono text-meta text-dim">
+                  {clock(best.start)}–{clock(best.end)}
+                </span>
+                {best.why && <span className="ml-note-gap">{best.why}</span>}
+              </dd>
+            </>
+          )}
+        </dl>
+      </div>
+    </Part>
   )
 }
 
