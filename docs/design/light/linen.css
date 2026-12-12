@@ -1,0 +1,31 @@
+/* Linen · a quiet, warm reading surface. */
+:root:not(.dark) {
+  --bg: #f8f5ef;
+  --bg2: #fffdfa;
+  --card: #fffefa;
+  --card2: #ede8df;
+  --line: rgb(64 45 22 / 16%);
+  --line2: rgb(64 45 22 / 22%);
+  --ink: #221d19;
+  --muted: #554d46;
+  --dim: color-mix(in srgb, currentColor 54%, #948677);
+  --accent: #b83b04;
+  --on: #fff;
+  --soft: #fce9dc;
+  --chip: #fae6d5;
+  --chip-ink: #8a350a;
+  --red: #ad1a31;
+  --redsoft: #ffe6e3;
+  /* A warning may sit on the always-black first Video or a pale shelf. */
+  --amber: oklch(from currentColor calc(0.33 + 0.55 * l) 0.12 70);
+  --ambersoft: #ffedc9;
+  --green: #28603e;
+  --greensoft: #e0eedc;
+  --pop: #fffefa;
+  --glass: rgb(255 254 250 / 95%);
+  --scrim: rgb(38 29 16 / 28%);
+  --sh: 0 1px 2px rgb(68 41 9 / 9%), 0 7px 20px -5px rgb(68 41 9 / 15%);
+  --speaker: #6a5f55;
+  --home-glow-opacity: 0.1;
+  --more-thumb-opacity: 0.16;
+}
