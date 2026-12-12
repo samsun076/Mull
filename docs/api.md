@@ -1,4 +1,4 @@
-# Pod_Convo API
+# Mull API
 
 The web app talks to the server **only** through the endpoints below. Anything not listed here is not part of the API.
 
@@ -48,7 +48,7 @@ The stream starts with `hello` (`{}`), then sends every event the server publish
 
 Each open stream counts as one open window. The server quits itself after 30 min with no stream open, no Episode in line, working or waiting (also waiting for a usage limit to lift; not waiting for sign-in or an AI), and no models downloading.
 
-When the stream drops and the server doesn't answer, the web app shows the full "Pod_Convo stopped." page. It reloads once the server is back: when the stream says `hello` again, or when asking every second gets an answer.
+When the stream drops and the server doesn't answer, the web app shows the full "Mull stopped." page. It reloads once the server is back: when the stream says `hello` again, or when asking every second gets an answer.
 
 ### `GET /api/episodes`
 Every Episode in the library, newest added first. Found by **scanning folders** (`<Episode folder>/<Show>/<Episode>/episode.json`); there is no index file, so a copied-in Episode folder shows up.
@@ -99,7 +99,7 @@ An **Episode card**:
 
 Episodes are processed **one at a time, in paste order** (the line). Get the audio downloads `bestaudio[acodec=opus]/bestaudio` with no re-encode into the Episode folder as `audio.<ext>`. If it fails, the app updates yt-dlp and tries once more by itself; only then is the Episode `failed`.
 
-Make the Transcript (`transcript`) runs local speech-to-text (Cohere Transcribe 2 Nano via mlx-audio, `verbatim`; Best = the 2B model, `"transcript_quality": "best"` in `settings.json`). Models download on first use into `<settings folder>/models/`. If the main engine fails, the hidden fallback (mlx-whisper large-v3-turbo) runs silently; only if both fail is the Episode `failed` ("Pod_Convo couldn't make the Transcript."). It writes into the Episode folder:
+Make the Transcript (`transcript`) runs local speech-to-text (Cohere Transcribe 2 Nano via mlx-audio, `verbatim`; Best = the 2B model, `"transcript_quality": "best"` in `settings.json`). Models download on first use into `<settings folder>/models/`. If the main engine fails, the hidden fallback (mlx-whisper large-v3-turbo) runs silently; only if both fail is the Episode `failed` ("Mull couldn't make the Transcript."). It writes into the Episode folder:
 - `raw/speech-to-text.json`: the engine's own output (segments with word times).
 - `transcript.json`: `{ "speakers": [ {"id": "S1", "name": null, "role": null, "confirmed": false} ], "lines": [ {"speaker": "S1", "start": 0.0, "end": 21.4, "text": "…", "words": [ {"text": "Welcome", "start": 0.0, "end": 0.4}, … ] }, … ] }`. Built from words and cleaned (see Find who is speaking below); a new line (paragraph) at every Speaker change, and at a sentence end followed by a ≥1 s pause, or a ≥0.3 s pause once the paragraph is 30 s long. One Speaker until Find who is speaking runs.
 - `.transcript-so-far.json` (only while it runs): the same shape as `transcript.json`, built from what has been heard so far (Cohere reports each 35 s window as it goes; the Whisper fallback only at the end). Removed once `transcript.json` is written.
@@ -108,7 +108,7 @@ Make the Transcript (`transcript`) runs local speech-to-text (Cohere Transcribe 
 
 Debug only: start the server with `MULL_FAIL_SPEECH=1` to make the main engine fail, so the fallback runs.
 
-Find who is speaking (`speakers`) runs the speaker-label helper (Nemotron 3 offline; the helper switches to community-1 by itself if Nemotron 3 fails, and if the whole run breaks the app tries community-1 silently). Only if both fail is the Episode `failed` ("Pod_Convo couldn't find who is speaking."); if the helper itself can't be downloaded, "Pod_Convo couldn't download its speaker-label helper." (or it waits for the internet). Then the Transcript is rebuilt from the words in `raw/speech-to-text.json`:
+Find who is speaking (`speakers`) runs the speaker-label helper (Nemotron 3 offline; the helper switches to community-1 by itself if Nemotron 3 fails, and if the whole run breaks the app tries community-1 silently). Only if both fail is the Episode `failed` ("Mull couldn't find who is speaking."); if the helper itself can't be downloaded, "Mull couldn't download its speaker-label helper." (or it waits for the internet). Then the Transcript is rebuilt from the words in `raw/speech-to-text.json`:
 - each word gets the Speaker who talks most during it; a word in no turn takes the nearest one; 1–2 words flipped to another Speaker in the middle of a sentence go back (a short reply like "Yeah." stays);
 - at most 8 Speakers; one with under 1 min of talk (or under 5% of all talk, for short Episodes) is merged into the nearest Speaker; Speakers are numbered `S1`, `S2`… in the order they first speak;
 - clean-up, fixed rules, words never reworded and each kept word keeps its own time: fillers (`um, uh, uhm, er, erm, hmm, mm, mhm`) dropped with the commas and capitals around them fixed; a word said exactly twice in a row merged (not 3+ times, not on-purpose repeats like "no, no", "very, very"); fake full stops and capitals at Cohere's 35 s window edges mended; a Speaker cut off mid-sentence ends with "—" and the next Speaker starts with a capital.
@@ -247,7 +247,7 @@ An **Older version**, the one current most recently first (at most 2): `{ "versi
 - `200` `{ "summary": <Summary>, "older": [ <Older version>, … ] }`. `404` no such Episode, no Summary, or no Ad break starts there.
 
 ### `POST /api/episodes/{id}/speakers`
-**Looks right** or a saved **Edit** of the Speaker names (spec §6.5). Body: `{ "names": { "S2": "Paul Christiano", … }, "seen": { "S1": "Dwarkesh Patel", "S2": null, … } }`: only the Speakers listed in `names` change; `""` or `null` makes one "Speaker N" again; `{ "names": {} }` (Looks right) changes no name. The web app sends only the names the user changed, so a guess that lands while Edit is open is kept. `seen` (optional) is the names the user was looking at (`null`: "Speaker N"): afterwards the Speakers they changed, and those still named as they saw them, are `confirmed`, so a guess that landed meanwhile isn't confirmed unseen. Without `seen`, every Speaker is `confirmed`. If it fails, the Hub says "Pod_Convo couldn't save the names. Try again." and keeps the form open.
+**Looks right** or a saved **Edit** of the Speaker names (spec §6.5). Body: `{ "names": { "S2": "Paul Christiano", … }, "seen": { "S1": "Dwarkesh Patel", "S2": null, … } }`: only the Speakers listed in `names` change; `""` or `null` makes one "Speaker N" again; `{ "names": {} }` (Looks right) changes no name. The web app sends only the names the user changed, so a guess that lands while Edit is open is kept. `seen` (optional) is the names the user was looking at (`null`: "Speaker N"): afterwards the Speakers they changed, and those still named as they saw them, are `confirmed`, so a guess that landed meanwhile isn't confirmed unseen. Without `seen`, every Speaker is `confirmed`. If it fails, the Hub says "Mull couldn't save the names. Try again." and keeps the form open.
 - **Same name = merge** (any case, spaces trimmed): the later Speaker goes into the first one with that name. Its lines get the first one's id (turn boundaries never move), it leaves the `speakers` list, and `transcript.json` keeps `"merged": { "S3": "S2" }` so saved answers that point at `S3` show the name of `S2`.
 - A rename changes one spot, the Speaker list in `transcript.json`; then `transcript.md`, `summary.md` and `kept.md` are rewritten, Chat, Kept answers and the Summary show the new names from the API at once, and each Chat's AI is told with its next question. (`claude --resume` keeps a session's first system prompt, so the change goes in the message: the text sent to the CLI starts with `(Speaker names changed: "Paul Christiano" is now "Paul F. Christiano". The Transcript above still has the old names; use the new ones from now on.)` and a blank line, only when names changed since that Chat's AI last heard them. The note is not saved in the Chat's messages.)
 - `200` `{ "speakers": [ <Speaker>, … ] }`, then a `speakers` event. `404` no such Episode. `409` the Transcript isn't done. `422` a Speaker id that isn't there.
@@ -314,7 +314,7 @@ Start a Chat with its first question. Body: `{ "text": "Who is the guest?", "ai"
 Rename a Chat. Body: `{ "name": "His odds" }`. Its two files are renamed (`<start time> <new name>.json` / `.md`), and Kept answers from it say the new name. `200` `{ "chat": <Chat> }`, and a `chat` event. `404` no such Episode or Chat. `422` empty name.
 
 #### `DELETE /api/episodes/{id}/chats/{chat}`
-Delete a Chat: its two files go to the macOS Trash and its helper stops (an answer being written ends there). If that fails, the web app says "Pod_Convo couldn't delete this Chat." and the Chat stays. Its Kept answers stay (they are copies). `200` `{}`, and a `chat_gone` event. `404` no such Episode or Chat.
+Delete a Chat: its two files go to the macOS Trash and its helper stops (an answer being written ends there). If that fails, the web app says "Mull couldn't delete this Chat." and the Chat stays. Its Kept answers stay (they are copies). `200` `{}`, and a `chat_gone` event. `404` no such Episode or Chat.
 
 #### `GET /api/ais`
 The AIs set up for Chats (today: Claude when `claude` is found, Codex when `codex` is) and the Default AI among them (`default_ai` in settings.json if that one is set up, else the first; `null` if none is). `200` `{ "ais": [ { "id": "claude", "name": "Claude (my login)" }, { "id": "codex", "name": "Codex (my login)" } ], "default": "claude" }`.
@@ -385,7 +385,7 @@ A one-time opening code, good for 60 s, for the launcher's new window.
 App-wide problems (spec §12), to show as a banner on every page until they go away. Each reads like every error: what happened, what to do, one button, and the raw text for **Show details**.
 
 ```json
-{ "problems": [ { "id": "disk_full", "message": "Your Mac is almost full.", "advice": "Free up 2 GB and Pod_Convo carries on by itself.", "button": "Check again", "details": "1.2 GB free on the disk that holds /Users/me/Pod_Convo." } ] }
+{ "problems": [ { "id": "disk_full", "message": "Your Mac is almost full.", "advice": "Free up 2 GB and Mull carries on by itself.", "button": "Check again", "details": "1.2 GB free on the disk that holds /Users/me/Mull." } ] }
 ```
 
 `id`, in the order they come:
@@ -482,7 +482,7 @@ Body: `{ "prompt": "<text>" }`. Writes `summary-prompt.md`; empty, or the defaul
 **Open log folder**: a Finder window with `server.log` picked (in the settings folder). `200` `{}`.
 
 #### `POST /api/quit`
-**Quit Pod_Convo**: the server stops cleanly. `200` `{}`. Open windows then show "Pod_Convo stopped." (the launcher starts it again).
+**Quit Mull**: the server stops cleanly. `200` `{}`. Open windows then show "Mull stopped." (the launcher starts it again).
 
 ### `GET /api/episodes/{id}/thumbnail.jpg`
 The Episode's saved thumbnail (`image/jpeg`), or `404`.

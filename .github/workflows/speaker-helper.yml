@@ -50,7 +50,7 @@ jobs:
           name="${{ steps.package.outputs.name }}"
           gh release create "$GITHUB_REF_NAME" "dist/$name.tar.gz" "dist/$name.tar.gz.sha256" \
             --title "Speaker-label helper ${GITHUB_REF_NAME#helper-v}" \
-            --notes "The Swift speaker-label helper Pod_Convo downloads by itself. Apple Silicon, macOS 15+." \
+            --notes "The Swift speaker-label helper Mull downloads by itself. Apple Silicon, macOS 15+." \
             --latest=false
 
       - name: Keep the build

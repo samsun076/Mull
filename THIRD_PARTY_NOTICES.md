@@ -1,11 +1,11 @@
 # Third-party notices
 
-Pod_Convo itself is MIT-licensed (see `LICENSE`). It uses or downloads the software, models and data below. Each keeps its own licence.
+Mull itself is MIT-licensed (see `LICENSE`). It uses or downloads the software, models and data below. Each keeps its own licence.
 
 There are three kinds:
 
-- **Shipped with Pod_Convo:** the built web app (`src/mull/static/`) contains code and fonts from the npm packages under "Web app". Their notices are below.
-- **Installed alongside it:** `uv` installs the Python packages from PyPI when you install Pod_Convo. Each comes with its own licence file.
+- **Shipped with Mull:** the built web app (`src/mull/static/`) contains code and fonts from the npm packages under "Web app". Their notices are below.
+- **Installed alongside it:** `uv` installs the Python packages from PyPI when you install Mull. Each comes with its own licence file.
 - **Downloaded on first use:** the speech-to-text models, the speaker-label helper and its models, and SponsorBlock data.
 
 ## Web app (shipped)
@@ -34,7 +34,7 @@ The full MIT, ISC, SIL Open Font License, Apache License 2.0 and Mozilla Public 
 
 ### yt-dlp
 
-- What: downloads the audio and details of a YouTube video. Installed as a Python package; Pod_Convo also updates it in the background.
+- What: downloads the audio and details of a YouTube video. Installed as a Python package; Mull also updates it in the background.
 - Source: https://github.com/yt-dlp/yt-dlp
 - Licence: The Unlicense (public domain), https://unlicense.org/
 - It installs `yt-dlp-ejs` (Unlicense; its bundled JavaScript parts are MIT and ISC), `mutagen` (GPL-2.0-or-later), `pycryptodomex`, `brotli`, `websockets`, `requests`, `certifi` and `curl_cffi` (see the Python table).
@@ -47,7 +47,7 @@ The full MIT, ISC, SIL Open Font License, Apache License 2.0 and Mozilla Public 
 
 ### ffmpeg (via imageio-ffmpeg)
 
-- What: turns the downloaded audio into 16 kHz mono for speech-to-text. Pod_Convo runs it as a separate program; it doesn't link to it.
+- What: turns the downloaded audio into 16 kHz mono for speech-to-text. Mull runs it as a separate program; it doesn't link to it.
 - Source: https://ffmpeg.org/ ; the binary comes inside the `imageio-ffmpeg` Python package, https://github.com/imageio/imageio-ffmpeg
 - Licence: the ffmpeg binary in `imageio-ffmpeg` is built with `--enable-gpl` (it includes x264 and x265), so it is under the GNU General Public License, version 2 or later, https://www.gnu.org/licenses/old-licenses/gpl-2.0.html . FFmpeg's source is at https://ffmpeg.org/download.html . The `imageio-ffmpeg` wrapper is BSD-2-Clause, © 2019-2025 imageio.
 
@@ -80,7 +80,7 @@ The full MIT, ISC, SIL Open Font License, Apache License 2.0 and Mozilla Public 
 
 ## Python packages (installed by uv)
 
-Every package installing Pod_Convo pulls in on a Mac with Apple Silicon, with the licence its package declares. The test `tests/test_licences.py` fails if a new one appears without a line here.
+Every package installing Mull pulls in on a Mac with Apple Silicon, with the licence its package declares. The test `tests/test_licences.py` fails if a new one appears without a line here.
 
 | Package | Version | Licence |
 |---|---|---|
@@ -158,12 +158,12 @@ Every package installing Pod_Convo pulls in on a Mac with Apple Silicon, with th
 
 ## SponsorBlock data
 
-- What: people-submitted times of sponsor reads and self-promotion in YouTube videos. Fetched at run time (one request per Summary), used only as hints for finding Ad breaks; none of it ships with Pod_Convo.
+- What: people-submitted times of sponsor reads and self-promotion in YouTube videos. Fetched at run time (one request per Summary), used only as hints for finding Ad breaks; none of it ships with Mull.
 - Source: https://sponsor.ajay.app/ (API: https://wiki.sponsor.ajay.app/w/API_Docs)
 - Licence: CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/
 - Credit: Uses SponsorBlock data from https://sponsor.ajay.app/
 
-## Speaker-label helper (`pod-convo-speakers`)
+## Speaker-label helper (`pod-convo-speakers`, its file name from before Mull was renamed)
 
 The helper is built from `helper/` and released on this repo's GitHub releases. The models are not inside it: FluidAudio downloads them from Hugging Face on first run, with no account or token.
 

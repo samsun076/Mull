@@ -7,6 +7,7 @@ Each folder has:
 - `icon.svg` is the macOS app icon on the 1024 px grid (an 824 px rounded square with room around it for the shadow).
 - `mark.svg` is the small square next to the word "Mull" in the top bar (shown at 20 px).
 - `favicon.svg` is the browser-tab icon (drawn for 16 and 32 px).
+- Mulled only: `icon-16.svg` and `icon-32.svg` are the app icon redrawn for 16 and 32 px (crisp on the pixel grid; see "Mulled at small sizes" in `preview.html`). `scripts/make-icon.sh` builds the app's icons from this folder.
 
 The colours are the app's accent orange (`#f04a24` / `#ff5c39`), fading to the logo's amber (`#ffb03a`), plus the dark UI (`#0a0a0b`).
 
