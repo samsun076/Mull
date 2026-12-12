@@ -1,7 +1,7 @@
 [project]
 name = "mull-app"
 version = "0.1.0"
-description = "Turn long YouTube podcasts into a Transcript, a Summary and a Chat, on your Mac."
+description = "Decide fast whether a YouTube video is worth your time: a Transcript, a Summary that opens with Worth it?, and a Chat, on your Mac."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]

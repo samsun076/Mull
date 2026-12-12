@@ -201,6 +201,18 @@ test('About: the version, Quit Mull, the SponsorBlock credit and the download no
   expect(sent).toContainEqual({ method: 'POST', url: '/api/quit' })
 })
 
+test('About: to update, paste the install line again (Copy copies it)', async () => {
+  const copied: string[] = []
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: async (text: string) => void copied.push(text) } })
+  await openSettings()
+  const line = 'curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh'
+  const about = screen.getByRole('region', { name: 'About' })
+  expect(await within(about).findByText(line)).toBeInTheDocument()
+  expect(within(about).queryByText(/uv tool upgrade/)).not.toBeInTheDocument()
+  await act(async () => fireEvent.click(within(about).getByRole('button', { name: 'Copy' })))
+  expect(copied).toEqual([line])
+})
+
 test('the gear in the Hub opens Settings too', async () => {
   location.hash = '#/episode/1bR0gtecoHU'
   render(<App />)
