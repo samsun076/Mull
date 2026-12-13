@@ -37,6 +37,7 @@ class Models:
         self._done: dict[str, float] = {}  # part → percent
         self._started: float | None = None
         self._error: str | None = None
+        self._stopping = threading.Event()
 
     def ready(self) -> bool:
         return bool(settings.read(self._settings_dir).get("models_ready"))
@@ -71,6 +72,11 @@ class Models:
         threading.Thread(target=self._run, name="models", daemon=True).start()
         self._publish()
 
+    def stop(self) -> None:
+        """The server is stopping: a download still running fetches no more parts and saves nothing. (A quit ends
+        it anyway; this makes a server stopped inside a running process behave the same.)"""
+        self._stopping.set()
+
     def _publish(self) -> None:
         self._events.publish("models", self.state())
 
@@ -82,6 +88,8 @@ class Models:
     def _run(self) -> None:
         try:
             for part in PARTS:
+                if self._stopping.is_set():
+                    return
                 for attempt in range(RETRIES + 1):
                     try:
                         self._fetch(part, lambda percent, part=part: self._progress(part, percent))
@@ -91,8 +99,11 @@ class Models:
                             with self._lock:
                                 self._error = f"{part}: {error}"[-2000:]
                             return
-                        time.sleep(self._retry_seconds)
+                        if self._stopping.wait(self._retry_seconds):
+                            return
                 self._progress(part, 100)
+            if self._stopping.is_set():
+                return
             settings.save(self._settings_dir, models_ready=True)
         except Exception as error:  # anything else (the disk, say): red with Retry, never stuck "downloading"
             with self._lock:

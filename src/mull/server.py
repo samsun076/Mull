@@ -335,6 +335,7 @@ def create_app(
         if steps:
             line.start(first=updates.daily)
         yield
+        models.stop()
         line.stop()
         chats.close()
 

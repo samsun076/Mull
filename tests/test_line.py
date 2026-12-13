@@ -135,11 +135,13 @@ def test_an_episode_waiting_in_line_can_be_cancelled_too(opened, ytdlp, held, ma
 
 
 def test_a_link_can_be_pasted_again_after_a_slow_cancel_left_a_folder_with_no_episode_json(
-        opened, ytdlp, held, mac, episode_folder):
+        opened, ytdlp, ran, held, mac, episode_folder):
     """A step still writing after its Episode went to the Trash (a Cancel that took too long) can leave the folder
     holding only a temp file. That folder isn't an Episode, so pasting the link again still works."""
     _, client = opened
+    held.add("1bR0gtecoHU")  # still cancellable: its Transcript step hangs until stopped
     add(client, "1bR0gtecoHU")
+    wait_for(lambda: ("1bR0gtecoHU", "transcript") in ran)
     [folder] = [path.parent for path in episode_folder.glob("*/*/episode.json")]
     assert client.post("/api/episodes/1bR0gtecoHU/cancel").status_code == 200
     folder.mkdir()
