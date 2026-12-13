@@ -93,7 +93,7 @@
       }
       section img {
         width: 100%;
-        aspect-ratio: 1.75;
+        aspect-ratio: 1.73;
         display: block;
         object-position: top;
         object-fit: cover;
@@ -145,6 +145,11 @@
         margin: 0;
         font-size: 14px;
       }
+      footer a {
+        color: #ff896c;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
       strong {
         font-weight: 600;
         color: #f2f2f3;
@@ -172,16 +177,28 @@
     </style>
   </head>
   <body>
-    <!-- The covers are original code drawings. Home was captured from Mull with a fictional library.
-         The Hub crops come from docs/design/light/shots. The silent promo edit uses only Mull UI
+    <!-- The covers are original code drawings. Signal's demo, Home and Hub views were captured
+         from Mull with a fictional podcast library. Sleeves uses Hub crops from docs/design/light/shots
+         and a silent promo edit with only Mull UI
          from frames 480–579, 760–1005 and 1166–1679 of the landscape film (see promo/CREDITS.md). -->
     <header><img src="signal/mull.svg" alt="" />Mull &nbsp;/&nbsp; Website mock-ups</header>
     <h1>Two ways into Mull.</h1>
     <main>
       <section>
+        <a href="signal/index.html">
+          <img src="shots/signal-desktop.webp" alt="" />
+          <h2>Signal <span>Dave’s pick</span></h2></a
+        >
+        <p>Watch Mull find the best four minutes in a 2-hour, 47-minute podcast, then ask about the episode.</p>
+        <nav aria-label="Signal">
+          <a href="signal/index.html">Open page →</a><a href="shots/signal-desktop.webp">Desktop</a
+          ><a href="shots/signal-phone.webp">Phone</a>
+        </nav>
+      </section>
+      <section>
         <a href="sleeves/index.html">
           <img src="shots/sleeves-desktop.webp" alt="" />
-          <h2>Sleeves <span>Designer’s pick</span></h2></a
+          <h2>Sleeves</h2></a
         >
         <p>Pick a talk from an illustrated watchlist and follow it from the first verdict to a Kept answer.</p>
         <nav aria-label="Sleeves">
@@ -189,22 +206,11 @@
           ><a href="shots/sleeves-phone.webp">Phone</a>
         </nav>
       </section>
-      <section>
-        <a href="signal/index.html">
-          <img src="shots/signal-desktop.webp" alt="" />
-          <h2>Signal</h2></a
-        >
-        <p>An orange waveform frames Mull’s pitch. Explore Home, then switch between the verdict, Chat and Kept.</p>
-        <nav aria-label="Signal">
-          <a href="signal/index.html">Open page →</a><a href="shots/signal-desktop.webp">Desktop</a
-          ><a href="shots/signal-phone.webp">Phone</a>
-        </nav>
-      </section>
     </main>
     <footer>
       <p>
-        <strong>My pick is Sleeves.</strong> You can see a 43-minute talk turn into four minutes worth watching before
-        you scroll.
+        <strong>Signal in motion.</strong> <a href="shots/signal-waveform.mp4">Watch the waveform scan</a> (4 seconds).
+        With reduced motion, Signal opens with the best part already lit.
       </p>
       <p>
         Both pages work offline. The demo is a silent 24-second cut. Install copies the README command to your
