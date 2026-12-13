@@ -9,7 +9,7 @@
       content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; style-src 'unsafe-inline'; font-src 'self' file:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     />
     <link rel="icon" href="mull.svg" />
-    <title>Mull for Mac · Know what’s worth watching</title>
+    <title>Mull for Mac · Decide what to hear. Talk to the podcast.</title>
     <style>
       @font-face {
         font-family: Inter;
@@ -485,12 +485,10 @@
         position: relative;
         isolation: isolate;
         text-align: center;
-        overflow: clip;
-        padding: clamp(40px, 4.25vw, 72px) 0 clamp(50px, 5.5vw, 92px);
-        background: radial-gradient(ellipse 65% 30% at 52% 74%, #ff5c3908, transparent);
+        padding: clamp(60px, 6.3vw, 98px) 0 58px;
       }
       h1 {
-        font-size: clamp(56px, 6.15vw, 94px);
+        font-size: clamp(58px, 6.35vw, 100px);
         letter-spacing: -0.023em;
         line-height: 1.01;
       }
@@ -514,286 +512,53 @@
         margin-top: 17px;
         font-size: 12px;
       }
-      .window canvas {
-        position: absolute;
-        inset: 0 -1px;
-        width: calc(100% + 2px);
-        height: 100%;
-      }
-      @media (max-width: 560px) {
-        nav .links a[href="#how"] {
-          display: none;
-        }
-      }
-
-      .timeline {
-        --start: calc(6138 / 10020 * 100%);
-        --duration: calc(240 / 10020 * 100%);
-        width: min(90%, 1380px);
-        margin: 76px auto 0;
-        position: relative;
-        font: 500 11px/1 var(--mono);
-        color: var(--muted);
-        letter-spacing: 0.02em;
-      }
       .wave {
-        position: relative;
-        height: clamp(120px, 11.5vw, 185px);
-        isolation: isolate;
-      }
-      .wave:before {
-        content: "";
+        width: min(30vw, calc(50vw - 180px));
         position: absolute;
-        inset: 0;
-        background:
-          linear-gradient(90deg, #ff5c3933, #ff764980, #ff5c3933) center/100% 1px no-repeat,
-          radial-gradient(ellipse 70% 36% at center, #ff5c390f, transparent);
+        top: 50%;
+        transform: translateY(-54%);
+        z-index: -1;
+        background: radial-gradient(ellipse 65% 50% at 22% 50%, #ff4c142b, transparent);
       }
-      .bars,
       .wave canvas {
-        width: 100%;
-        height: 100%;
         display: block;
+        width: 100%;
+        mask-image: linear-gradient(90deg, black 22%, transparent 100%);
       }
-      .window {
-        position: absolute;
+      .left {
         left: 0;
+      }
+      .right {
         right: 0;
-        inset-block: 0;
-        background: linear-gradient(#ff854126, #ff5c393b, #ff854111);
-        border-inline: 1px solid #ff9a65;
-        box-shadow:
-          0 0 20px #ff5c3970,
-          inset 0 0 8px #ff5c3980;
       }
-      .window:before,
-      .window:after {
+      .right canvas {
+        transform: scaleX(-1);
+      }
+      .right {
+        background-position: right;
+        background: radial-gradient(ellipse 65% 50% at 78% 50%, #ff4c142b, transparent);
+      }
+      .wave span {
+        position: absolute;
+        top: 13%;
+        left: 27%;
+        transform: translateX(-50%);
+        font: 500 11px var(--mono);
+        color: #ffab97;
+        letter-spacing: 0.04em;
+      }
+      .right span {
+        left: 73%;
+      }
+      .wave span:after {
         content: "";
-        width: 5px;
-        height: 5px;
-        border-radius: 99px;
-        background: #ffdbb3;
-        position: absolute;
-        top: -2px;
-        box-shadow: 0 0 14px 2px #ff5c39;
-      }
-      .window:before {
-        left: -3px;
-      }
-      .window:after {
-        right: -3px;
-      }
-      .found {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: var(--start);
-        width: var(--duration);
-      }
-      .found:before {
-        content: "";
-        position: absolute;
-        inset: -28% -12vw;
-        background: radial-gradient(ellipse at center, #ff6f258c, rgba(255, 77, 25, 0.21) 26%, transparent 68%);
-        mix-blend-mode: screen;
-        pointer-events: none;
-      }
-      .timestamp {
         position: absolute;
         left: 50%;
-        bottom: calc(100% + 12px);
-        transform: translateX(-50%);
-        white-space: nowrap;
-        border-radius: 9px;
-        color: #ffe3cb;
-        font: 600 13px Inter;
-        letter-spacing: -0.025em;
-        background: linear-gradient(140deg, #522417, #2b1512);
-        padding: 10px 14px;
-        box-shadow:
-          0 0 0 1px #ff885570,
-          0 4px 24px #ff5c392e,
-          inset 0 1px 2px #ffab9726;
-        gap: 7px;
-      }
-      .timestamp svg {
-        color: #ff8357;
-        width: 12px;
-        height: 12px;
-      }
-      .timestamp span {
-        color: #ffab97;
-        font: 500 12px var(--mono);
-        margin-left: 4px;
-      }
-      .timestamp:hover {
-        color: white;
-        background: #562214;
-      }
-      .ticks {
-        display: flex;
-        justify-content: space-between;
-        position: relative;
-        margin-top: 12px;
-        border-top: 1px solid #ffffff17;
-        padding-top: 17px;
-      }
-      .ticks:before {
-        content: "";
-        position: absolute;
-        inset: 0 0 auto;
-        height: 5px;
-        background: linear-gradient(90deg, #ffffff30 1px, transparent 1px) 0 0 / calc(100% / 167) 100%;
-      }
-      .ticks span:not(:first-child, :last-child) {
-        position: absolute;
-        left: calc(30 / 167 * 100% * var(--n));
-        transform: translateX(-50%);
-      }
-      .ticks span:nth-child(2) {
-        --n: 1;
-      }
-      .ticks span:nth-child(3) {
-        --n: 2;
-      }
-      .ticks span:nth-child(4) {
-        --n: 3;
-      }
-      .ticks span:nth-child(5) {
-        --n: 4;
-      }
-      .ticks span:last-child {
-        color: var(--ink);
-      }
-      @media (prefers-reduced-motion: no-preference) {
-        .bars {
-          animation: draw 0.8s cubic-bezier(0.25, 0.65, 0.35, 1) both;
-        }
-        .bars canvas {
-          animation: breathe 4s ease-in-out 2s infinite alternate;
-        }
-        .beam {
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          animation: scan 1.45s 0.28s ease both;
-        }
-        .beam::before {
-          content: "";
-          position: absolute;
-          left: 0;
-          top: -5%;
-          height: 110%;
-          width: 1px;
-          background: linear-gradient(transparent, #ffca8e 20%, #fff 50%, #ffca8e 80%, transparent);
-          box-shadow:
-            0 0 9px #ffa838,
-            0 0 40px 5px #ff5c39;
-        }
-        .found {
-          animation: light 0.32s 1.65s both;
-        }
-        .timestamp {
-          animation: pop 0.35s 1.78s cubic-bezier(0.2, 0.8, 0.4, 1.2) both;
-        }
-        @keyframes draw {
-          from {
-            clip-path: inset(0 100% 0 0);
-          }
-          to {
-            clip-path: inset(0);
-          }
-        }
-        @keyframes scan {
-          0% {
-            transform: translateX(0);
-            opacity: 0;
-          }
-          10% {
-            opacity: 1;
-          }
-          67% {
-            transform: translateX(100%);
-          }
-          94% {
-            opacity: 1;
-          }
-          100% {
-            transform: translateX(calc(var(--start) + var(--duration) / 2));
-            opacity: 0;
-          }
-        }
-        @keyframes light {
-          from {
-            opacity: 0;
-          }
-          to {
-            opacity: 1;
-          }
-        }
-        @keyframes breathe {
-          to {
-            transform: scaleY(0.95);
-          }
-        }
-        @keyframes pop {
-          from {
-            opacity: 0;
-            transform: translate(-50%, 8px) scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: translateX(-50%);
-          }
-        }
-      }
-      @media (max-width: 760px) {
-        .ticks span:nth-child(even):not(:last-child) {
-          display: none;
-        }
-        .ticks {
-          font-size: 10px;
-        }
-        .ticks:before {
-          background-size: calc(100% / 83.5) 100%;
-        }
-        .timestamp {
-          font-size: 12px;
-          padding: 9px 10px;
-          gap: 4px;
-        }
-        .timestamp span {
-          font-size: 11px;
-        }
-        .timeline {
-          margin-top: 68px;
-        }
-      }
-      @media (max-width: 560px) {
-        .hero {
-          padding: 44px 0;
-        }
-        .hero h1 {
-          font-size: 10vw;
-        }
-        .lead {
-          font-size: 16px;
-          margin: 18px auto 23px;
-        }
-        small {
-          font-size: 10px;
-        }
-        .wave {
-          height: 110px;
-        }
-        .ticks {
-          font-size: 9px;
-        }
-      }
-      @media (max-width: 360px) {
-        .ticks span:nth-child(5) {
-          display: none;
-        }
+        top: calc(100% + 7px);
+        height: min(18vw, calc(30vw - 106px));
+        width: 1px;
+        background: linear-gradient(#ff5c39, #ffddab, transparent);
+        box-shadow: 0 0 14px 1px #ff5c3944;
       }
       .home {
         display: block;
@@ -823,62 +588,6 @@
       }
       h2 span {
         color: var(--muted);
-      }
-      .showcase {
-        display: grid;
-        grid-template-columns: 0.95fr 1.45fr;
-        align-items: center;
-        gap: 6%;
-        margin-top: 54px;
-      }
-      .choices button {
-        border-left: 2px solid transparent;
-        width: 100%;
-        padding: 18px 0 18px 22px;
-        align-items: flex-start;
-        gap: 16px;
-        text-align: left;
-        justify-content: flex-start;
-        color: var(--muted);
-      }
-      .choices strong {
-        display: block;
-        font: 700 24px/1.12 var(--display);
-        letter-spacing: -0.025em;
-        margin-bottom: 7px;
-      }
-      .choices .num {
-        font: 500 14px/1.9 var(--mono);
-      }
-      .choices button:is([aria-pressed="true"], :hover) strong {
-        color: var(--ink);
-      }
-      .choices [aria-pressed="true"] {
-        background: linear-gradient(90deg, #ff5c3912, transparent);
-      }
-      .choices [aria-pressed="true"] .num {
-        color: var(--accent);
-      }
-      #preview {
-        display: grid;
-        width: 100%;
-        place-items: center;
-        background: radial-gradient(at 12% 4%, #532318, transparent 68%), linear-gradient(140deg, #1c141c, #17171f);
-        border: 1px solid var(--line);
-        border-radius: 22px;
-        overflow: hidden;
-        padding: 6% 4%;
-      }
-      #preview img {
-        grid-area: 1/1;
-        opacity: 0;
-        border-radius: 14px;
-        box-shadow:
-          0 0 0 1px #ffffff28,
-          0 24px 42px #0007;
-      }
-      #preview img.active {
-        opacity: 1;
       }
       #how,
       #faq {
@@ -911,13 +620,84 @@
         width: 100px;
         margin: 0 auto 15px;
       }
+      @media (max-width: 980px) {
+        .wave {
+          width: 21vw;
+        }
+        .wave span {
+          display: none;
+        }
+      }
+      @media (max-width: 800px) {
+        .steps {
+          display: flex;
+          flex-direction: column;
+          gap: 30px;
+          margin-top: 32px;
+        }
+        .steps {
+          gap: 36px;
+        }
+        article svg {
+          margin-bottom: 6px;
+        }
+        .hero {
+          padding: 58px 0 40px;
+        }
+        h1 {
+          font-size: 9vw;
+        }
+        .wave {
+          top: 31%;
+          width: 16vw;
+          opacity: 0.6;
+        }
+        .github {
+          padding-left: 0;
+          border: none;
+        }
+      }
+      @media (max-width: 560px) {
+        .hero {
+          padding: 75px 0 36px;
+        }
+        h1 {
+          font-size: 9.85vw;
+        }
+        .lead {
+          margin: 20px auto 24px;
+          font-size: 16px;
+        }
+        small {
+          font-size: 10px;
+        }
+        .wave {
+          top: 10%;
+          width: 51vw;
+          transform: translateY(-50%) scaleY(0.38);
+        }
+        .home {
+          width: calc(100% - 24px);
+          padding: 3px;
+          border-radius: 12px;
+        }
+        .home:before {
+          inset: -12% -2%;
+        }
+        .home img {
+          border-radius: 9px;
+        }
+        .label {
+          font-size: 11px;
+        }
+      }
       .problem {
         display: grid;
         grid-template-columns: 44% 50%;
         gap: 6%;
         align-items: center;
         padding: var(--gap) 0;
-        border-block: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
       }
       .queue {
         width: 92%;
@@ -1011,6 +791,9 @@
         font: 500 6.8cqw var(--mono);
         letter-spacing: -0.05em;
       }
+      .problem strong {
+        color: var(--ink);
+      }
       .problem h2 {
         font-size: clamp(34px, 4.3vw, 60px);
       }
@@ -1018,37 +801,6 @@
         margin: 22px 0 0;
         text-wrap: pretty;
         max-width: 25em;
-      }
-      .short {
-        margin-top: 32px;
-        color: var(--muted);
-      }
-      .home {
-        margin-top: 45px;
-        width: 100%;
-      }
-      .choices {
-        position: relative;
-      }
-
-      .choices:before,
-      .choices:after {
-        content: "";
-        position: absolute;
-        left: 0;
-        width: 2px;
-        height: 100%;
-        top: 0;
-        background: var(--line);
-      }
-      .choices:after {
-        background: var(--accent);
-        transform: translateY(var(--tab-y, 0));
-        height: var(--tab-height, 33.33%);
-      }
-
-      #preview img {
-        overflow: hidden;
       }
       .command .cta {
         min-width: 108px;
@@ -1062,27 +814,6 @@
         }
         .episode:hover {
           translate: 0 -7px;
-        }
-        .choices:after {
-          transition:
-            transform 0.25s ease,
-            height 0.25s ease;
-        }
-        .choices button {
-          transition: color 0.2s ease;
-        }
-        #preview img.active {
-          animation: slide 0.28s ease-out;
-        }
-        @keyframes slide {
-          from {
-            opacity: 0;
-            transform: translateX(var(--direction, 0));
-          }
-          to {
-            opacity: 1;
-            transform: none;
-          }
         }
         .done svg {
           animation: tick 0.24s;
@@ -1108,16 +839,6 @@
           transform: none;
         }
       }
-      @media (max-width: 980px) {
-        .showcase {
-          gap: 3%;
-          grid-template-columns: 1fr 1.2fr;
-        }
-        .choices button {
-          padding-left: 12px;
-          gap: 10px;
-        }
-      }
       @media (max-width: 800px) {
         .problem {
           display: flex;
@@ -1134,47 +855,223 @@
         .queue {
           max-width: 490px;
         }
-        .showcase,
-        .steps {
-          display: flex;
-          flex-direction: column;
-          gap: 30px;
-          margin-top: 32px;
+      }
+      .jobs {
+        display: grid;
+        grid-template-columns: 0.8fr 1.2fr;
+        column-gap: 4%;
+        margin-top: 54px;
+      }
+      .jobs article {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 3;
+        min-width: 0;
+      }
+      .jobs h3 {
+        font-size: clamp(30px, 3.2vw, 42px);
+        color: var(--accent);
+      }
+      .jobs p {
+        font-size: 17px;
+        margin: 16px 0 28px;
+        max-width: 35em;
+      }
+      .jobs strong {
+        color: var(--ink);
+      }
+      .stage {
+        display: grid;
+        align-items: center;
+        background:
+          radial-gradient(ellipse at 20% 0%, #472416, transparent 68%), linear-gradient(140deg, #20171c, #17171f);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 6%;
+        overflow: hidden;
+      }
+      .talk .stage {
+        grid-template-rows: auto 1fr;
+        padding: 4%;
+        gap: 18px;
+        background:
+          radial-gradient(ellipse at 68% 0%, #69331f, transparent 78%), linear-gradient(140deg, #1d1919, #1b171d);
+      }
+      .stage .zoom {
+        width: 100%;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+      }
+      .stage picture {
+        grid-area: 1/1;
+        width: 100%;
+      }
+      .stage img {
+        border-radius: 12px;
+        box-shadow:
+          0 0 0 1px #ffffff28,
+          0 18px 35px #0006;
+      }
+      #conversation picture:not(.active) {
+        display: none;
+      }
+      #conversation picture:last-child {
+        width: 79%;
+      }
+      .switch {
+        display: flex;
+        justify-self: center;
+        background: #0a0a0b99;
+        border-radius: 99px;
+        padding: 4px;
+        position: relative;
+        border: 1px solid var(--line);
+      }
+      .switch button {
+        width: 86px;
+        height: 36px;
+        border-radius: 99px;
+        font-size: 14px;
+        font-weight: 600;
+        position: relative;
+        color: var(--ink);
+      }
+      .switch:before {
+        content: "";
+        position: absolute;
+        inset: 4px 50% 4px 4px;
+        background: var(--ink);
+        border-radius: 99px;
+      }
+      .switch:has(button:last-child[aria-pressed="true"]):before {
+        transform: translateX(100%);
+      }
+      .switch [aria-pressed="true"] {
+        color: var(--bg);
+      }
+      .short {
+        margin-top: 32px;
+      }
+      @media (max-width: 930px) {
+        .jobs {
+          grid-template-columns: 1fr;
+          row-gap: 48px;
+          margin-top: 40px;
         }
-        .steps {
-          gap: 36px;
+        .jobs article {
+          display: block;
         }
-        article svg {
-          margin-bottom: 6px;
+        .jobs p {
+          margin-bottom: 22px;
         }
-        .github {
-          padding-left: 0;
-          border: none;
+        .stage {
+          padding: 4%;
+        }
+        .decide .stage {
+          max-width: 600px;
         }
       }
       @media (max-width: 560px) {
-        .home {
-          padding: 3px;
-          border-radius: 12px;
+        .jobs p {
+          font-size: 16px;
         }
-        .home img {
-          border-radius: 9px;
+        .talk .stage {
+          gap: 14px;
         }
-        .choices button {
-          font-size: 15px;
+        .stage {
+          border-radius: 15px;
         }
-        #preview {
-          padding: 4% 2%;
-          border-radius: 13px;
-        }
-        #preview img {
+        .stage img {
           border-radius: 8px;
         }
-        .label {
-          font-size: 11px;
+        #conversation picture:last-child {
+          width: 100%;
         }
-        .example h2 {
-          font-size: clamp(28px, 7.8vw, 38px);
+        #conversation {
+          aspect-ratio: 404/380;
+        }
+        .switch button {
+          height: 38px;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .wave canvas {
+          animation:
+            draw-in 1s cubic-bezier(0.18, 0.55, 0.35, 1) both,
+            breathe 4.6s 1s ease-in-out infinite alternate;
+        }
+        /* Both canvases draw from the outside edge. The right is mirrored. */
+        @keyframes draw-in {
+          from {
+            clip-path: inset(0 100% 0 0);
+            opacity: 0.3;
+          }
+          to {
+            clip-path: inset(0);
+            opacity: 1;
+          }
+        }
+        @keyframes breathe {
+          to {
+            scale: 1 0.94;
+          }
+        }
+        .wave span {
+          --sweep: -5vw;
+          animation: mark 0.85s 0.38s cubic-bezier(0.25, 0.8, 0.32, 1) both;
+        }
+        .right span {
+          --sweep: 5vw;
+          animation-delay: 0.5s;
+        }
+        @keyframes mark {
+          from {
+            opacity: 0;
+            translate: var(--sweep) 0;
+          }
+          to {
+            opacity: 1;
+            translate: 0 0;
+          }
+        }
+        .switch:before {
+          transition: transform 0.22s ease;
+        }
+        .switch button {
+          transition: color 0.22s ease;
+        }
+        #conversation picture.active {
+          animation: slide 0.24s ease-out;
+        }
+        #conversation picture:first-child {
+          --from: -12px;
+        }
+        #conversation picture:last-child {
+          --from: 12px;
+        }
+        @keyframes slide {
+          from {
+            opacity: 0.25;
+            translate: var(--from) 0;
+          }
+          to {
+            opacity: 1;
+            translate: 0 0;
+          }
+        }
+        .arrive {
+          animation: arrive 0.5s ease-out;
+        }
+        @keyframes arrive {
+          from {
+            opacity: 0.35;
+            translate: 0 12px;
+          }
+          to {
+            opacity: 1;
+            translate: 0 0;
+          }
         }
       }
     </style>
@@ -1183,7 +1080,7 @@
     <nav class="wrap">
       <a class="logo" href="#top"><img src="mull.svg" alt="" />Mull</a>
       <div class="links">
-        <a href="#example" class="example-link">The episode</a><a href="#how">How it works</a><a href="#faq">FAQ</a
+        <a href="#how">How it works</a><a href="#faq">FAQ</a
         ><a class="github" href="https://github.com/samsun076/Mull"
           >GitHub
           <svg
@@ -1201,10 +1098,12 @@
     </nav>
     <main>
       <section class="hero">
+        <div class="wave left" aria-hidden="true"><canvas></canvas><span>08:12</span></div>
+        <div class="wave right" aria-hidden="true"><canvas></canvas><span>12:08</span></div>
         <div class="wrap">
-          <h1>Hours of podcasts.<br /><em>Minutes to decide.</em></h1>
+          <h1>Too much to watch.<br /><em>Mull it over first.</em></h1>
           <p class="lead">
-            Paste a YouTube link. See if the episode is worth your time, jump to the best part, or ask it anything.
+            Paste a YouTube link to a three-hour podcast. Decide if it’s worth a listen, or talk to it instead.
           </p>
           <div class="actions">
             <button class="cta" title="Copy the install command for Terminal">
@@ -1237,27 +1136,15 @@
           </div>
           <small>Free &amp; open source · Apple Silicon · macOS 15+</small>
         </div>
-
-        <figure class="timeline" aria-label="Mull finds the best four minutes in a two-hour, 47-minute podcast.">
-          <div class="wave">
-            <div class="bars"><canvas aria-hidden="true"></canvas></div>
-            <div class="beam"></div>
-            <div class="found">
-              <div class="window"></div>
-              <a href="#example" class="timestamp" aria-label="See the best part from 1:42:18 to 1:46:18">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M1 9h3v6H1zM7 3h3v18H7zM13 6h3v12h-3zM19 9h3v6h-3z" />
-                </svg>
-                Best part <span>1:42:18 – 1:46:18</span>
-              </a>
-            </div>
-          </div>
-          <div class="ticks" aria-hidden="true">
-            <span>0:00</span><span>0:30:00</span><span>1:00:00</span><span>1:30:00</span><span>2:00:00</span
-            ><span>2:47:00</span>
-          </div>
-        </figure>
       </section>
+      <button class="home zoom" aria-label="Enlarge Mull Home">
+        <img
+          src="home.webp"
+          width="1280"
+          height="805"
+          alt="Mull Home shows three long podcasts, including the verdict Watch the best part for Why One Train Sounds Like Two."
+        />
+      </button>
       <section class="problem wrap" id="problem">
         <div class="queue">
           <div class="pile">
@@ -1283,68 +1170,63 @@
           <p class="lead">
             Three podcasts you meant to get to. Now a friend sends another with “You have to hear this.”
           </p>
-          <p class="lead">
-            Mull tells you which ones deserve the full listen, where to jump in, and when the TL;DR is enough.
-          </p>
+          <p class="lead">You don’t have to listen to every episode. <strong>Ask it what you came for.</strong></p>
         </div>
       </section>
       <section class="wrap example" id="example">
-        <span class="label">Lantern Mile Podcast &nbsp; / &nbsp; 2:47:00</span>
-        <h2>One train. Two whistles.<br /><span>Four minutes explain it.</span></h2>
-        <div class="showcase">
-          <div class="choices">
-            <button aria-pressed="true" aria-controls="preview">
-              <span class="num">01</span
-              ><span
-                ><strong>Worth it?</strong
-                ><span
-                  >The verdict points to 1:42:18. In four minutes you hear the same train from the valley floor and the
-                  ridge.</span
-                ></span
-              ></button
-            ><button aria-pressed="false" aria-controls="preview">
-              <span class="num">02</span
-              ><span
-                ><strong>Ask in Chat.</strong
-                ><span
-                  >“Where does the second whistle come from?” The answer links straight to the guest’s
-                  explanation.</span
-                ></span
-              ></button
-            ><button aria-pressed="false" aria-controls="preview">
-              <span class="num">03</span
-              ><span
-                ><strong>Keep going.</strong
-                ><span
-                  >Ask follow-ups, read the full Summary or search the Transcript. Save an answer to Kept and its links
-                  come with it.</span
-                ></span
-              >
-            </button>
-          </div>
-          <button class="zoom" aria-label="Enlarge example" id="preview" aria-live="polite">
-            <img
-              src="verdict.webp"
-              class="active"
-              width="590"
-              height="408"
-              alt="Worth it? recommends the four minutes from 1:42:18 to 1:46:18 in Why One Train Sounds Like Two."
-            />
-            <img
-              src="chat.webp"
-              width="718"
-              height="310"
-              aria-hidden="true"
-              alt="Chat explains how the whistle echoes off a cliff, with links to 1:42:18 and 1:44:36."
-            />
-            <img
-              src="kept.webp"
-              width="590"
-              height="322"
-              aria-hidden="true"
-              alt="The Kept tab saves the question, the explanation and both times."
-            />
-          </button>
+        <span class="label">Lantern Mile Podcast &nbsp;/&nbsp; 2:47:00</span>
+        <h2>Why does one train sound like two?</h2>
+        <div class="jobs">
+          <article class="decide">
+            <h3>Decide.</h3>
+            <p>
+              <strong>Worth it?</strong> tells you when the TL;DR is enough and when to listen in full. Here, skip to
+              the four-minute sound test at 1:42:18.
+            </p>
+            <div class="stage">
+              <button class="zoom" aria-label="Enlarge the verdict">
+                <picture
+                  ><source media="(max-width:560px)" srcset="verdict-narrow.webp" width="444" height="376" />
+                  <img
+                    src="verdict.webp"
+                    width="590"
+                    height="408"
+                    alt="Worth it? recommends the four minutes from 1:42:18 to 1:46:18 in Why One Train Sounds Like Two."
+                /></picture>
+              </button>
+            </div>
+          </article>
+          <article class="talk">
+            <h3>Talk to it.</h3>
+            <p>
+              Ask the podcast anything in <strong>Chat</strong>. Follow up with “How did Mara test that?” Every answer
+              links to the moment it came from. Save it to <strong>Kept</strong> and the links come too.
+            </p>
+            <div class="stage">
+              <div class="switch" role="group" aria-label="Conversation screenshots">
+                <button aria-controls="conversation" aria-pressed="true">Chat</button>
+                <button aria-controls="conversation" aria-pressed="false">Kept</button>
+              </div>
+              <button id="conversation" class="zoom" aria-label="Enlarge Chat">
+                <picture class="active"
+                  ><source media="(max-width:560px)" srcset="chat-narrow.webp" width="404" height="380" />
+                  <img
+                    src="chat.webp"
+                    width="718"
+                    height="310"
+                    alt="Chat explains why the whistle sounds twice, linking to Mara’s explanation at 1:42:18 and the ridge recording at 1:44:36."
+                /></picture>
+                <picture aria-hidden="true"
+                  ><source media="(max-width:560px)" srcset="kept-narrow.webp" width="444" height="300" />
+                  <img
+                    src="kept.webp"
+                    width="590"
+                    height="322"
+                    alt="The Kept tab saves the question, the explanation and both times."
+                /></picture>
+              </button>
+            </div>
+          </article>
         </div>
         <p class="short">Short videos work too. Try a 20‑minute keynote.</p>
       </section>
@@ -1402,14 +1284,6 @@
           Built with FastAPI and React. Sign in with the Claude or ChatGPT plan you already use. No API key or extra
           bill.
         </p>
-        <button class="home zoom" aria-label="Enlarge Mull Home">
-          <img
-            src="home.webp"
-            width="1280"
-            height="805"
-            alt="Mull Home shows three long podcasts, including the verdict Watch the best part for Why One Train Sounds Like Two."
-          />
-        </button>
       </section>
       <section class="wrap split" id="faq">
         <h2>Questions</h2>
@@ -1455,8 +1329,8 @@
       </section>
       <section class="install wrap" id="install">
         <img src="mull.svg" alt="" width="100" height="100" />
-        <h2>Mull it over first.</h2>
-        <p>Install on your Mac. Paste this line into Terminal, then open Mull from Spotlight.</p>
+        <h2>Get Mull for Mac.</h2>
+        <p>Paste this line into Terminal, then open Mull from Spotlight.</p>
         <div class="command">
           <code>curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh</code>
           <button class="cta" aria-label="Copy install command">
@@ -1568,87 +1442,45 @@
       document.querySelectorAll(".zoom").forEach(
         (button) =>
           (button.onclick = () => {
-            const shot = button.querySelector("img.active") || button.querySelector("img");
+            const shot = button.querySelector("picture.active img") || button.querySelector("img");
             const enlarged = detail.querySelector("img");
-            enlarged.src = shot.src;
+            enlarged.src = shot.currentSrc || shot.src;
             enlarged.alt = shot.alt;
             detail.showModal();
             detail.scrollLeft = 0;
           }),
       );
       detail.onclick = () => detail.close();
-      const choices = document.querySelectorAll(".choices button");
-      const shots = document.querySelectorAll("#preview img");
-      const rail = document.querySelector(".choices");
-      const preview = document.querySelector("#preview");
-      let active = 0;
-      function alignRail() {
-        const button = choices[active];
-        rail.style.setProperty("--tab-y", button.offsetTop + "px");
-        rail.style.setProperty("--tab-height", button.offsetHeight + "px");
-      }
-      choices.forEach(
-        (button, i) =>
-          (button.onclick = () => {
-            preview.style.setProperty("--direction", i > active ? "16px" : "-16px");
-            active = i;
-            alignRail();
-            choices.forEach((b, n) => b.setAttribute("aria-pressed", i === n));
-            shots.forEach((s, n) => {
-              s.classList.toggle("active", n === i);
-              s.setAttribute("aria-hidden", i !== n);
-            });
-          }),
-      );
-      new ResizeObserver(alignRail).observe(rail);
-
-      // Draw once per size. Only the scan, selection opacity and vertical scale move.
-      const wave = document.querySelector(".wave");
-      const bars = wave.querySelector("canvas");
-      const bright = document.createElement("canvas");
-      wave.querySelector(".window").append(bright);
-      function renderWave() {
-        const w = wave.clientWidth,
-          h = wave.clientHeight;
-        const ratio = Math.min(devicePixelRatio, 2);
-        const selection = wave.querySelector(".found").getBoundingClientRect();
-        const start = selection.left - wave.getBoundingClientRect().left,
-          range = selection.width;
-        function context(canvas, width) {
-          canvas.width = Math.round(width * ratio);
-          canvas.height = Math.round(h * ratio);
-          const ctx = canvas.getContext("2d");
-          ctx.scale(ratio, ratio);
-          return ctx;
-        }
-        const ctx = context(bars, w),
-          selected = context(bright, range);
-        selected.translate(-start, 0);
-        const grad = ctx.createLinearGradient(0, 0, 0, h);
-        ["#9e331c", "#ff5c39", "#ff945f", "#ff5c39", "#9e331c"].forEach((color, i) => grad.addColorStop(i / 4, color));
-        ctx.fillStyle = grad;
-        selected.fillStyle = "#ffdf94";
-        let seed = 1471;
+      document.querySelectorAll("canvas").forEach((canvas, index) => {
+        const ctx = canvas.getContext("2d");
+        canvas.width = 900;
+        canvas.height = 780;
+        ctx.scale(2, 2);
+        let seed = 126 + index;
         const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        const step = w < 620 ? 2.25 : 3.25;
-        for (let x = 0; x < w; x += step) {
-          const t = x / w;
-          const envelope =
-            (0.3 + 0.7 * Math.abs(Math.sin(12 * Math.PI * t + 0.35 * Math.cos(30 * t)))) *
-            (0.4 + 0.6 * Math.abs(Math.sin(43 * t + Math.cos(115 * t))));
-          const size = Math.min(
-            0.98,
-            0.045 +
-              envelope * (0.32 + random() * 0.86) +
-              0.35 * Math.exp(-(((x - start - range * 0.5) / range) ** 2) * 2),
-          );
-          ctx.globalAlpha = (0.28 + random() * 0.48) * Math.min(1, 0.3 + 15 * Math.min(t, 1 - t));
-          for (const pen of [ctx, selected]) pen.fillRect(x, ((1 - size) * h) / 2, step * 0.57, size * h);
+        for (let i = 0; i < 140; i++) {
+          const x = i * 3.4;
+          const peak = (c, w) => Math.exp(-(((x - c) / w) ** 2));
+          const h =
+            (5 + peak(120, 45) * 62 + peak(32, 50) * 37 + peak(206, 27) * 33 + peak(286, 35) * 12) *
+            (0.32 + random() ** 2 * 1.4) *
+            (0.86 + 0.22 * Math.sin(x / 7 + index));
+          const grad = ctx.createLinearGradient(0, 195 - h, 0, 195 + h);
+          grad.addColorStop(0, "#ee361b");
+          grad.addColorStop(0.35, "#ff7132");
+          grad.addColorStop(0.5, "#ffc689");
+          grad.addColorStop(0.65, "#ff7635");
+          grad.addColorStop(1, "#c22c1d");
+          ctx.globalAlpha = 0.4 + random() * 0.6;
+          ctx.fillStyle = grad;
+          ctx.fillRect(x, 195 - h, 1.65, 2 * h);
+          ctx.fillStyle = "#ff7943";
+          for (let k = 0; k < 14; k++) {
+            ctx.globalAlpha = random() * 0.75;
+            ctx.fillRect(x, 195 + (random() - 0.5) * (h * 4 + 135), 1, 1);
+          }
         }
-      }
-      new ResizeObserver(renderWave).observe(wave);
-      renderWave();
-
+      });
       const total = document.querySelector("#total");
       const motion = matchMedia("(prefers-reduced-motion: no-preference)");
       const duration = Array.from(document.querySelectorAll(".duration"), (d) =>
@@ -1668,6 +1500,28 @@
         requestAnimationFrame(update);
       });
       counter.observe(total);
+      const views = document.querySelectorAll(".switch button");
+      const shots = document.querySelectorAll("#conversation picture");
+      views.forEach((button, index) => {
+        button.onclick = () => {
+          views.forEach((view, i) => view.setAttribute("aria-pressed", i === index));
+          shots.forEach((shot, i) => {
+            shot.classList.toggle("active", i === index);
+            shot.setAttribute("aria-hidden", i !== index);
+          });
+          document.querySelector("#conversation").setAttribute("aria-label", "Enlarge " + button.textContent);
+        };
+      });
+      const reveal = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          reveal.unobserve(entry.target);
+          if (motion.matches) entry.target.classList.add("arrive");
+        }
+      });
+      document
+        .querySelectorAll(".problem, .example > h2, .jobs article, #how, #faq, .install")
+        .forEach((section) => reveal.observe(section));
     </script>
   </body>
 </html>
