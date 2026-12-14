@@ -36,7 +36,7 @@ export function TimeChip({
         onMouseLeave={hide}
         onFocus={show}
         onBlur={hide}
-        className="inline-flex h-chip-height items-center gap-0.5 rounded-chip bg-chip pr-chip-right pl-chip-left font-mono text-chip font-medium whitespace-nowrap text-chip-foreground hover:bg-primary hover:text-primary-foreground"
+        className="inline-flex h-chip-height items-center gap-0.5 rounded-chip bg-chip pr-chip-right pl-chip-left font-mono text-time-chip font-medium whitespace-nowrap text-chip-foreground hover:bg-primary hover:text-primary-foreground"
       >
         <Play aria-hidden className="size-chip-icon fill-current" />
         {at}

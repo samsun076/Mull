@@ -93,7 +93,8 @@ export function VerdictStamp({
   const icon = small ? 'size-stamp-icon-sm' : 'size-stamp-icon'
   const look = cn(
     'inline-flex items-center gap-stamp-gap rounded-stamp whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-    small || faint ? 'px-stamp-x-sm py-stamp-y-sm text-stamp-sm' : 'px-stamp-x py-stamp-y text-stamp',
+    small || faint ? 'px-stamp-x-sm py-stamp-y-sm' : 'px-stamp-x py-stamp-y',
+    small ? 'text-stamp-sm' : faint ? 'text-stamp-quiet' : worth.verdict === 'full' ? 'text-stamp-loud' : 'text-stamp',
     !onPage && !faint && 'shadow-stamp',
     className,
   )
@@ -131,10 +132,10 @@ export function VerdictStamp({
         className={cn(
           look,
           full
-            ? 'bg-stamp-full font-display text-stamp-full-foreground'
+            ? 'bg-stamp-full font-display font-extrabold text-stamp-full-foreground'
             : onPage
-              ? 'font-medium text-muted-foreground shadow-stamp-faint'
-              : 'bg-stamp-faint font-medium text-stamp-faint-foreground backdrop-blur-stamp',
+              ? 'text-muted-foreground shadow-stamp-faint'
+              : 'bg-stamp-faint text-stamp-faint-foreground backdrop-blur-stamp',
         )}
       >
         <span className="sr-only">{VERDICT_WORDS[worth.verdict]}</span>

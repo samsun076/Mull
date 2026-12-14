@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
 import type { Episode } from '@/lib/api'
 import { length, statusText, whenDay } from '@/lib/format'
+import { LIST_ROOMY, useMediaQuery } from '@/lib/media'
 import { worthWatching, type Shelf } from '@/lib/library'
 import { openHub } from '@/lib/route'
 import { cn } from '@/lib/utils'
@@ -25,7 +25,7 @@ export function ListView({
   onWorth: () => void
 }) {
   const worth = worthWatching(episodes)
-  const roomy = useRoomy()
+  const roomy = useMediaQuery(LIST_ROOMY, true) // narrower: the stamp goes under the title
   const shown = worthOn ? worth : episodes.filter((e) => show === null || e.show === show)
   return (
     <div className="grid grid-cols-[var(--spacing-sidebar)_1fr] items-start gap-list-gap pb-hero-bottom">
@@ -89,21 +89,6 @@ export function ListView({
       </table>
     </div>
   )
-}
-
-/** Room for the Worth it? column: on a narrower window the stamp goes under the title, so List never scrolls sideways. */
-const ROOMY = '(min-width: 900px)'
-
-function useRoomy(): boolean {
-  const [roomy, setRoomy] = useState(() => window.matchMedia?.(ROOMY).matches ?? true)
-  useEffect(() => {
-    const query = window.matchMedia?.(ROOMY)
-    if (!query) return
-    const change = () => setRoomy(query.matches)
-    query.addEventListener?.('change', change)
-    return () => query.removeEventListener?.('change', change)
-  }, [])
-  return roomy
 }
 
 function Num({ children }: { children: string }) {

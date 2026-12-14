@@ -280,7 +280,7 @@
   --text-label--letter-spacing: 0.07em;
   --text-label--font-weight: 600;
   --text-who: 12.5px; /* Speaker name over a Transcript paragraph */
-  --text-chip: 11.5px; /* ▶ time chips, mono */
+  --text-time-chip: 11.5px; /* ▶ time chips, mono */
   --text-chapter: 14px;
   --text-theme: 20px; /* the Summary's Theme line */
   --text-theme--line-height: 1.35;
@@ -312,10 +312,17 @@
   --text-verdict: 11.5px; /* Worth it?'s verdict chip in the Summary tab */
   --text-verdict--line-height: 1.4;
   --text-verdict--font-weight: 600;
-  --text-stamp: 11.5px; /* a Worth it? stamp on a thumbnail */
+  /* Worth it? stamps: Full watch is the biggest and heaviest, TL;DR the smallest and lightest */
+  --text-stamp-loud: 12px; /* Worth the full watch, on a card */
+  --text-stamp-loud--line-height: 1;
+  --text-stamp-loud--font-weight: 800;
+  --text-stamp: 11.5px; /* Watch the best part, on a card */
   --text-stamp--line-height: 1;
   --text-stamp--font-weight: 700;
-  --text-stamp-sm: 10px;
+  --text-stamp-quiet: 10.5px; /* TL;DR is enough, on a card */
+  --text-stamp-quiet--line-height: 1;
+  --text-stamp-quiet--font-weight: 500;
+  --text-stamp-sm: 11px; /* on In the works' small thumbnails */
   --text-stamp-sm--line-height: 1;
   --text-stamp-sm--font-weight: 700;
   --text-tip: 12.5px; /* the box a ▶ chip shows on hover */
@@ -487,7 +494,7 @@
   --spacing-stamp-y-sm: 3px;
   --spacing-stamp-gap: 4px; /* icon to words */
   --spacing-stamp-icon: 11px;
-  --spacing-stamp-icon-sm: 9px;
+  --spacing-stamp-icon-sm: 10px;
   --spacing-list-worth-col: 128px; /* List view's Worth it? column */
   --spacing-kp-gap: 12px;
   --spacing-kp-y: 9px;
