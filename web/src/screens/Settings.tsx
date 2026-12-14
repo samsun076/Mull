@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, FolderOpen, Power, RotateCcw } from 'lucide-react'
+import { ArrowLeft, Check, Download, FolderOpen, Power, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CopyButton } from '@/components/ChatPane'
 import { ErrorDetails } from '@/components/ErrorDetails'
@@ -16,6 +16,7 @@ import {
   quitApp,
   resetSummaryPrompt,
   saveSummaryPrompt,
+  startUpdate,
   type BestModel,
   type LightStyle,
   type ModelsState,
@@ -27,13 +28,15 @@ import { about, size } from '@/lib/format'
 import { onLive } from '@/lib/live'
 import { openHome } from '@/lib/route'
 import { useSignIn } from '@/lib/signin'
+import { useUpdate } from '@/lib/update'
 import { setLightStyle, setLook } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 const SECTIONS = ['AI', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About'] as const
 const PROMPT_SAVE_MS = 700 // the Summary prompt saves this long after the last key
 const CREDIT = 'https://sponsor.ajay.app/'
-// Updating = the install line again: `uv tool upgrade` alone never sees new code at the same URL and version.
+// Updating by hand = the install line again (when Update and restart can't): `uv tool upgrade` alone never sees new
+// code at the same URL and version.
 const INSTALL_LINE = 'curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh'
 const DOWNLOAD_NOTE =
   "You are responsible for what you download. Mull doesn't condone breaking YouTube's terms or copyright law."
@@ -576,17 +579,100 @@ function StorageSection({ settings, moved }: { settings: SettingsData; moved: (s
 function AboutSection({ version }: { version: string }) {
   return (
     <>
+      <UpdateRow />
       <Row title={`Mull ${version}`}>
         <Button size="sm" variant="outline" onClick={() => void quitApp()} className="h-small-button-height bg-transparent px-small-button-x">
           <Power aria-hidden className="size-icon-sm" />
           Quit Mull
         </Button>
       </Row>
-      <Row title="Update" small={<>Paste this into Terminal: <span className="select-all break-all font-mono">{INSTALL_LINE}</span></>}>
-        <CopyButton text={INSTALL_LINE} />
-      </Row>
       <Row title="Ad breaks" small={<>Uses SponsorBlock data from <a href={CREDIT} target="_blank" rel="noreferrer" className="underline">{CREDIT}</a></>} />
       <Row title="Downloads" small={DOWNLOAD_NOTE} />
     </>
   )
+}
+
+/** Mull's own update (spec §4, Updates): checked again whenever Settings opens. */
+function UpdateRow() {
+  const [update, setUpdate] = useUpdate(true)
+  const [busy, setBusy] = useState<string | null>(null) // Update and restart was refused: this is working
+  const start = async (whenDone = false) => {
+    const started = await startUpdate(whenDone)
+    if (started && 'refused' in started) return setBusy(started.refused)
+    setBusy(null)
+    if (started) setUpdate(started)
+  }
+  if (!update) return null
+  if (busy && update.state === 'available') {
+    return (
+      <Row title="Update available" small={`${busy} Update once it’s done, or come back later.`}>
+        <div className="flex gap-button-gap">
+          <Button size="sm" variant="ghost" onClick={() => setBusy(null)} className="h-small-button-height bg-card2 px-small-button-x">
+            Not now
+          </Button>
+          <Button size="sm" onClick={() => void start(true)} className="h-small-button-height px-small-button-x">
+            Update when it’s done
+          </Button>
+        </div>
+      </Row>
+    )
+  }
+  const byHand = <>Paste this into Terminal: <span className="select-all break-all font-mono">{INSTALL_LINE}</span></>
+  switch (update.state) {
+    case 'up_to_date':
+      return <Row title={`Up to date · ${update.commit}`} />
+    case 'checking':
+      return <Row title="Checking for updates…" />
+    case 'check_failed':
+      return <Row title={`Mull · ${update.commit}`} small="Couldn’t check for updates. Mull tries again later." />
+    case 'unknown':
+      return <Row title="Update" small={byHand}><CopyButton text={INSTALL_LINE} label="Copy the install line" /></Row>
+    case 'failed':
+      return (
+        <Row title="Mull couldn’t update" small={
+          <span role="alert" className="block">
+            It’s still running this version. Try again, or update by hand: {byHand}
+            <ErrorDetails details={update.details ?? ''} />
+          </span>
+        }>
+          <div className="flex gap-button-gap">
+            <CopyButton text={INSTALL_LINE} label="Copy the install line" />
+            <Button size="sm" variant="ghost" onClick={() => void start()} className="h-small-button-height bg-card2 px-small-button-x">
+              <RotateCcw aria-hidden className="size-icon-sm" />
+              Try again
+            </Button>
+          </div>
+        </Row>
+      )
+    case 'available':
+      return (
+        <Row title="Update available" small="Mull restarts with the new version. Open windows reload by themselves.">
+          <Button size="sm" onClick={() => void start()} className="h-small-button-height px-small-button-x">
+            <Download aria-hidden className="size-icon-sm" />
+            Update and restart
+          </Button>
+        </Row>
+      )
+    case 'waiting':
+      return <Row title="Update waiting" small={`${update.busy ?? ''} Mull updates once it’s done.`} />
+    case 'updating':
+    case 'restarting':
+      return (
+        <Row title={update.state === 'updating' ? 'Updating…' : 'Restarting…'} small={
+          <span role="status" className="flex items-center gap-button-gap">
+            <Spinner />
+            {update.state === 'updating'
+              ? update.progress
+              : update.busy
+                ? `Updated. ${update.busy} Mull restarts once it’s done.`
+                : 'Mull is starting the new version.'}
+          </span>
+        } />
+      )
+  }
+  return null
+}
+
+function Spinner() {
+  return <span aria-hidden className="size-spinner shrink-0 animate-spin rounded-pill border-2 border-line-strong border-t-muted-foreground" />
 }

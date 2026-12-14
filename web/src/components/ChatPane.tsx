@@ -873,7 +873,7 @@ function Message({
   )
 }
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     await navigator.clipboard?.writeText(text).catch(() => null)
@@ -882,8 +882,8 @@ export function CopyButton({ text }: { text: string }) {
   }
   return (
     <button
-      aria-label="Copy"
-      title={copied ? 'Copied' : 'Copy'}
+      aria-label={label}
+      title={copied ? 'Copied' : label}
       onClick={() => void copy()}
       className="grid size-small-button-height place-items-center rounded-lg hover:bg-card2 hover:text-foreground"
     >

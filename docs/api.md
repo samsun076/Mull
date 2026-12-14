@@ -20,7 +20,7 @@ The opening URL. `mull` prints one at start (its code works for 10 min); the lau
 The lasting token is made once and kept in `token` in the settings folder (mode 0600, readable only by the user), so a window left open keeps working after the server restarts.
 
 ### `GET /` and `GET /assets/*`
-The prebuilt web app (HTML, JS, CSS, fonts). The page (`/` or `/index.html`, never cached) carries the saved Look on `<html>` as `data-look="system|light|dark"` and `data-light="mist|linen"`; its inline boot script turns the Look into light or dark before first paint, so it never flashes the wrong theme.
+The prebuilt web app (HTML, JS, CSS, fonts). Files in `/assets/` are named by their content (`app-<hash>.js`) and sent with `Cache-Control: public, max-age=31536000, immutable`; a new build names new files. The rest (the favicon) is `no-cache`. The page (`/` or `/index.html`, `no-store`: never cached, so a window always loads the newest build) carries the saved Look on `<html>` as `data-look="system|light|dark"` and `data-light="mist|linen"`; its inline boot script turns the Look into light or dark before first paint, so it never flashes the wrong theme.
 
 ### `GET /api/events`
 Live updates as Server-Sent Events (`text/event-stream`). Each event:
@@ -44,11 +44,12 @@ The stream starts with `hello` (`{}`), then sends every event the server publish
 | `kept` | `{ "episode": "<video id>", "kept": [ <Kept answer>, … ] }` | An answer was kept or let go, or Speaker names changed. The full list, newest first. |
 | `best_model` | `<Best model>` (see `GET /api/settings`) | The Best Transcript model's download moved on, finished or failed. |
 | `models` | `<Models>` (see `GET /api/setup`) | The models download moved on, finished or failed. |
+| `update` | `<Update>` (see `GET /api/update`) | Mull's own update changed: checked, or an update moved on. |
 | `speakers` | `{ "episode": "<video id>", "speakers": [ <Speaker>, … ] }` | Speaker names changed (guessed by the AI, renamed or merged). Fetch the Transcript (a merge changes its lines too) and the Summary again. Each Chat of the Episode also comes again as a `chat` event. |
 
 Each open stream counts as one open window. The server quits itself after 30 min with no stream open, no Episode in line, working or waiting (also waiting for a usage limit to lift; not waiting for sign-in or an AI), and no models downloading.
 
-When the stream drops and the server doesn't answer, the web app shows the full "Mull stopped." page. It reloads once the server is back: when the stream says `hello` again, or when asking every second gets an answer.
+When the stream drops and the server doesn't answer, the web app shows the full "Mull stopped." page ("Mull is restarting." after Update and restart). It reloads once the server is back: when the stream says `hello` again, or when asking every second gets an answer.
 
 ### `GET /api/episodes`
 Every Episode in the library, newest added first. Found by **scanning folders** (`<Episode folder>/<Show>/<Episode>/episode.json`); there is no index file, so a copied-in Episode folder shows up.
@@ -502,6 +503,27 @@ Body: `{ "prompt": "<text>" }`. Writes `summary-prompt.md`; empty, or the defaul
 
 #### `POST /api/quit`
 **Quit Mull**: the server stops cleanly. `200` `{}`. Open windows then show "Mull stopped." (the launcher starts it again).
+
+### Mull's own update (spec §4, Updates)
+
+Mull checks whether `main` on GitHub (`GET https://api.github.com/repos/samsun076/Mull/commits/main`, unauthenticated) has a newer commit than the one it was built from: on start, every 6 hours, and on `POST /api/update/check`. `MULL_UPDATE_URL` (testing only) asks another URL, which answers the commit as plain text.
+
+#### `GET /api/update`
+`200` `<Update>`:
+```json
+{ "state": "available", "commit": "1111111", "latest": "2222222", "progress": null, "details": null, "busy": null }
+```
+- `state`: `checking` · `up_to_date` · `available` · `check_failed` (offline: it tries again later) · `waiting` (for `busy` to finish, then it updates) · `updating` (`progress`: a sentence) · `restarting` (`busy`: the new version is in, and it restarts once that is done) · `failed` (`details`: what uv said; the old version still runs) · `unknown` (this copy can't tell its commit: not installed with the install line).
+- `commit`: the commit this copy was built from, short. `latest`: main's, short, while `available`.
+- The gear shows a dot while `available`, `waiting` or `failed`.
+
+#### `POST /api/update/check`
+Settings opened: ask GitHub again now. `200` `<Update>`.
+
+#### `POST /api/update`
+**Update and restart.** Body (optional): `{ "when_done": false }`. Runs `uv tool upgrade mull-app --reinstall-package mull-app` for this very install (its uv receipt gives the tool and bin folders), then `mull make-launcher`; `update` events show how it goes. Then the server restarts in place (`mull` starts itself again) and open windows reload.
+- `200` `<Update>` (`updating`, or `waiting` with `when_done`).
+- `409` something is working that a restart would cut off (`detail`: "A Video is being processed." or "A Chat is answering."). Nothing started. Ask again with `{ "when_done": true }` to update once it's done.
 
 ### `GET /api/episodes/{id}/thumbnail.jpg`
 The Episode's saved thumbnail (`image/jpeg`), or `404`.

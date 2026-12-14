@@ -605,6 +605,8 @@
   --spacing-seg-x: 12px;
   --spacing-seg-y: 4px;
   --spacing-status-dot: 7px;
+  --spacing-update-dot: 7px; /* on the Settings gear while an update is available */
+  --spacing-update-dot-at: 3px; /* its distance from the gear button's top and right edges */
   --spacing-prompt-x: 14px;
   --spacing-prompt-y: 12px;
   --spacing-prompt-height: 320px; /* the Summary prompt box */

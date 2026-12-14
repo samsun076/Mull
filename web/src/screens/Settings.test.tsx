@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
 import { FakeSource } from '../test-fakes'
@@ -9,6 +9,10 @@ let saved: Record<string, unknown>
 let prompt: { prompt: string; edited: boolean }
 let sent: { method: string; url: string; body?: unknown }[]
 let moveAnswer: { status: number; body: unknown } | null
+/** Mull's own update, as GET /api/update says it. `updateAnswer`: what POST /api/update answers instead of updating. */
+let update: Record<string, unknown>
+let updateAnswer: { status: number; body: unknown } | null
+const UPDATE = { state: 'up_to_date', commit: '1111111', latest: null, progress: null, details: null, busy: null }
 
 function settings() {
   return {
@@ -37,6 +41,8 @@ beforeEach(() => {
   prompt = { prompt: DEFAULT_PROMPT, edited: false }
   sent = []
   moveAnswer = null
+  update = UPDATE
+  updateAnswer = null
   location.hash = ''
   document.documentElement.classList.remove('dark')
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -60,6 +66,12 @@ beforeEach(() => {
       saved = { ...saved, episode_folder: body.folder }
       return reply(200, settings())
     }
+    if (url === '/api/update' && method === 'POST') {
+      if (updateAnswer) return reply(updateAnswer.status, updateAnswer.body)
+      update = { ...update, state: 'updating', progress: null }
+      return reply(200, update)
+    }
+    if (url === '/api/update' || url === '/api/update/check') return reply(200, update)
     if (url === '/api/claude/sign-in') return reply(200, { signed_in: true })
     if (url === '/api/codex/sign-in') return reply(200, { signed_in: false })
     if (url === '/api/episodes') return reply(200, { episodes: [] })
@@ -215,16 +227,86 @@ test('About: the version, Quit Mull, the SponsorBlock credit and the download no
   expect(sent).toContainEqual({ method: 'POST', url: '/api/quit' })
 })
 
-test('About: to update, paste the install line again (Copy copies it)', async () => {
+test('About: a failed update says this version still runs, offers Try again and the install line (Copy copies it)', async () => {
   const copied: string[] = []
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: async (text: string) => void copied.push(text) } })
+  update = { ...UPDATE, state: 'failed', details: 'error: Failed to fetch' }
   await openSettings()
   const line = 'curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh'
   const about = screen.getByRole('region', { name: 'About' })
-  expect(await within(about).findByText(line)).toBeInTheDocument()
+  expect(await within(about).findByText('Mull couldn’t update')).toBeInTheDocument()
+  expect(within(about).getByText(/still running this version/)).toBeInTheDocument()
+  expect(within(about).getByText('error: Failed to fetch')).toBeInTheDocument()
+  expect(within(about).getByText(line)).toBeInTheDocument()
   expect(within(about).queryByText(/uv tool upgrade/)).not.toBeInTheDocument()
-  await act(async () => fireEvent.click(within(about).getByRole('button', { name: 'Copy' })))
+  await act(async () => fireEvent.click(within(about).getByRole('button', { name: 'Copy the install line' })))
   expect(copied).toEqual([line])
+  fireEvent.click(within(about).getByRole('button', { name: 'Try again' }))
+  expect(sent).toContainEqual({ method: 'POST', url: '/api/update', body: { when_done: false } })
+})
+
+test('About: a copy not installed with the install line updates by pasting it', async () => {
+  update = { ...UPDATE, state: 'unknown', commit: null }
+  await openSettings()
+  const about = screen.getByRole('region', { name: 'About' })
+  expect(await within(about).findByText(/install\.sh \| sh/)).toBeInTheDocument()
+  expect(within(about).queryByRole('button', { name: 'Update and restart' })).not.toBeInTheDocument()
+})
+
+test('About: opening Settings checks for an update; none means Up to date and the commit', async () => {
+  await openSettings()
+  const about = screen.getByRole('region', { name: 'About' })
+  expect(await within(about).findByText('Up to date · 1111111')).toBeInTheDocument()
+  expect(sent).toContainEqual({ method: 'POST', url: '/api/update/check' })
+  expect(within(about).queryByRole('button', { name: 'Update and restart' })).not.toBeInTheDocument()
+})
+
+test('About: Update available, then Update and restart shows how it goes', async () => {
+  update = { ...UPDATE, state: 'available', latest: '2222222' }
+  await openSettings()
+  const about = screen.getByRole('region', { name: 'About' })
+  expect(await within(about).findByText('Update available')).toBeInTheDocument()
+
+  fireEvent.click(within(about).getByRole('button', { name: 'Update and restart' }))
+  expect(sent).toContainEqual({ method: 'POST', url: '/api/update', body: { when_done: false } })
+  act(() => FakeSource.emit('update', { ...UPDATE, state: 'updating', progress: 'Downloading the new version…' }))
+  expect(await within(about).findByText('Downloading the new version…')).toBeInTheDocument()
+  act(() => FakeSource.emit('update', { ...UPDATE, state: 'restarting' }))
+  expect(await within(about).findByText('Restarting…')).toBeInTheDocument()
+})
+
+test('About: while a Video is being processed, it offers to update once that is done', async () => {
+  update = { ...UPDATE, state: 'available', latest: '2222222' }
+  updateAnswer = { status: 409, body: { detail: 'A Video is being processed.' } }
+  await openSettings()
+  const about = screen.getByRole('region', { name: 'About' })
+  fireEvent.click(await within(about).findByRole('button', { name: 'Update and restart' }))
+  expect(await within(about).findByText(/A Video is being processed\./)).toBeInTheDocument()
+
+  updateAnswer = { status: 200, body: { ...UPDATE, state: 'waiting', busy: 'A Video is being processed.' } }
+  fireEvent.click(within(about).getByRole('button', { name: 'Update when it’s done' }))
+  expect(sent).toContainEqual({ method: 'POST', url: '/api/update', body: { when_done: true } })
+  expect(await within(about).findByText('Mull updates once it’s done.', { exact: false })).toBeInTheDocument()
+})
+
+test('About: Not now leaves the update for later', async () => {
+  update = { ...UPDATE, state: 'available', latest: '2222222' }
+  updateAnswer = { status: 409, body: { detail: 'A Chat is answering.' } }
+  await openSettings()
+  const about = screen.getByRole('region', { name: 'About' })
+  fireEvent.click(await within(about).findByRole('button', { name: 'Update and restart' }))
+  fireEvent.click(await within(about).findByRole('button', { name: 'Not now' }))
+  expect(within(about).getByRole('button', { name: 'Update and restart' })).toBeInTheDocument()
+  expect(sent.filter((s) => s.url === '/api/update')).toHaveLength(1)
+})
+
+test('the gear wears a dot while an update is available, and loses it once updated', async () => {
+  update = { ...UPDATE, state: 'available', latest: '2222222' }
+  render(<App />)
+  const gear = screen.getByRole('button', { name: 'Settings' })
+  await waitFor(() => expect(gear).toHaveAccessibleDescription('Settings · Update available'))
+  act(() => FakeSource.emit('update', { ...UPDATE, commit: '2222222' }))
+  await waitFor(() => expect(gear).toHaveAccessibleDescription('Settings'))
 })
 
 test('the gear in the Hub opens Settings too', async () => {

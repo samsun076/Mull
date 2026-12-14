@@ -61,3 +61,16 @@ test('the Stopped page reloads as soon as the live stream is back', async () => 
   act(() => FakeSource.emit('hello', {}))
   expect(reload).toHaveBeenCalledTimes(1)
 })
+
+test('after Update and restart, the page says Mull is restarting, then reloads into the new version', async () => {
+  render(<App />)
+  act(() => FakeSource.emit('update', { state: 'restarting', commit: '1111111', latest: null, progress: null, details: null, busy: null }))
+  up = false
+  await act(async () => streamDrops())
+
+  expect(screen.getByRole('heading', { name: 'Mull is restarting.' })).toBeInTheDocument()
+  expect(screen.getByText(/new version/)).toBeInTheDocument()
+  up = true
+  await act(async () => vi.advanceTimersByTime(1000))
+  expect(reload).toHaveBeenCalledTimes(1)
+})
