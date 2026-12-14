@@ -70,8 +70,9 @@ export function VerdictChip({ verdict, tldr, className }: { verdict: Verdict; tl
 
 /**
  * Home's verdict stamp (spec §10), on an Episode's thumbnail (or in List's Worth it? column, `onPage`). Worth the full
- * watch is the loud one; Watch the best part shows where it starts and plays from there; TL;DR is enough is faint.
- * Each has its own backing, so it reads on any picture. Hovering or focusing it shows the TL;DR.
+ * watch is the loud one; Watch the best part shows where it starts and plays from there; TL;DR is enough is faint,
+ * and left off the `small` row thumbnails, where it would compete with the other two. Each has its own backing, so it
+ * reads on any picture. Hovering or focusing it shows the TL;DR.
  */
 export function VerdictStamp({
   id,
@@ -87,11 +88,13 @@ export function VerdictStamp({
   className?: string
 }) {
   const { props, box } = useTldr(worth.tldr)
+  const faint = worth.verdict === 'tldr'
+  if (faint && small) return null
   const icon = small ? 'size-stamp-icon-sm' : 'size-stamp-icon'
   const look = cn(
     'inline-flex items-center gap-stamp-gap rounded-stamp whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-    small ? 'px-stamp-x-sm py-stamp-y-sm text-stamp-sm' : 'px-stamp-x py-stamp-y text-stamp',
-    !onPage && 'shadow-stamp',
+    small || faint ? 'px-stamp-x-sm py-stamp-y-sm text-stamp-sm' : 'px-stamp-x py-stamp-y text-stamp',
+    !onPage && !faint && 'shadow-stamp',
     className,
   )
   let stamp: ReactNode
@@ -130,13 +133,13 @@ export function VerdictStamp({
           full
             ? 'bg-stamp-full font-display text-stamp-full-foreground'
             : onPage
-              ? 'font-medium text-muted-foreground shadow-keep'
-              : 'bg-stamp-faint font-semibold text-stamp-faint-foreground backdrop-blur-stamp',
+              ? 'font-medium text-muted-foreground shadow-stamp-faint'
+              : 'bg-stamp-faint font-medium text-stamp-faint-foreground backdrop-blur-stamp',
         )}
       >
         <span className="sr-only">{VERDICT_WORDS[worth.verdict]}</span>
         {full && <Star aria-hidden className={cn(icon, 'fill-current')} />}
-        {!(full && small) && <span aria-hidden>{full ? 'Full watch' : 'TL;DR'}</span>}
+        <span aria-hidden>{full ? (small ? 'Worth it' : 'Full watch') : 'TL;DR'}</span>
       </span>
     )
   }

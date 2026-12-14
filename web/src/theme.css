@@ -215,8 +215,8 @@
   --color-stamp-full-foreground: var(--stamp-full-ink);
   --color-stamp-glass: rgb(10 10 11 / 78%); /* white on it over a white picture: 10.4:1 */
   --color-stamp-glass-foreground: #fff;
-  --color-stamp-faint: rgb(10 10 11 / 62%); /* over a white picture: 5.1:1 */
-  --color-stamp-faint-foreground: rgb(255 255 255 / 92%);
+  --color-stamp-faint: rgb(10 10 11 / 62%); /* its text over a white picture: 4.8:1 */
+  --color-stamp-faint-foreground: rgb(255 255 255 / 88%); /* smaller, lighter and flatter than the others */
   --color-glass: var(--glass);
   --color-ink: var(--ink); /* the on-state of pill tabs: ink on bg */
   --color-speaker: var(--speaker);
@@ -309,7 +309,7 @@
   --text-moment: 12px; /* moment cards under an answer */
   --text-moment--line-height: 1.4;
   --text-moment-head: 11.5px;
-  --text-verdict: 11.5px; /* Worth it?'s verdict chip (Home, and the Summary tab) */
+  --text-verdict: 11.5px; /* Worth it?'s verdict chip in the Summary tab */
   --text-verdict--line-height: 1.4;
   --text-verdict--font-weight: 600;
   --text-stamp: 11.5px; /* a Worth it? stamp on a thumbnail */
@@ -705,6 +705,7 @@
   --shadow-starter-hover: inset 0 0 0 1px var(--accent);
   --shadow-stamp: 0 0 0 1px rgb(0 0 0 / 32%), 0 2px 10px rgb(0 0 0 / 40%); /* lifts a stamp off any picture */
   --blur-stamp: 8px;
+  --shadow-stamp-faint: inset 0 0 0 1px var(--line2); /* TL;DR in List: an outline, no fill */
   --shadow-tip: 0 8px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--line2);
   --shadow-seg-on: 0 1px 2px rgba(0, 0, 0, 0.15); /* the picked part of System / Light / Dark */
   --shadow-style-on: 0 0 0 2px var(--ink); /* the picked light style, like the picked Mode */

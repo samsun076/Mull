@@ -620,7 +620,7 @@ def asked(claude) -> list[str]:
     return [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
 
 
-def test_worth_it_comes_first_so_the_verdict_chip_shows_before_the_rest_of_the_summary(opened, claude):
+def test_worth_it_comes_first_so_the_verdict_stamp_shows_before_the_rest_of_the_summary(opened, claude):
     _, client = opened
     claude.set(answers=[NAMES, WORTH_IT_ONLY, SLOW_REST])
     add(client, ID)
@@ -896,3 +896,28 @@ def test_an_older_video_s_card_gets_where_its_best_part_starts_from_its_saved_su
     saved = json.loads((episode_folder / "Some Channel" / "2026-01-01 Older [olderBest01]" / "episode.json").read_text())
     assert saved["worth_it"]["best_at"] == 6138.0  # filled in once, kept
     assert claude.runs() == []
+
+
+@pytest.mark.parametrize("saved", [
+    [1], "x", {},  # not a Summary
+    {"worth_it": "x"},  # a Worth it? that isn't an entry
+    {"worth_it": {"verdict": "best_part", "tldr": ["Old TL;DR."], "best_part": "x"}},  # nor is its Best part
+    {"worth_it": {"verdict": "best_part", "tldr": ["Old TL;DR."], "best_part": {"why": "No start."}}},
+])
+def test_an_older_video_with_a_broken_summary_is_left_as_it_is_and_mull_still_starts(start_server, episode_folder, saved):
+    worth_it = {"verdict": "best_part", "tldr": ["Old TL;DR."]}
+    for id, summary_json in (("brokenOld01", saved),
+                             ("goodOld0001", {"worth_it": worth_it | {"best_part": {"start": 754.0, "end": 800.0}}})):
+        folder = episode_folder / "Some Channel" / f"2026-01-01 Older [{id}]"
+        folder.mkdir(parents=True)
+        (folder / "episode.json").write_text(json.dumps({"id": id, "title": "Older", "show": "Some Channel",
+                                                         "duration": 7200, "status": "ready", "worth_it": worth_it}))
+        (folder / "summary.json").write_text(json.dumps(summary_json))
+
+    app, base = start_server()
+    with httpx.Client(base_url=base) as client:
+        client.get(f"/open?code={app.state.codes.new()}")
+        cards = {e["id"]: e for e in client.get("/api/episodes").json()["episodes"]}
+
+    assert cards["brokenOld01"]["worth_it"] == worth_it  # its stamp, without a time
+    assert cards["goodOld0001"]["worth_it"]["best_at"] == 754.0  # one broken folder doesn't stop the others

@@ -348,19 +348,39 @@ def brief(summary: dict | None) -> dict | None:
 
 def fill_best_at(library: Library) -> None:
     """Cards saved before they had where the Best part starts get it once, from the Episode's own saved Worth it?
-    (summary.json, or worth-it.json while the rest is written). No AI runs. Called at start, before the line."""
+    (summary.json, or worth-it.json if the rest failed). No AI runs. Called at start, before the line. Each Episode on
+    its own: one still being made, or whose files aren't what they should be, is left as it is (its stamp shows
+    without a time); it never stops the others, or the start."""
     for folder, episode in library.episodes():
         worth_it = episode.get("worth_it")
-        if not isinstance(worth_it, dict) or "best_at" in worth_it:
+        if not isinstance(worth_it, dict) or "best_at" in worth_it or episode.get("status") not in ("ready", "failed"):
             continue
-        saved = (load(folder) or {}).get("worth_it") or early(folder, None) or {}
-        best = saved.get("best_part") if isinstance(saved, dict) else None
-        episode["worth_it"] = worth_it | {"best_at": best.get("start") if isinstance(best, dict) else None}
+        best_at = _best_at(folder)
+        if best_at is _UNKNOWN:
+            continue
+        episode["worth_it"] = worth_it | {"best_at": best_at}
         with writing():
             try:
                 Library.save(folder, episode)
             except OSError:
                 pass  # a read-only folder: it shows the stamp without the time
+
+
+_UNKNOWN = object()
+
+
+def _best_at(folder: Path):
+    """Where the saved Worth it?'s Best part starts (seconds), None if it has none, or _UNKNOWN if it can't be told."""
+    saved = load(folder)
+    worth_it = saved.get("worth_it") if isinstance(saved, dict) else None
+    worth_it = worth_it or early(folder, None)
+    if not isinstance(worth_it, dict) or "best_part" not in worth_it:
+        return _UNKNOWN
+    best = worth_it["best_part"]
+    if best is None:
+        return None
+    start = best.get("start") if isinstance(best, dict) else None
+    return float(start) if isinstance(start, (int, float)) and not isinstance(start, bool) else _UNKNOWN
 
 
 def inside(ad_breaks: list[dict], time: float) -> bool:

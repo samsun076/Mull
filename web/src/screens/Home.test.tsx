@@ -272,17 +272,26 @@ test('clicking a best-part stamp opens the Hub playing from that moment; the res
   const [, best] = within(await screen.findByRole('region', { name: 'Lex Fridman' })).getAllByRole('article')
   fireEvent.click(within(best).getByRole('button', { name: /Watch the best part/ }))
   expect(location.hash).toBe('#/episode/best/at/6138')
+
+  location.hash = ''
+  fireEvent.click(within(best).getByText('Video best'))
+  expect(location.hash).toBe('#/episode/best')
 })
 
-test('Pick up and Ready for you rows carry the stamp too', async () => {
+test('Pick up and Ready for you rows carry the stamp too: full watch says Worth it, TL;DR has none on a row', async () => {
   library = [
     card('fresh', 'Acquired', { opened: null, worth_it: { verdict: 'best_part', tldr: ['A.'], best_at: 95 } }),
+    card('gem', 'Acquired', { opened: null, worth_it: { verdict: 'full', tldr: ['G.'], best_at: null } }),
+    card('skim', 'Acquired', { opened: null, worth_it: { verdict: 'tldr', tldr: ['S.'], best_at: null } }),
     card('last', 'Lex Fridman', { worth_it: { verdict: 'full', tldr: ['B.'], best_at: null } }),
   ]
   render(<App />)
 
   const ready = await screen.findByRole('region', { name: 'Ready for you' })
-  expect(within(ready).getByRole('button', { name: 'Watch the best part, from 1:35' })).toBeInTheDocument()
+  const [fresh, gem, skim] = within(ready).getAllByRole('listitem')
+  expect(within(fresh).getByRole('button', { name: 'Watch the best part, from 1:35' })).toBeInTheDocument()
+  expect(within(gem).getByText('Worth the full watch').parentElement).toHaveTextContent(/Worth it$/) // a word, not just ★
+  expect(skim).not.toHaveTextContent('TL;DR')
   expect(within(screen.getByRole('region', { name: 'Pick up where you left off' })).getByText('Worth the full watch')).toBeInTheDocument()
 })
 
@@ -390,6 +399,22 @@ test("List has a Worth it? column with the same stamps, the best part's time jum
   expect(location.hash).toBe('#/episode/best/at/6138')
 })
 
+test('on a narrow window List puts the stamp under the title instead of its own column, so nothing scrolls sideways', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query !== '(min-width: 900px)',
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+  library = verdicts()
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'List' }))
+
+  expect(screen.queryByRole('columnheader', { name: 'Worth it?' })).not.toBeInTheDocument()
+  const best = screen.getAllByRole('row')[2]
+  expect(within(best).getAllByRole('cell')[1]).toHaveTextContent('Video bestLex Fridman')
+  expect(within(within(best).getAllByRole('cell')[1]).getByRole('button', { name: /Watch the best part/ })).toBeInTheDocument()
+})
+
 test('Worth watching shows only full-watch and best-part Videos, with a count, in grid and List', async () => {
   library = [...verdicts(), card('acq1', 'Acquired', { worth_it: { verdict: 'full', tldr: ['C.'], best_at: null } })]
   render(<App />)
@@ -416,6 +441,20 @@ test('Worth watching shows only full-watch and best-part Videos, with a count, i
     'Video bestLex Fridman',
     'Video acq1Acquired',
   ])
+})
+
+test('once no Video is worth watching the filter goes, and a new gem later does not bring it back by itself', async () => {
+  const gem = card('gem', 'Lex Fridman', { worth_it: { verdict: 'full', tldr: ['G.'], best_at: null } })
+  library = [gem, card('other', 'Lex Fridman')]
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Worth watching 1' }))
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+
+  act(() => FakeSource.emit('episode', { ...gem, worth_it: { verdict: 'tldr', tldr: ['G.'], best_at: null } })) // rewritten
+  expect(screen.queryByRole('button', { name: /Worth watching/ })).not.toBeInTheDocument()
+  act(() => FakeSource.emit('episode', gem)) // a gem again, later
+  expect(screen.getByRole('button', { name: 'Worth watching 1' })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getAllByRole('article')).toHaveLength(2)
 })
 
 test('with no verdict on any Video there is no Worth watching filter', async () => {
@@ -574,7 +613,7 @@ test('Worth it? is written first: In the works shows its verdict stamp while the
       progress: null,
       note: 'Writing the rest of the Summary',
       steps_done: ['audio', 'transcript', 'speakers', 'names'],
-      worth_it: { verdict: 'tldr', tldr: ['The TL;DR says it.'] },
+      worth_it: { verdict: 'full', tldr: ['Every minute counts.'] },
     }),
     card('seen', 'Acquired'),
   ]
@@ -583,7 +622,7 @@ test('Worth it? is written first: In the works shows its verdict stamp while the
   const works = await screen.findByRole('region', { name: 'In the works' })
   expect(works).toHaveTextContent('Writing the rest of the Summary')
   expect(works).not.toHaveTextContent('%')
-  expect(within(works).getByText('TL;DR is enough')).toBeInTheDocument()
+  expect(within(works).getByText('Worth the full watch')).toBeInTheDocument()
 })
 
 test('the very first Video shows its verdict stamp as soon as Worth it? is written', async () => {

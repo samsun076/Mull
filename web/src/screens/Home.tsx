@@ -119,7 +119,8 @@ export function Home() {
   const first = firstEpisode(episodes)
   const glow = last ?? first ?? episodes[0]
   const worth = worthWatching(episodes)
-  const worthOn = worthPicked && worth.length > 0 // it goes once no Video is worth watching
+  if (worthPicked && worth.length === 0) setWorth(false) // it goes once no Video is worth watching, for good
+  const worthOn = worthPicked && worth.length > 0
   const pickShow = (picked: string | null) => {
     setShow(picked)
     setWorth(false)

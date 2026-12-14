@@ -516,7 +516,7 @@ def create_app(
             if not picked:
                 raise HTTPException(404, "No such version")
             shown = {"summary": summary.shown(picked, transcript), "older": summary.older(folder)}
-        line.note(id, worth_it=summary.brief(picked))  # Home's verdict chip
+        line.note(id, worth_it=summary.brief(picked))  # Home's verdict stamp
         return shown
 
     @app.post("/api/episodes/{id}/ad-breaks/not-an-ad")

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import type { Episode } from '@/lib/api'
 import { length, statusText, whenDay } from '@/lib/format'
 import { worthWatching, type Shelf } from '@/lib/library'
@@ -24,6 +25,7 @@ export function ListView({
   onWorth: () => void
 }) {
   const worth = worthWatching(episodes)
+  const roomy = useRoomy()
   const shown = worthOn ? worth : episodes.filter((e) => show === null || e.show === show)
   return (
     <div className="grid grid-cols-[var(--spacing-sidebar)_1fr] items-start gap-list-gap pb-hero-bottom">
@@ -46,7 +48,7 @@ export function ListView({
           <tr className="text-left text-label text-muted-foreground">
             <th className="w-list-thumb-col border-b px-list-x pb-list-head" />
             <th className="border-b px-list-x pb-list-head font-semibold">Video</th>
-            <th className="w-list-worth-col border-b px-list-x pb-list-head font-semibold">Worth it?</th>
+            {roomy && <th className="w-list-worth-col border-b px-list-x pb-list-head font-semibold">Worth it?</th>}
             <th className="border-b px-list-x pb-list-head font-semibold">Length</th>
             <th className="border-b px-list-x pb-list-head font-semibold">Added</th>
             <th className="border-b px-list-x pb-list-head font-semibold">Opened</th>
@@ -67,10 +69,17 @@ export function ListView({
                   {episode.show}
                   {episode.status !== 'ready' && ` · ${episode.status === 'failed' ? episode.error?.message : statusText(episode)}`}
                 </div>
+                {!roomy && episode.worth_it && (
+                  <div className="mt-meta-gap">
+                    <VerdictStamp id={episode.id} worth={episode.worth_it} onPage />
+                  </div>
+                )}
               </td>
-              <td className="border-b px-list-x py-list-y">
-                {episode.worth_it && <VerdictStamp id={episode.id} worth={episode.worth_it} onPage />}
-              </td>
+              {roomy && (
+                <td className="border-b px-list-x py-list-y">
+                  {episode.worth_it && <VerdictStamp id={episode.id} worth={episode.worth_it} onPage />}
+                </td>
+              )}
               <Num>{length(episode.duration)}</Num>
               <Num>{episode.added ? capital(whenDay(episode.added)) : '—'}</Num>
               <Num>{episode.status !== 'ready' ? '—' : episode.opened ? capital(whenDay(episode.opened)) : 'Not opened yet'}</Num>
@@ -80,6 +89,21 @@ export function ListView({
       </table>
     </div>
   )
+}
+
+/** Room for the Worth it? column: on a narrower window the stamp goes under the title, so List never scrolls sideways. */
+const ROOMY = '(min-width: 900px)'
+
+function useRoomy(): boolean {
+  const [roomy, setRoomy] = useState(() => window.matchMedia?.(ROOMY).matches ?? true)
+  useEffect(() => {
+    const query = window.matchMedia?.(ROOMY)
+    if (!query) return
+    const change = () => setRoomy(query.matches)
+    query.addEventListener?.('change', change)
+    return () => query.removeEventListener?.('change', change)
+  }, [])
+  return roomy
 }
 
 function Num({ children }: { children: string }) {
