@@ -18,6 +18,7 @@ Local Mac web app: paste a YouTube link (any video) → Transcript, Summary, Cha
 - Front end with hot reload: `cd web && npm run dev` (talks to nothing yet; build to see it in the real app).
 - Install like a user: `uv tool install .` (package `mull-app`) → `mull`.
 - Try the install line: `HOME=<temp dir> MULL_SOURCE=$PWD sh install.sh` (always a throwaway HOME; it builds `~/Applications/Mull.app`, the launcher, which runs `mull open`).
+- Try Update and restart: a folder install can't tell its commit, so install from a `git archive` tarball (it fills in `src/mull/commit.txt`): `MULL_SOURCE=file://<dir>/mull.tar.gz`, with `MULL_UPDATE_URL` serving a newer commit and `<temp HOME>/.local/bin/uv` linked to the real uv. Swap in a newer tarball at the same path, then click Update and restart. Never against the real install.
 
 ## Build
 - First time: `cd web && npm install`.
@@ -34,7 +35,8 @@ Local Mac web app: paste a YouTube link (any video) → Transcript, Summary, Cha
 ### Debug switches (env vars, test-only)
 They ship in the product but are only for tests and trying things by hand. Users never set them; never document them for users or depend on them in app code paths.
 - Where things live: `MULL_SETTINGS_DIR`, `MULL_PORT`, `MULL_BROWSER_ARGS` (extra args for the window's browser), `MULL_HELPER_URL` (fetch the speaker-label helper from elsewhere), `MULL_SOURCE` (install.sh installs from this folder).
-- Make things fail: `MULL_FAIL_SPEECH=1` (main speech engine, so the fallback runs), `MULL_FAIL_NEMOTRON=1` (main speaker-label model), `MULL_FAIL_SUMMARY`, `MULL_FAIL_MODELS=1` (every model download), `MULL_FREE_GB_FILE=<file holding GB free>` (pretend the Mac is nearly full).
+- Mull's own update: `MULL_UPDATE_URL` (where to ask for main's latest commit; it answers the commit as plain text).
+- Make things fail: `MULL_FAIL_UPDATE=1` (Update and restart's upgrade), `MULL_FAIL_SPEECH=1` (main speech engine, so the fallback runs), `MULL_FAIL_NEMOTRON=1` (main speaker-label model), `MULL_FAIL_SUMMARY`, `MULL_FAIL_MODELS=1` (every model download), `MULL_FREE_GB_FILE=<file holding GB free>` (pretend the Mac is nearly full).
 - Make things quicker: `MULL_FRESH_AT_PERCENT`, `MULL_CHAT_IDLE_SECONDS`, `MULL_CODEX_LINGER_SECONDS`, `MULL_SUMMARY_SECONDS`, `MULL_DISK_CHECK_SECONDS`, `MULL_MODEL_RETRY_SECONDS`.
 
 ## Rules

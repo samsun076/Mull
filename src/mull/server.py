@@ -29,6 +29,7 @@ from mull.events import EventBus
 from mull.idle import Idle
 from mull.library import Library, card, writing, youtube_info
 from mull.search import Search
+from mull.self_update import Busy, GitHubRelease, Release, SelfUpdate
 from mull.line import Line, Mac, Step, waits_for_models
 from mull.mac import Mac as RealMac
 from mull.models import Models
@@ -148,6 +149,10 @@ class AdBreak(BaseModel):
     start: float  # where the Ad break starts, in seconds, as the Summary gives it
 
 
+class UpdateWhen(BaseModel):
+    when_done: bool = False  # something is working: update once it is done
+
+
 class StopHow(BaseModel):
     force: bool = False  # Force stop: kill the helper now
 
@@ -187,11 +192,12 @@ def create_app(
     codex: str | None = None,
     sponsorblock: Callable[[str], list[dict]] | None = None,
     download_model: Callable[[str, Callable[[float], None]], None] | None = None,
+    release: Release | None = None,
 ) -> FastAPI:
     """The app. `youtube`, `mac`, `steps`, `speech` (main and fallback speech-to-text engines), `speakers_slot`
     (main and fallback speaker-label runs), `claude` and `codex` (the user's CLIs) and `sponsorblock` (video id → its segments)
-    and `download_model` (Transcript quality, progress(percent) → the speech-to-text model downloaded) are the outer
-    edges; tests pass fakes.
+    and `download_model` (Transcript quality, progress(percent) → the speech-to-text model downloaded) and `release`
+    (Mull's own: the latest commit on GitHub, and the upgrade) are the outer edges; tests pass fakes.
     `steps=[]` runs no line."""
     youtube = youtube or YouTube()
     mac = mac or RealMac()
@@ -326,8 +332,22 @@ def create_app(
     models = Models(settings_dir, events, fetch, models_changed,
                     retry_seconds=float(os.environ.get("MULL_MODEL_RETRY_SECONDS", 10)))
 
+    def restart() -> None:
+        app.state.restart()
+
+    def working_on() -> str | None:
+        """What an update would cut off now, if anything (models downloading carry on after a restart)."""
+        if chats.answering():
+            return "A Chat is answering."
+        if processing():
+            return "A Video is being processed."
+        return None
+
+    self_update = SelfUpdate(release or GitHubRelease(), events, working_on=working_on, restart=restart)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        self_update.start()
         models.start()  # a fresh install (or one stopped mid-download): download them now, resuming
         saved = settings.read(settings_dir)
         if saved.get("transcript_quality") == "best" and not saved.get("best_model_ready"):
@@ -335,6 +355,7 @@ def create_app(
         if steps:
             line.start(first=updates.daily)
         yield
+        self_update.stop()
         models.stop()
         line.stop()
         chats.close()
@@ -368,15 +389,20 @@ def create_app(
     working = {"in_line", "working", "waiting"}
 
     def busy() -> bool:
-        """Something is working: an Episode in line, working or waiting (also for a usage limit to lift: it carries on
-        by itself then; not for sign-in or an AI, which need a window), or the models downloading."""
+        """Something is working: an Episode being processed, or the models downloading."""
+        return models.state()["state"] == "downloading" or processing()
+
+    def processing() -> bool:
+        """An Episode in line, working or waiting (also for a usage limit to lift: it carries on by itself then; not
+        for sign-in or an AI, which need a window, nor for the models: still downloading, or failed and needing
+        Retry)."""
         def works(episode: dict) -> bool:
-            if waits_for_models(episode):  # still downloading (that is work), or failed for good: needs Retry
+            if waits_for_models(episode):
                 return False
             return episode["status"] in working or (
                 episode["status"] == "waiting_ai" and (episode.get("waiting_for_ai") or {}).get("reason") == "usage_limit")
 
-        return models.state()["state"] == "downloading" or any(works(episode) for _, episode in library().episodes())
+        return any(works(episode) for _, episode in library().episodes())
 
     app.state.busy = busy
     app.state.idle = Idle(windows=events.listeners, busy=busy)
@@ -647,6 +673,9 @@ def create_app(
     # How Quit Mull stops the server. `mull` sets its own (a clean uvicorn stop); this is the fallback.
     app.state.quit = lambda: os.kill(os.getpid(), signal.SIGTERM)
 
+    # How Update and restart restarts. `mull` sets its own (it starts again in place); this fallback only stops.
+    app.state.restart = lambda: app.state.quit()
+
     @app.post("/api/quit")
     def quit_app() -> dict:
         """Settings › Quit Mull. Open windows then show "Mull stopped." """
@@ -774,6 +803,25 @@ def create_app(
             raise HTTPException(404, "No such problem")
         return {"problems": all_problems()}
 
+    @app.get("/api/update")
+    def get_update() -> dict:
+        """Mull's own updates: up to date, or a newer version to update to (Settings › About)."""
+        return self_update.view()
+
+    @app.post("/api/update/check")
+    def check_update() -> dict:
+        """Settings opened: ask GitHub again now."""
+        return self_update.check()
+
+    @app.post("/api/update")
+    def update_now(given: UpdateWhen | None = None) -> dict:
+        """Update and restart: upgrade in the background (progress goes out live as `update`), then restart. Never
+        while something is working (409), unless `when_done`: then it waits for that first."""
+        try:
+            return self_update.update(when_done=bool(given and given.when_done))
+        except Busy as busy:
+            raise HTTPException(409, str(busy))
+
     @app.get("/api/setup")
     def get_setup() -> dict:
         """The Setup page (spec §4): shown on the first open only. Its Models and AI rows. Asking again is Check
@@ -817,5 +865,16 @@ def create_app(
                 f'data-light="{settings.light_style(settings_dir)}">'
         return HTMLResponse(html.replace('<html lang="en">', start, 1), headers={"cache-control": "no-store"})
 
-    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="web")
+    app.mount("/", WebApp(directory=STATIC_DIR, html=True), name="web")
     return app
+
+
+class WebApp(StaticFiles):
+    """The built web app's files. Those in assets/ are named by their content (see web/vite.config.ts), so the window
+    keeps them for good and a new build can't be hidden behind an old one. The rest (the favicon) it checks each time."""
+
+    def file_response(self, full_path, stat_result, scope, status_code=200):
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        kept = scope["path"].startswith("/assets/")
+        response.headers["cache-control"] = "public, max-age=31536000, immutable" if kept else "no-cache"
+        return response

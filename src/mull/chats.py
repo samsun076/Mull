@@ -483,6 +483,11 @@ class Chats:
         except (OSError, ValueError, KeyError, TypeError):
             return {}
 
+    def answering(self) -> bool:
+        """A Chat is writing an answer (an update waits for it)."""
+        with self._lock:
+            return any(state.pending for state in self._open.values())
+
     def close(self) -> None:
         """Stop every helper (the server is stopping)."""
         with self._lock:

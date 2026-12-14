@@ -1,3 +1,4 @@
+import re
 import time
 
 import httpx
@@ -56,3 +57,17 @@ def test_foreign_host_is_refused(opened):
     # A page on another site that resolves its own name to 127.0.0.1 (DNS rebinding).
     _, client = opened
     assert client.get("/", headers={"Host": "evil.example"}).status_code == 403
+
+
+def test_the_page_is_never_cached_and_its_hashed_files_are_kept_for_good(opened):
+    """After an update the window always loads the new build: the page is asked for every time, and it names
+    its files by their content, so a new build names new files (spec §4, Updates)."""
+    _, client = opened
+    page = client.get("/")
+    assert page.headers["cache-control"] == "no-store"
+    files = re.findall(r'(?:src|href)="(/assets/[^"]+)"', page.text)
+    assert any(re.fullmatch(r"/assets/app-[\w-]{8,}\.js", f) for f in files), files
+    for file in files:
+        answer = client.get(file)
+        assert answer.status_code == 200
+        assert answer.headers["cache-control"] == "public, max-age=31536000, immutable"

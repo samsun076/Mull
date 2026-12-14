@@ -542,3 +542,29 @@ export async function search(words: string, signal?: AbortSignal): Promise<Found
   const body = await response.json().catch(() => null)
   return Array.isArray(body?.episodes) ? body.episodes : null
 }
+
+/** Mull's own update (Settings › About, spec §4 Updates; docs/api.md GET /api/update). `commit` and `latest` are
+ * short commits. `progress`: while updating. `busy`: what a waiting update waits for. `details`: why it failed. */
+export type UpdateState = {
+  state: 'unknown' | 'checking' | 'up_to_date' | 'available' | 'check_failed' | 'waiting' | 'updating' | 'restarting' | 'failed'
+  commit: string | null
+  latest: string | null
+  progress: string | null
+  details: string | null
+  busy: string | null
+}
+
+export async function getUpdate(check = false): Promise<UpdateState | null> {
+  const response = await fetch(check ? '/api/update/check' : '/api/update', check ? { method: 'POST' } : undefined)
+    .catch(() => null)
+  return response?.ok ? response.json() : null
+}
+
+/** Update and restart. `refused`: what is working, so it didn't start (ask again with `whenDone`). */
+export async function startUpdate(whenDone = false): Promise<UpdateState | { refused: string } | null> {
+  const response = await fetch('/api/update', { method: 'POST', ...json({ when_done: whenDone }) }).catch(() => null)
+  if (!response) return null
+  const body = await response.json().catch(() => ({}))
+  if (response.status === 409) return { refused: String(body.detail) }
+  return response.ok ? body : null
+}
