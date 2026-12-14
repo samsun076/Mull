@@ -42,6 +42,7 @@
   --ambersoft: #ffefd3; /* a banner that waits (an AI to sign in) */
   --green: #096443;
   --greensoft: #d9f5e8; /* Worth the full watch */
+  --stamp-full-ink: #fff; /* on the deep orange: 5.45:1 (Linen: 5.7:1) */
   --pop: #fff;
   --glass: rgb(255 255 255 / 89%);
   --scrim: rgb(13 24 47 / 31%); /* behind the "Delete this Chat?" box */
@@ -79,6 +80,7 @@
   --ambersoft: color-mix(in srgb, var(--amber) 14%, var(--bg));
   --green: #3ddc84;
   --greensoft: color-mix(in srgb, var(--green) 14%, var(--bg));
+  --stamp-full-ink: #0a0a0b; /* white on the bright orange is only 3:1; near-black is 6.45:1 */
   --pop: #1a1a1d;
   --glass: rgba(18, 18, 20, 0.72);
   --scrim: rgba(0, 0, 0, 0.5);
@@ -207,6 +209,14 @@
   --color-verdict-best-foreground: var(--chip-ink);
   --color-verdict-full: var(--greensoft);
   --color-verdict-full-foreground: var(--green);
+  /* Worth it? stamps on a thumbnail (Home). Each brings its own backing, so it reads on any picture: full watch on the
+     accent (the loudest thing on the card), the best part on dark glass, TL;DR on fainter, smaller glass. */
+  --color-stamp-full: var(--accent);
+  --color-stamp-full-foreground: var(--stamp-full-ink);
+  --color-stamp-glass: rgb(10 10 11 / 78%); /* white on it over a white picture: 10.4:1 */
+  --color-stamp-glass-foreground: #fff;
+  --color-stamp-faint: rgb(10 10 11 / 62%); /* over a white picture: 5.1:1 */
+  --color-stamp-faint-foreground: rgb(255 255 255 / 92%);
   --color-glass: var(--glass);
   --color-ink: var(--ink); /* the on-state of pill tabs: ink on bg */
   --color-speaker: var(--speaker);
@@ -302,6 +312,12 @@
   --text-verdict: 11.5px; /* Worth it?'s verdict chip (Home, and the Summary tab) */
   --text-verdict--line-height: 1.4;
   --text-verdict--font-weight: 600;
+  --text-stamp: 11.5px; /* a Worth it? stamp on a thumbnail */
+  --text-stamp--line-height: 1;
+  --text-stamp--font-weight: 700;
+  --text-stamp-sm: 10px;
+  --text-stamp-sm--line-height: 1;
+  --text-stamp-sm--font-weight: 700;
   --text-tip: 12.5px; /* the box a ▶ chip shows on hover */
   --text-tip--line-height: 1.45;
   --text-kept-q: 13px; /* a Kept answer's question */
@@ -365,6 +381,7 @@
   --radius-xl: 16px; /* panels, cards */
   --radius-pill: 99px;
   --radius-chip: 5px; /* ▶ time chips */
+  --radius-stamp: 6px; /* Worth it? stamps */
   --radius-badge: 5px; /* NEW */
   --radius-thumb: 10px; /* small thumbnails in In the works */
   --radius-panel: 24px; /* Pick up, In the works */
@@ -461,6 +478,17 @@
   --spacing-tldr-x: 18px; /* the TL;DR's bullets */
   --spacing-verdict-x: 8px;
   --spacing-verdict-y: 2px;
+  /* Worth it? stamps (Home): `sm` on In the works' small thumbnails */
+  --spacing-stamp-inset: 8px; /* from the thumbnail's top-left corner */
+  --spacing-stamp-inset-sm: 4px;
+  --spacing-stamp-x: 7px;
+  --spacing-stamp-y: 4px;
+  --spacing-stamp-x-sm: 5px;
+  --spacing-stamp-y-sm: 3px;
+  --spacing-stamp-gap: 4px; /* icon to words */
+  --spacing-stamp-icon: 11px;
+  --spacing-stamp-icon-sm: 9px;
+  --spacing-list-worth-col: 128px; /* List view's Worth it? column */
   --spacing-kp-gap: 12px;
   --spacing-kp-y: 9px;
   --spacing-kp-num: 16px;
@@ -675,6 +703,8 @@
   --shadow-keep: inset 0 0 0 1px var(--line2);
   --shadow-starter: inset 0 0 0 1px var(--line); /* a Starter question */
   --shadow-starter-hover: inset 0 0 0 1px var(--accent);
+  --shadow-stamp: 0 0 0 1px rgb(0 0 0 / 32%), 0 2px 10px rgb(0 0 0 / 40%); /* lifts a stamp off any picture */
+  --blur-stamp: 8px;
   --shadow-tip: 0 8px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--line2);
   --shadow-seg-on: 0 1px 2px rgba(0, 0, 0, 0.15); /* the picked part of System / Light / Dark */
   --shadow-style-on: 0 0 0 2px var(--ink); /* the picked light style, like the picked Mode */

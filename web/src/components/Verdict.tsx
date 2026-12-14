@@ -1,5 +1,8 @@
-import { useId, useState } from 'react'
-import type { Verdict } from '@/lib/api'
+import { Play, Star } from 'lucide-react'
+import { useId, useState, type ReactNode } from 'react'
+import type { Brief, Verdict } from '@/lib/api'
+import { clock } from '@/lib/format'
+import { openHub, openMoment } from '@/lib/route'
 import { cn } from '@/lib/utils'
 import { FloatingTip } from './FloatingTip'
 
@@ -16,24 +19,42 @@ const LOOK: Record<Verdict, string> = {
   full: 'bg-verdict-full text-verdict-full-foreground',
 }
 
-/** A small pill with the verdict. With a `tldr`, hovering (or focusing) it shows the TL;DR, so Home can triage
- * without opening the Hub. */
-export function VerdictChip({ verdict, tldr, className }: { verdict: Verdict; tldr?: string[]; className?: string }) {
+/** Hovering (or focusing) it shows the TL;DR: where it is while hovered, and the props that do it. */
+function useTldr(tldr?: string[]) {
   const tip = useId()
-  const [near, setNear] = useState<DOMRect | null>(null) // where the chip is, while hovered
+  const [near, setNear] = useState<DOMRect | null>(null)
   const show = (event: { currentTarget: HTMLElement }) => {
     if (tldr?.length) setNear(event.currentTarget.getBoundingClientRect())
   }
   const hide = () => setNear(null)
+  const props = {
+    'aria-describedby': near ? tip : undefined,
+    onMouseEnter: show,
+    onMouseLeave: hide,
+    onFocus: show,
+    onBlur: hide,
+  }
+  const box = near && tldr && (
+    <FloatingTip id={tip} near={near}>
+      <b className="block font-semibold">TL;DR</b>
+      {tldr.map((line, i) => (
+        <span key={i} className="block">
+          {line}
+        </span>
+      ))}
+    </FloatingTip>
+  )
+  return { props, box }
+}
+
+/** A small pill with the verdict (the Summary tab). With a `tldr`, hovering (or focusing) it shows the TL;DR. */
+export function VerdictChip({ verdict, tldr, className }: { verdict: Verdict; tldr?: string[]; className?: string }) {
+  const { props, box } = useTldr(tldr)
   return (
     <>
       <span
         tabIndex={tldr?.length ? 0 : undefined}
-        aria-describedby={near ? tip : undefined}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={show}
-        onBlur={hide}
+        {...props}
         className={cn(
           'inline-block rounded-pill px-verdict-x py-verdict-y text-verdict whitespace-nowrap',
           LOOK[verdict],
@@ -42,16 +63,87 @@ export function VerdictChip({ verdict, tldr, className }: { verdict: Verdict; tl
       >
         {VERDICT_WORDS[verdict]}
       </span>
-      {near && tldr && (
-        <FloatingTip id={tip} near={near}>
-          <b className="block font-semibold">TL;DR</b>
-          {tldr.map((line, i) => (
-            <span key={i} className="block">
-              {line}
-            </span>
-          ))}
-        </FloatingTip>
-      )}
+      {box}
+    </>
+  )
+}
+
+/**
+ * Home's verdict stamp (spec §10), on an Episode's thumbnail (or in List's Worth it? column, `onPage`). Worth the full
+ * watch is the loud one; Watch the best part shows where it starts and plays from there; TL;DR is enough is faint.
+ * Each has its own backing, so it reads on any picture. Hovering or focusing it shows the TL;DR.
+ */
+export function VerdictStamp({
+  id,
+  worth,
+  small,
+  onPage,
+  className,
+}: {
+  id: string
+  worth: Brief
+  small?: boolean
+  onPage?: boolean
+  className?: string
+}) {
+  const { props, box } = useTldr(worth.tldr)
+  const icon = small ? 'size-stamp-icon-sm' : 'size-stamp-icon'
+  const look = cn(
+    'inline-flex items-center gap-stamp-gap rounded-stamp whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+    small ? 'px-stamp-x-sm py-stamp-y-sm text-stamp-sm' : 'px-stamp-x py-stamp-y text-stamp',
+    !onPage && 'shadow-stamp',
+    className,
+  )
+  let stamp: ReactNode
+  if (worth.verdict === 'best_part') {
+    const at = worth.best_at ?? null
+    stamp = (
+      <button
+        type="button"
+        aria-label={at === null ? VERDICT_WORDS.best_part : `${VERDICT_WORDS.best_part}, from ${clock(at)}`}
+        {...props}
+        onClick={(event) => {
+          event.stopPropagation()
+          if (at === null) openHub(id)
+          else openMoment(id, at)
+        }}
+        className={cn(
+          look,
+          'cursor-pointer font-mono',
+          onPage
+            ? 'bg-chip text-chip-foreground hover:bg-primary hover:text-primary-foreground'
+            : 'bg-stamp-glass text-stamp-glass-foreground backdrop-blur-stamp hover:bg-stamp-full hover:text-stamp-full-foreground',
+        )}
+      >
+        <Play aria-hidden className={cn(icon, 'fill-current')} />
+        {at === null ? <span className="font-sans">Best part</span> : clock(at)}
+      </button>
+    )
+  } else {
+    const full = worth.verdict === 'full'
+    stamp = (
+      <span
+        tabIndex={0}
+        {...props}
+        className={cn(
+          look,
+          full
+            ? 'bg-stamp-full font-display text-stamp-full-foreground'
+            : onPage
+              ? 'font-medium text-muted-foreground shadow-keep'
+              : 'bg-stamp-faint font-semibold text-stamp-faint-foreground backdrop-blur-stamp',
+        )}
+      >
+        <span className="sr-only">{VERDICT_WORDS[worth.verdict]}</span>
+        {full && <Star aria-hidden className={cn(icon, 'fill-current')} />}
+        {!(full && small) && <span aria-hidden>{full ? 'Full watch' : 'TL;DR'}</span>}
+      </span>
+    )
+  }
+  return (
+    <>
+      {stamp}
+      {box}
     </>
   )
 }

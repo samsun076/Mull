@@ -30,8 +30,9 @@ export type Episode = {
   show_url?: string | null
   /** Finished while no window was open, and not opened since. */
   new?: boolean
-  /** The current Summary's verdict and TL;DR (Home's chip). Null: no Summary, or one written before Worth it?. */
-  worth_it?: { verdict: Verdict; tldr: string[] } | null
+  /** The current Summary's verdict, TL;DR and where its Best part starts (Home's stamp). Null: no Summary, or one
+   * written before Worth it?. */
+  worth_it?: Brief | null
 }
 
 /** No AI set up, signed out, or at its usage limit (`resets_at`: Unix seconds, if known). */
@@ -320,6 +321,9 @@ export async function nameSpeakers(
 
 /** A ▶ link in the Summary: the Transcript line's start, its Speaker (id, and name as it is now) and a short quote. */
 export type SummaryLink = { text: string; time: number; speaker_id: string; speaker: string; quote: string }
+
+/** What Home shows of Worth it?: the verdict, the TL;DR (on hover) and where the Best part starts (seconds), if any. */
+export type Brief = { verdict: Verdict; tldr: string[]; best_at?: number | null }
 
 /** TL;DR is enough · Watch the best part · Worth the full watch. */
 export type Verdict = 'tldr' | 'best_part' | 'full'

@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from mull import links
+from mull.library import Library, writing
 from mull.transcript import FILLERS, words
 
 PARTS = ("worth_it", "theme", "key_points", "topics", "guests", "mentioned", "quotes", "starters")
@@ -336,10 +337,30 @@ def _worth_it(given, lines: list[dict]) -> dict:
 
 
 def brief(summary: dict | None) -> dict | None:
-    """What Home shows of Worth it? (the verdict chip, its TL;DR on hover): {verdict, tldr}, or None for a Summary
-    written before Worth it? existed."""
+    """What Home shows of Worth it? (the verdict stamp, its TL;DR on hover, and where the Best part starts, in
+    seconds, or None): {verdict, tldr, best_at}, or None for a Summary written before Worth it? existed."""
     worth_it = (summary or {}).get("worth_it")
-    return {"verdict": worth_it["verdict"], "tldr": worth_it["tldr"]} if worth_it else None
+    if not worth_it:
+        return None
+    best = worth_it.get("best_part")
+    return {"verdict": worth_it["verdict"], "tldr": worth_it["tldr"], "best_at": best["start"] if best else None}
+
+
+def fill_best_at(library: Library) -> None:
+    """Cards saved before they had where the Best part starts get it once, from the Episode's own saved Worth it?
+    (summary.json, or worth-it.json while the rest is written). No AI runs. Called at start, before the line."""
+    for folder, episode in library.episodes():
+        worth_it = episode.get("worth_it")
+        if not isinstance(worth_it, dict) or "best_at" in worth_it:
+            continue
+        saved = (load(folder) or {}).get("worth_it") or early(folder, None) or {}
+        best = saved.get("best_part") if isinstance(saved, dict) else None
+        episode["worth_it"] = worth_it | {"best_at": best.get("start") if isinstance(best, dict) else None}
+        with writing():
+            try:
+                Library.save(folder, episode)
+            except OSError:
+                pass  # a read-only folder: it shows the stamp without the time
 
 
 def inside(ad_breaks: list[dict], time: float) -> bool:

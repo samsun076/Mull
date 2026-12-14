@@ -352,6 +352,7 @@ def create_app(
         saved = settings.read(settings_dir)
         if saved.get("transcript_quality") == "best" and not saved.get("best_model_ready"):
             best.download()  # stopped mid-download: carry on
+        summary.fill_best_at(library())  # cards from before Home showed the Best part's time (no AI)
         if steps:
             line.start(first=updates.daily)
         yield

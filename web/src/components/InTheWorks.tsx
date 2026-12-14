@@ -7,7 +7,7 @@ import { openHub } from '@/lib/route'
 import { cn } from '@/lib/utils'
 import { Progress } from './Progress'
 import { Thumbnail } from './Thumbnail'
-import { VerdictChip } from './Verdict'
+import { VerdictStamp } from './Verdict'
 
 /** Home's right half (also when there is no Pick up beside it): In the works (working, in line, failed, waiting) and Ready for you (not opened yet). */
 export function InTheWorks({
@@ -26,10 +26,6 @@ export function InTheWorks({
           {works.map((episode) => (
             <Row key={episode.id} episode={episode}>
               <WorkStatus episode={episode} onChange={onChange} />
-              {/* Worth it? is written first, so its verdict shows while the rest of the Summary is written */}
-              {episode.worth_it && (
-                <VerdictChip verdict={episode.worth_it.verdict} tldr={episode.worth_it.tldr} className="mt-meta-gap" />
-              )}
             </Row>
           ))}
         </Part>
@@ -42,9 +38,6 @@ export function InTheWorks({
                 {episode.show} · {length(episode.duration)} ·{' '}
                 {episode.new ? 'Finished while you were away' : 'Not opened yet'}
               </small>
-              {episode.worth_it && (
-                <VerdictChip verdict={episode.worth_it.verdict} tldr={episode.worth_it.tldr} className="mt-meta-gap" />
-              )}
             </Row>
           ))}
         </Part>
@@ -73,7 +66,12 @@ function Row({ episode, isNew, children }: { episode: Episode; isNew?: boolean; 
       onClick={() => openHub(episode.id)}
       className="grid cursor-pointer grid-cols-[var(--spacing-row-thumb)_1fr] items-center gap-row-thumb-gap"
     >
-      <Thumbnail id={episode.id} className={cn('rounded-thumb', episode.status === 'failed' && 'grayscale')} />
+      {/* Worth it? is written first, so its stamp shows even while the rest of the Summary is written */}
+      <Thumbnail id={episode.id} className={cn('rounded-thumb', episode.status === 'failed' && 'grayscale')}>
+        {episode.worth_it && (
+          <VerdictStamp id={episode.id} worth={episode.worth_it} small className="absolute top-stamp-inset-sm left-stamp-inset-sm" />
+        )}
+      </Thumbnail>
       <div className="min-w-0">
         <b className="line-clamp-2 font-display text-row-title">
           {isNew && <NewBadge />}

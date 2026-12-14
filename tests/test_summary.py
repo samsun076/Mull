@@ -454,14 +454,16 @@ def test_home_s_card_has_the_current_summary_s_verdict_and_tldr(opened, claude, 
     claude.set(answers=[NAMES, SUMMARY])
     add(client, ID)
     wait_for(lambda: status(client, ID)["status"] == "ready")
-    assert card(client)["worth_it"] == {"verdict": "tldr", "tldr": ["Databricks' CEO says AGI is here."]}
+    assert card(client)["worth_it"] == {"verdict": "tldr", "tldr": ["Databricks' CEO says AGI is here."], "best_at": None}
     assert summary(client)["worth_it"]["for"] == "People who follow AI companies"
 
-    full = json.loads(SUMMARY)["worth_it"] | {"verdict": "full", "tldr": [{"text": "Every minute counts.", "at": "00:00:00"}]}
-    claude.set(answer=json.dumps(json.loads(SUMMARY) | {"theme": "Second.", "worth_it": full}))
+    # With a Best part, the card has where it starts (Home's stamp plays from there).
+    best = {"verdict": "best_part", "tldr": [{"text": "Every minute counts.", "at": "00:00:00"}],
+            "best_part": {"from": "00:00:02", "to": "00:00:02", "why": "The real talk."}}
+    claude.set(answer=json.dumps(json.loads(SUMMARY) | {"theme": "Second.", "worth_it": json.loads(SUMMARY)["worth_it"] | best}))
     assert client.post(f"/api/episodes/{ID}/summary/rewrite").status_code == 200
     wait_for(lambda: status(client, ID)["status"] == "ready" and summary(client)["theme"] == "Second.")
-    assert card(client)["worth_it"] == {"verdict": "full", "tldr": ["Every minute counts."]}
+    assert card(client)["worth_it"] == {"verdict": "best_part", "tldr": ["Every minute counts."], "best_at": 2.5}  # "Today we talk." starts at its first word
 
     # An older version written before Worth it? existed: picking it leaves the card with no verdict.
     [first] = client.get(f"/api/episodes/{ID}/summary").json()["older"]
@@ -625,7 +627,7 @@ def test_worth_it_comes_first_so_the_verdict_chip_shows_before_the_rest_of_the_s
 
     wait_for(lambda: card(client)["worth_it"] is not None)
 
-    assert card(client)["worth_it"] == {"verdict": "full", "tldr": ["Ali says AGI is already here."]}
+    assert card(client)["worth_it"] == {"verdict": "full", "tldr": ["Ali says AGI is already here."], "best_at": None}
     episode = status(client, ID)
     assert (episode["status"], episode["step"], episode["note"]) == (
         "working", "summary", "Writing the rest of the Summary")
@@ -870,3 +872,27 @@ def test_summary_md_leaves_out_the_parts_a_short_video_has_none_of():
     assert "## Key points" in md
     for part in ("## Topic timeline", "## Best quotes", "## Mentioned", "## Guest"):
         assert part not in md
+
+
+def test_an_older_video_s_card_gets_where_its_best_part_starts_from_its_saved_summary_without_asking_an_ai(
+        start_server, episode_folder, claude):
+    # Two Videos summarised before the card had the Best part's time: one with a Best part, one without.
+    for id, best in (("olderBest01", {"start": 6138.0, "end": 6400.0, "why": "The real talk."}), ("olderNone01", None)):
+        folder = episode_folder / "Some Channel" / f"2026-01-01 Older [{id}]"
+        folder.mkdir(parents=True)
+        worth_it = {"verdict": "best_part" if best else "tldr", "tldr": ["Old TL;DR."]}
+        (folder / "episode.json").write_text(json.dumps({"id": id, "title": "Older", "show": "Some Channel",
+                                                         "duration": 7200, "status": "ready", "worth_it": worth_it}))
+        (folder / "summary.json").write_text(json.dumps({"worth_it": worth_it | {
+            "for": "Anyone", "best_part": best, "reason": "Because.", "tldr": ["Old TL;DR."]}}))
+
+    app, base = start_server()
+    with httpx.Client(base_url=base) as client:
+        client.get(f"/open?code={app.state.codes.new()}")
+        cards = {e["id"]: e for e in client.get("/api/episodes").json()["episodes"]}
+
+    assert cards["olderBest01"]["worth_it"] == {"verdict": "best_part", "tldr": ["Old TL;DR."], "best_at": 6138.0}
+    assert cards["olderNone01"]["worth_it"]["best_at"] is None
+    saved = json.loads((episode_folder / "Some Channel" / "2026-01-01 Older [olderBest01]" / "episode.json").read_text())
+    assert saved["worth_it"]["best_at"] == 6138.0  # filled in once, kept
+    assert claude.runs() == []

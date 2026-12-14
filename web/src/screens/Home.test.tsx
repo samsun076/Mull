@@ -225,27 +225,65 @@ test('In the works lists what is being made; Ready for you lists what finished a
   ])
 })
 
-test('a verdict chip shows on Ready for you rows and on cards; hovering it shows the TL;DR', async () => {
-  const worth = { verdict: 'best_part', tldr: ['AI takes over slowly.', 'No rule gets broken.'] }
+/** A library with one Video per verdict, and one from before Worth it?. */
+function verdicts(more: Record<string, unknown> = {}) {
+  return [
+    card('full', 'Lex Fridman', { worth_it: { verdict: 'full', tldr: ['Every minute counts.'], best_at: null }, ...more }),
+    card('best', 'Lex Fridman', {
+      worth_it: { verdict: 'best_part', tldr: ['AI takes over slowly.', 'No rule gets broken.'], best_at: 6138 },
+      ...more,
+    }),
+    card('tldr', 'Lex Fridman', { worth_it: { verdict: 'tldr', tldr: ['The TL;DR says it.'], best_at: 754 }, ...more }),
+    card('old', 'Lex Fridman', { worth_it: null, ...more }), // a Summary written before Worth it?
+  ]
+}
+
+test('each card has a verdict stamp on its thumbnail: full watch, the best part with its time, TL;DR, or none', async () => {
+  library = verdicts()
+  render(<App />)
+
+  const [full, best, tldr, old] = within(await screen.findByRole('region', { name: 'Lex Fridman' })).getAllByRole('article')
+  expect(within(full).getByText('Worth the full watch')).toBeInTheDocument()
+  expect(within(best).getByRole('button', { name: 'Watch the best part, from 1:42:18' })).toHaveTextContent('1:42:18')
+  expect(within(tldr).getByText('TL;DR is enough')).toBeInTheDocument()
+  expect(tldr).not.toHaveTextContent('12:34') // its Best part isn't the verdict: no time
+  expect(old).not.toHaveTextContent(/TL;DR|best part|full watch/)
+})
+
+test('hovering or focusing a stamp shows the TL;DR', async () => {
+  library = verdicts()
+  render(<App />)
+
+  const [full, best] = within(await screen.findByRole('region', { name: 'Lex Fridman' })).getAllByRole('article')
+  const stamp = within(best).getByRole('button', { name: /Watch the best part/ })
+  fireEvent.mouseEnter(stamp)
+  expect(screen.getByRole('tooltip')).toHaveTextContent('AI takes over slowly.No rule gets broken.')
+  fireEvent.mouseLeave(stamp)
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+  fireEvent.focus(within(full).getByText('Worth the full watch').closest('[tabindex]')!)
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Every minute counts.')
+})
+
+test('clicking a best-part stamp opens the Hub playing from that moment; the rest of the card opens the Hub', async () => {
+  library = verdicts()
+  render(<App />)
+
+  const [, best] = within(await screen.findByRole('region', { name: 'Lex Fridman' })).getAllByRole('article')
+  fireEvent.click(within(best).getByRole('button', { name: /Watch the best part/ }))
+  expect(location.hash).toBe('#/episode/best/at/6138')
+})
+
+test('Pick up and Ready for you rows carry the stamp too', async () => {
   library = [
-    card('fresh', 'Lex Fridman', { opened: null, worth_it: worth }),
-    card('seen', 'Lex Fridman', { worth_it: { verdict: 'full', tldr: ['Every minute counts.'] } }),
-    card('old', 'Lex Fridman', { worth_it: null }), // a Summary written before Worth it?
+    card('fresh', 'Acquired', { opened: null, worth_it: { verdict: 'best_part', tldr: ['A.'], best_at: 95 } }),
+    card('last', 'Lex Fridman', { worth_it: { verdict: 'full', tldr: ['B.'], best_at: null } }),
   ]
   render(<App />)
 
   const ready = await screen.findByRole('region', { name: 'Ready for you' })
-  const chip = within(ready).getByText('Watch the best part')
-  fireEvent.mouseEnter(chip)
-  expect(screen.getByRole('tooltip')).toHaveTextContent('AI takes over slowly.No rule gets broken.')
-  fireEvent.mouseLeave(chip)
-  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-
-  const [fresh, seen, old] = within(screen.getByRole('region', { name: 'Lex Fridman' })).getAllByRole('article')
-  expect(within(fresh).getByText('Watch the best part')).toBeInTheDocument()
-  fireEvent.mouseEnter(within(seen).getByText('Worth the full watch'))
-  expect(screen.getByRole('tooltip')).toHaveTextContent('Every minute counts.')
-  expect(old).not.toHaveTextContent(/TL;DR is enough|Watch the best part|Worth the full watch/)
+  expect(within(ready).getByRole('button', { name: 'Watch the best part, from 1:35' })).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Pick up where you left off' })).getByText('Worth the full watch')).toBeInTheDocument()
 })
 
 test('Pick up where you left off: the last opened Video, its counts and its last Chat\'s Recap', async () => {
@@ -322,9 +360,9 @@ test('List shows dense rows and a Channels sidebar, and stays List after a reloa
 
   const rows = screen.getAllByRole('row').slice(1) // under the column names
   expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
-    ['', 'Video lex1Lex Fridman', '1 h 02 m', 'Dec 4', 'Not opened yet'],
-    ['', 'Video acq1Acquired', '1 h 02 m', 'Nov 2', 'Dec 2'],
-    ['', 'Video lex2Lex Fridman · Getting the audio · 10%', '1 h 02 m', 'Dec 1', '—'],
+    ['', 'Video lex1Lex Fridman', '', '1 h 02 m', 'Dec 4', 'Not opened yet'],
+    ['', 'Video acq1Acquired', '', '1 h 02 m', 'Nov 2', 'Dec 2'],
+    ['', 'Video lex2Lex Fridman · Getting the audio · 10%', '', '1 h 02 m', 'Dec 1', '—'],
   ])
   const sidebar = screen.getByRole('navigation', { name: 'Channels' })
   fireEvent.click(within(sidebar).getByRole('button', { name: 'Acquired 1' }))
@@ -336,6 +374,57 @@ test('List shows dense rows and a Channels sidebar, and stays List after a reloa
   expect(await screen.findByRole('navigation', { name: 'Channels' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
   vi.useRealTimers()
+})
+
+test("List has a Worth it? column with the same stamps, the best part's time jumping there", async () => {
+  library = verdicts()
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'List' }))
+
+  expect(screen.getByRole('columnheader', { name: 'Worth it?' })).toBeInTheDocument()
+  const worth = screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[2])
+  expect(worth[0]).toHaveTextContent('Worth the full watch')
+  expect(worth[2]).toHaveTextContent('TL;DR is enough')
+  expect(worth[3]).toHaveTextContent(/^$/)
+  fireEvent.click(within(worth[1]).getByRole('button', { name: 'Watch the best part, from 1:42:18' }))
+  expect(location.hash).toBe('#/episode/best/at/6138')
+})
+
+test('Worth watching shows only full-watch and best-part Videos, with a count, in grid and List', async () => {
+  library = [...verdicts(), card('acq1', 'Acquired', { worth_it: { verdict: 'full', tldr: ['C.'], best_at: null } })]
+  render(<App />)
+  const chips = await screen.findByRole('group', { name: 'Channels' })
+  expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'All 5',
+    'Worth watching 3',
+    'Lex Fridman 4',
+    'Acquired 1',
+  ])
+
+  fireEvent.click(within(chips).getByRole('button', { name: 'Worth watching 3' }))
+  expect(within(chips).getByRole('button', { name: 'Worth watching 3' })).toHaveAttribute('aria-pressed', 'true')
+  const shown = () => screen.getAllByRole('article').map((a) => a.getAttribute('aria-label'))
+  expect(shown()).toEqual(['Video full', 'Video best', 'Video acq1'])
+  fireEvent.click(within(chips).getByRole('button', { name: 'Acquired 1' })) // a Channel instead
+  expect(shown()).toEqual(['Video acq1'])
+
+  fireEvent.click(screen.getByRole('button', { name: 'List' }))
+  const sidebar = screen.getByRole('navigation', { name: 'Channels' })
+  fireEvent.click(within(sidebar).getByRole('button', { name: 'Worth watching 3' }))
+  expect(screen.getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell')[1].textContent)).toEqual([
+    'Video fullLex Fridman',
+    'Video bestLex Fridman',
+    'Video acq1Acquired',
+  ])
+})
+
+test('with no verdict on any Video there is no Worth watching filter', async () => {
+  library = [card('lex1', 'Lex Fridman'), card('old', 'Lex Fridman', { worth_it: null })]
+  render(<App />)
+  await screen.findByRole('region', { name: 'Lex Fridman' })
+  expect(screen.queryByRole('button', { name: /Worth watching/ })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'List' }))
+  expect(screen.queryByRole('button', { name: /Worth watching/ })).not.toBeInTheDocument()
 })
 
 test('an empty Home shows the heading, the paste box and how it works in 3 boxes', async () => {
@@ -477,7 +566,7 @@ test("the More from ‹Channel› tile has the Channel's newest thumbnail behind
   expect(more).toHaveTextContent('Opens the Channel on YouTube ↗')
 })
 
-test('Worth it? is written first: In the works shows its verdict chip while the rest of the Summary is written', async () => {
+test('Worth it? is written first: In the works shows its verdict stamp while the rest of the Summary is written', async () => {
   library = [
     card('long', 'Lex Fridman', {
       status: 'working',
@@ -497,7 +586,7 @@ test('Worth it? is written first: In the works shows its verdict chip while the 
   expect(within(works).getByText('TL;DR is enough')).toBeInTheDocument()
 })
 
-test('the very first Video shows its verdict chip as soon as Worth it? is written', async () => {
+test('the very first Video shows its verdict stamp as soon as Worth it? is written', async () => {
   library = [
     card('first', 'Lex Fridman', {
       status: 'working',
