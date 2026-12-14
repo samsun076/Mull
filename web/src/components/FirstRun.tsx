@@ -5,7 +5,6 @@ import { about, estimate, statusText } from '@/lib/format'
 import { openHub } from '@/lib/route'
 import { cn } from '@/lib/utils'
 import { BigCard, BigPill } from './PickUp'
-import { VerdictChip } from './Verdict'
 
 const HOW = [
   ['Paste a YouTube link', 'Any Video, even a 4-hour one.'],
@@ -53,10 +52,6 @@ export function FirstEpisode({ episode }: { episode: Episode }) {
           )}{' '}
           {chatOpen ? 'Chat is open.' : "Chat opens when it's done."}
         </small>
-        {/* Worth it? is written first, so its verdict shows while the rest of the Summary is written */}
-        {episode.worth_it && (
-          <VerdictChip verdict={episode.worth_it.verdict} tldr={episode.worth_it.tldr} className="self-start" />
-        )}
         {episode.warning && (
           <small className="flex items-center gap-note-gap text-meta text-amber">
             <TriangleAlert aria-hidden className="size-icon-sm shrink-0" />

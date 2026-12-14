@@ -29,7 +29,7 @@ A short written guide to one Episode, made from its Transcript: Worth it? (a TL;
 _Avoid_: Overview, recap, notes
 
 **Worth it?**:
-The Summary's first part, for triage: a TL;DR of up to 3 lines, who it's for, the Best part (one time range worth watching, if any) and a verdict: **TL;DR is enough**, **Watch the best part** or **Worth the full watch**. Home shows the verdict as a chip.
+The Summary's first part, for triage: a TL;DR of up to 3 lines, who it's for, the Best part (one time range worth watching, if any) and a verdict: **TL;DR is enough**, **Watch the best part** or **Worth the full watch**. Home shows the verdict as a stamp on each thumbnail, and its **Worth watching** filter shows only Videos worth the full watch or the best part.
 _Avoid_: Rating, score, recommendation
 
 **Topic**:

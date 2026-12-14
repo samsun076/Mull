@@ -506,6 +506,8 @@ def start_server(settings_dir, ytdlp, missing_thumbnails, mac, steps, speech, sp
         thread = threading.Thread(target=srv.run, daemon=True)
         thread.start()
         while not srv.started:
+            if not thread.is_alive():
+                raise RuntimeError("Mull didn't start")  # its start-up failed: say so, don't wait forever
             time.sleep(0.01)
         running.append((srv, thread))
         return app, f"http://127.0.0.1:{port}"

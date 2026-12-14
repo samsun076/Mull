@@ -6,7 +6,7 @@ import { openHub } from '@/lib/route'
 import { NewBadge } from './InTheWorks'
 import { Progress } from './Progress'
 import { Thumbnail } from './Thumbnail'
-import { VerdictChip } from './Verdict'
+import { VerdictStamp } from './Verdict'
 
 /** One Episode on Home: thumbnail, Show, title, length and where it is (step and %, or what broke). */
 export function EpisodeCard({ episode, onChange }: { episode: Episode; onChange: (episode: Episode) => void }) {
@@ -17,7 +17,11 @@ export function EpisodeCard({ episode, onChange }: { episode: Episode; onChange:
       onClick={() => openHub(episode.id)}
       className="group flex min-w-0 cursor-pointer flex-col gap-card-gap"
     >
-      <Thumbnail id={episode.id} className="rounded-xl" />
+      <Thumbnail id={episode.id} className="rounded-xl">
+        {episode.worth_it && (
+          <VerdictStamp id={episode.id} worth={episode.worth_it} className="absolute top-stamp-inset left-stamp-inset" />
+        )}
+      </Thumbnail>
       <div className="flex min-w-0 flex-col gap-meta-gap">
         <div className="text-meta font-medium text-muted-foreground">{episode.show}</div>
         <h3 className="line-clamp-2 font-display text-card-title">
@@ -52,9 +56,6 @@ export function EpisodeCard({ episode, onChange }: { episode: Episode; onChange:
         )}
         {episode.status === 'working' && episode.progress !== null && (
           <Progress value={episode.progress} className="mt-bar-top" />
-        )}
-        {episode.worth_it && (
-          <VerdictChip verdict={episode.worth_it.verdict} tldr={episode.worth_it.tldr} className="self-start" />
         )}
         {episode.warning && (
           <div className="flex items-center gap-note-gap text-meta text-amber">

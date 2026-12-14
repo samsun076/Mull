@@ -13,7 +13,7 @@ import { Logo, SettingsButton } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { addEpisode, listEpisodes, thumbnailUrl, type Episode } from '@/lib/api'
-import { firstEpisode, inTheWorks, pickUp, readyForYou, shelves, startHere } from '@/lib/library'
+import { firstEpisode, inTheWorks, pickUp, readyForYou, shelves, startHere, worthWatching } from '@/lib/library'
 import { onLive } from '@/lib/live'
 import { useMarginsWide } from '@/lib/margins'
 import { openHub } from '@/lib/route'
@@ -37,6 +37,7 @@ export function Home() {
   const [toast, setToast] = useState<Episode | null>(null)
   const busy = useRef(false)
   const [show, setShow] = useState<string | null>(null)
+  const [worthPicked, setWorth] = useState(false) // the Worth watching filter, instead of a Channel
   const [view, setView] = useView()
   const wide = useMarginsWide()
 
@@ -117,6 +118,17 @@ export function Home() {
   const all = shelves(episodes)
   const first = firstEpisode(episodes)
   const glow = last ?? first ?? episodes[0]
+  const worth = worthWatching(episodes)
+  if (worthPicked && worth.length === 0) setWorth(false) // it goes once no Video is worth watching, for good
+  const worthOn = worthPicked && worth.length > 0
+  const pickShow = (picked: string | null) => {
+    setShow(picked)
+    setWorth(false)
+  }
+  const pickWorth = () => {
+    setShow(null)
+    setWorth(true)
+  }
   return (
     <div className="relative isolate">
       {/* A soft glow from the last Episode's thumbnail, at the top only; it scrolls away (spec §10). */}
@@ -195,13 +207,23 @@ export function Home() {
             shelves={all}
             total={episodes.length}
             show={show}
-            onShow={setShow}
+            onShow={pickShow}
+            worth={worth.length}
+            worthOn={worthOn}
+            onWorth={pickWorth}
             view={view}
             onView={setView}
           />
         )}
         {!first && episodes.length > 0 && view === 'list' && (
-          <ListView episodes={episodes} shelves={all} show={show} onShow={setShow} />
+          <ListView
+            episodes={episodes}
+            shelves={all}
+            show={show}
+            onShow={pickShow}
+            worthOn={worthOn}
+            onWorth={pickWorth}
+          />
         )}
         {!first && view === 'grid' && (
           <>
@@ -212,11 +234,11 @@ export function Home() {
                 <InTheWorks works={inTheWorks(episodes)} ready={readyForYou(episodes)} onChange={upsert} />
               </div>
             )}
-            {all
-              .filter((shelf) => show === null || shelf.show === show)
-              .map((shelf) => (
+            {(worthOn ? shelves(worth) : all.filter((shelf) => show === null || shelf.show === show)).map(
+              (shelf) => (
                 <Shelf key={shelf.show} shelf={shelf} onChange={upsert} />
-              ))}
+              ),
+            )}
           </>
         )}
         {toast && <AddedToast episode={toast} first={!!first} onOpen={() => openHub(toast.id)} />}

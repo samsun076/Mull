@@ -2,9 +2,10 @@ import { Play } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { listChats, listKept, thumbnailUrl, type Chat, type Episode } from '@/lib/api'
 import { length, statusText } from '@/lib/format'
+import { VerdictStamp } from './Verdict'
 import { openHub } from '@/lib/route'
 
-/** Home's big card: the thumbnail, and under it (never on it) a label, the title and whatever comes next. */
+/** Home's big card: the thumbnail (with its Worth it? stamp), and under it (never on it) a label, the title and whatever comes next. */
 export function BigCard({
   episode,
   label,
@@ -22,7 +23,12 @@ export function BigCard({
       onClick={() => openHub(episode.id)}
       className="flex cursor-pointer flex-col overflow-hidden rounded-panel bg-big text-big-ink shadow-hairline"
     >
-      <img src={thumbnailUrl(episode.id)} alt="" className="aspect-video w-full object-cover" />
+      <div className="relative">
+        <img src={thumbnailUrl(episode.id)} alt="" className="aspect-video w-full object-cover" />
+        {episode.worth_it && (
+          <VerdictStamp id={episode.id} worth={episode.worth_it} className="absolute top-stamp-inset left-stamp-inset" />
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-big-gap bg-linear-to-b from-big to-big-end px-big-x pt-big-top pb-big-bottom">
         <small className="text-label-big text-big-muted uppercase">{label}</small>
         <h2 className="font-display text-hub-title">{episode.title}</h2>
