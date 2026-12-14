@@ -32,6 +32,7 @@ def no_helper_download(monkeypatch):
     """The app fetches the speaker-label helper from GitHub at start. In tests that goes nowhere (and fails quietly),
     also for a real `mull` run as its own process."""
     monkeypatch.setenv("MULL_HELPER_URL", "http://127.0.0.1:9/no-helper.tar.gz")
+    monkeypatch.setenv("MULL_UPDATE_URL", "http://127.0.0.1:9/no-update")  # and asks for the latest Mull nowhere
 
 
 @pytest.fixture(autouse=True)
@@ -412,6 +413,50 @@ def models():
     fake.finish()
 
 
+INSTALLED = "1111111aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+
+class FakeRelease:
+    """Stands in for GitHub (the latest commit on main) and for uv (the upgrade), so no test ever updates anything.
+    This copy was built from INSTALLED. `latest` is main's commit; `offline` makes asking fail. The upgrade
+    reports progress, then hangs while `held` and fails if `error` is set."""
+
+    def __init__(self) -> None:
+        self.commit: str | None = INSTALLED
+        self.latest_commit = INSTALLED
+        self.offline = False
+        self.asked = 0
+        self.upgrades = 0
+        self.held = False
+        self.go = threading.Event()
+        self.error: str | None = None
+
+    def installed(self) -> str | None:
+        return self.commit
+
+    def latest(self) -> str:
+        self.asked += 1
+        if self.offline:
+            raise OSError("No internet")
+        return self.latest_commit
+
+    def upgrade(self, progress) -> None:
+        self.upgrades += 1
+        progress("Downloading the new version…")
+        if self.held:
+            self.go.wait(10)
+        if self.error:
+            from mull.self_update import UpgradeFailed
+            raise UpgradeFailed(self.error)
+
+
+@pytest.fixture
+def release():
+    fake = FakeRelease()
+    yield fake
+    fake.go.set()
+
+
 @pytest.fixture
 def claude(tmp_path) -> FakeClaude:
     return FakeClaude(tmp_path / "claude-bin")
@@ -439,9 +484,9 @@ def settings_dir(tmp_path, episode_folder):
 
 @pytest.fixture
 def start_server(settings_dir, ytdlp, missing_thumbnails, mac, steps, speech, speakers, claude, codex, sponsorblock,
-                 models):
+                 models, release):
     """Starts a real Mull server on 127.0.0.1 (temp settings, fake YouTube, Mac, speech engines and speaker-label
-    helper, `claude`, SponsorBlock and model downloads). `start.stop()` stops it."""
+    helper, `claude`, SponsorBlock, model downloads and Mull's own release). `start.stop()` stops it."""
     running = []
 
     def download(url: str) -> bytes:
@@ -455,7 +500,8 @@ def start_server(settings_dir, ytdlp, missing_thumbnails, mac, steps, speech, sp
         app = create_app(token=TOKEN, port=port, settings_dir=settings_dir, youtube=youtube, mac=mac, steps=steps,
                          speech=lambda: (speech.main, speech.fallback),
                          speakers_slot=lambda: (speakers.main, speakers.fallback),
-                         claude=str(claude.path), codex=str(codex.path), sponsorblock=sponsorblock, download_model=models)
+                         claude=str(claude.path), codex=str(codex.path), sponsorblock=sponsorblock, download_model=models,
+                         release=release)
         srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
         thread = threading.Thread(target=srv.run, daemon=True)
         thread.start()

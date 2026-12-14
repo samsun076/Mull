@@ -100,7 +100,11 @@ open and nothing to do, or use **Settings › About › Quit Mull**.
 
 ## Update
 
-Paste the install line again:
+Mull looks for a newer version by itself. When there is one, the Settings gear gets a small orange dot. Open
+Settings › About and click **Update and restart**. Mull updates, restarts, and the window reloads into the new version.
+If a Video is being processed, it offers to update once it's done.
+
+If the update fails, Mull keeps running the old version. You can always update by hand: paste the install line again.
 
 ```sh
 curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh
@@ -108,7 +112,7 @@ curl -LsSf https://raw.githubusercontent.com/samsun076/Mull/main/install.sh | sh
 
 Or, if you prefer uv: `uv tool upgrade mull-app --reinstall-package mull-app`. It may still print "Nothing to
 upgrade" even though it did update. (A plain `uv tool upgrade mull-app` really doesn't update, because Mull's version
-number doesn't change between updates.) Quit Mull from Settings › About and open it again to use the new version. Settings › About shows the version and the update line.
+number doesn't change between updates.) After updating by hand, quit Mull from Settings › About and open it again.
 
 ## Where your files live
 

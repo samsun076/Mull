@@ -26,7 +26,7 @@ WINDOW_SECONDS = 20  # how long a new window may take to connect
 BUNDLE_ID = "local.mull.launcher"  # gives macOS something to remember the user's "Allow" by
 ICON = Path(__file__).parent / "Mull.icns"
 WHY_CONTROL = "Mull brings its open window to the front when you click it again."
-ENV_KEPT = ("MULL_SETTINGS_DIR", "MULL_PORT", "MULL_BROWSER_ARGS")  # development and testing
+ENV_KEPT = ("MULL_SETTINGS_DIR", "MULL_PORT", "MULL_BROWSER_ARGS", "MULL_UPDATE_URL", "MULL_FAIL_UPDATE")  # development and testing
 
 
 class Browser(Protocol):

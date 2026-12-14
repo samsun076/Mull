@@ -51,6 +51,7 @@ def serve(settings_dir: Path, port: int) -> None:
     if not instance.claim():
         sys.exit("Mull is already running.")
     server: _Server | None = None
+    restarting = threading.Event()
     try:
         with socket.socket() as probe:
             if probe.connect_ex((HOST, port)) == 0:
@@ -73,6 +74,12 @@ def serve(settings_dir: Path, port: int) -> None:
 
         app.state.quit = quit_now
 
+        def restart_now() -> None:  # Update and restart: the new version is installed
+            restarting.set()
+            server.should_exit = True
+
+        app.state.restart = restart_now
+
         def quit_when_idle() -> None:
             stop = threading.Event()
             while not stop.wait(IDLE_CHECK_SECONDS):
@@ -87,6 +94,10 @@ def serve(settings_dir: Path, port: int) -> None:
         server.run()
     finally:
         instance.release(windows_open=server.windows_at_stop if server else 0)
+    if restarting.is_set():
+        # Start again in place (same process, same log), now running the new version. Open windows reconnect and
+        # reload by themselves; the page is never cached, so they show the new build.
+        os.execv(sys.executable, [sys.executable, "-m", "mull"])
 
 
 class _Server(uvicorn.Server):
