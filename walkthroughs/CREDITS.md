@@ -1,9 +1,23 @@
-# What’s on screen
+# Pilot credits
 
-The Mac interface is this repository’s [Mull app](../LICENSE). Both walkthroughs use its built web assets and local server. Chrome captured the same Add, progress, verdict, hover, Hub, Chat, time chip, Transcript and Keep controls a viewer will use.
+## Episode 28
 
-The library is fictional. *Why One Train Sounds Like Two*, Ari Lane, Mara Reed, the two other Videos and the three illustrations come from Mull’s [Signal design](../site/mockups/signal/index.html) for [#84](https://github.com/samsun076/Mull/issues/84). The original [valley](../site/mockups/signal/cover-0.webp), [planet](../site/mockups/signal/cover-1.webp) and [waves](../site/mockups/signal/cover-2.webp) supply the local thumbnails. The title cards use the valley and [Mulled mark](../site/mockups/signal/mull.svg). No third-party Video, thumbnail or audio was fetched.
+Audio and photograph by NASA, *Houston We Have a Podcast*, episode 28, [3 Weeks in a Capsule](https://www.nasa.gov/podcasts/houston-we-have-a-podcast/3-weeks-in-a-capsule/), 19 January 2018. Gary Jordan interviews crew systems engineer Jessica Vos. **Not endorsed by NASA.**
 
-The time chips come from Mull checking a scripted [answer](answer.py) against a short [sample Transcript](library.py). The local player receives the real seek requests. Its illustration and the animated waveforms in the edit stand in for recordings at the valley floor and ridge. The peaks illustrate the imagined echo. Processing and typing times are compressed. No model, AI account, voice service or music is used.
+- The [photograph of the Orion docking hatch evaluation at Johnson Space Center](https://www.nasa.gov/wp-content/uploads/2018/01/28127531854_20bffd31b0_k.jpg) is the episode page’s image. It supplies the thumbnail, player and title cards. Only Mull’s own mark identifies the guides. See [NASA’s media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+- All three interview cuts use the [original NASA MP3](https://www.nasa.gov/wp-content/uploads/2023/07/ep28_3_weeks_in_a_capsule.mp3). The NASA page marks music around the opening and closing. The selected passages were checked by ear. Only interview speech and reactions are used. No opening montage, theme, news audio or closing music.
+- **Decide** jumps from the Best part at 29:17 to Vos’s explanation at 29:50.32–29:52.90. **Talk to it** plays 32:49.45–32:55.81 on sleeping arrangements, then 03:17.10–03:25.42 on cabin volume. The web MP3 and syndicated feed have different durations. These time chips refer to the web MP3.
 
-The edit adapts the [promo](../promo/index.jsx) pointer, palette and timing techniques. Inter, Inter Tight and JetBrains Mono come from the promo’s Fontsource dependencies under the SIL Open Font License 1.1. See the project’s [font notices](../site/mockups/signal/fonts.txt) and the [promo tool credits](../promo/CREDITS.md#music-and-graphics).
+The pasted URL identifies a fan upload by ALLI Nasa. It appears only as text. The capture uses NASA’s programme name, date, [feed description](https://feeds.megaphone.fm/nationalaeronauticsandspaceadministration1776343825) and photo in a local library. No media, metadata, thumbnail, embed or traffic came from YouTube.
+
+## Screen capture and edit
+
+[Seed](seed.py) runs this checkout’s speech recognition, speaker labelling, name guesses and two Summary passes, without SponsorBlock hints. [Chat](ask.py) uses Mull’s own Chat prompt, Claude helper and quote checks. The resulting Transcript, Worth it?, TL;DR, Best part, Starter questions, answer and time chips are unedited. [Capture](capture.mjs) replays the recorded results through the local server and the real web interface. Mull checks citations again and writes the Kept answer. Progress percentages, pauses and the streaming pace are staged. The local player receives the seeks. The edit adds a time display and waveforms measured from the NASA speech.
+
+## Sound and graphics
+
+**Voice: elevenlabs.io** · River, Eleven Multilingual v2. Non-commercial use only. The [promo voice tool](../promo/voice.mjs) made one test and one take per pilot. No voice cloning, sound effects from ElevenLabs or purchased credits. Before sharing, see [ElevenLabs’ publication terms](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform). Free-plan narration requires attribution in the published title as well. These files are for private review.
+
+The bed is a retimed version of Mull’s original [Just Right](../promo/score.py). [Mix](mix.py) synthesizes the clicks, zoom swells and two-note Keep chime from oscillators and seeded noise. It ducks the bed under River and again under the interview.
+
+The edit adapts the [promo](../promo/index.jsx) pointer, palette and timing. Mull’s [Mulled mark](../site/mockups/signal/mull.svg) and interface are from this [MIT-licensed project](../LICENSE). Inter, Inter Tight and JetBrains Mono come from Fontsource under the SIL Open Font License 1.1. See [font notices](../site/mockups/signal/fonts.txt) and [tool credits](../promo/CREDITS.md#music-and-graphics).

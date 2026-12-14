@@ -2,47 +2,32 @@
 
 **1:16 · 16:9 · 1080p · 30 fps** · [Series](../plan.md) · [Previous pilot](../decide/storyboard.md)
 
-Ask about a detail in *Why One Train Sounds Like Two*. Use the time chip to check the answer against Mara’s words. Finish by playing the other moment from the saved copy.
+Use NASA’s [3 Weeks in a Capsule](https://www.nasa.gov/podcasts/houston-we-have-a-podcast/3-weeks-in-a-capsule/) to check two parts of one answer. Listen to the second time chip first. Return to the first from the saved answer.
 
-## Picture and captions
+## Narration, captions and picture
 
-The middle column supplies both the screen text and the WebVTT cues. Bold marks an accent. The film clock starts at zero. The Video’s two recordings start at 1:42:18 and 1:44:36.
+River reads the caption column on the River rows. Bold marks the orange accent. The first column is film time. The player shows time in the original NASA MP3.
 
-| Time | Caption | Picture and action |
-| --- | --- | --- |
-| 00:00–00:05 | Talk to it. Where does the second whistle come from? | Echo the valley title card. Bring the two peaks closer together. |
-| 00:05–00:09 | Open the **Hub** for the Video you have in mind. | Start on the train in Pick up. Click Open Hub. |
-| 00:09–00:13 | **Chat** opens as soon as the Transcript is ready. | Show both panes. Move to the right. |
-| 00:13–00:17 | Click a **Starter question** to ask it right away. | Frame all three choices without sending one. |
-| 00:17–00:22 | Or type **your own question**. | Travel down to the Ask box. Type “Where does the second whistle come from?” |
-| 00:22–00:26 | Press **Return** or click the arrow to send. | Click the orange arrow. Follow the question to the top of Chat. |
-| 00:26–00:32 | The answer links to **two moments** in the Transcript. | Let the answer appear and hold both time chips. |
-| 00:32–00:36 | The cards below quote **Mara’s words**. | Move in on the two moment cards. |
-| 00:36–00:41 | Hover over a **time chip** to preview the quote. | Hover on 1:44:36. Show the Speaker and “Now listen from the ridge.” |
-| 00:41–00:46 | Click it to play the **ridge recording**. | Click the chip. Move to the player as the two peaks almost overlap. |
-| 00:46–00:50 | Open **Transcript** to read along. | Widen to include the tabs. Click Transcript. |
-| 00:50–00:55 | The **orange line** marks what’s playing. | Hold Mara’s highlighted paragraph and the matching time. |
-| 00:55–01:00 | Click **Keep** under the answer. | Return to the right pane. Click Keep and show the filled bookmark. |
-| 01:00–01:05 | Open this Video’s **Kept** tab. | Follow the count to the tab on the left. Click it. |
-| 01:05–01:11 | The **question, answer and links** stay together. | Give the viewer time to read the saved copy and its Chat name. |
-| 01:11–01:16 | The links still work, even if you **delete the Chat**. | Play the first time chip from Kept. The two distinct peaks return. |
+| Time | Caption | Sound | Picture and action |
+| --- | --- | --- | --- |
+| 00:00–00:05 | Talk to it. How do four people sleep in Orion? | River | Open on the crew inside the mockup. Echo the waveform from Guide 02. |
+| 00:05–00:09 | Open the episode in the **Hub**. | River | Move to Open Hub in Pick up and click. |
+| 00:09–00:13 | Once the **Transcript** is ready, you can ask a question. | River | Show both sides of the Hub. Travel into Chat. |
+| 00:13–00:17 | Pick a **starter question**, or type your own. | River | Highlight the three choices and move to the Ask box. |
+| 00:17–00:22 | How big is **Orion**? Does it have beds? One line each. | River | Type the exact question. |
+| 00:22–00:25 | Press **Return** or click the arrow. | River | Tap the orange arrow. Cut to the sent question. |
+| 00:25–00:29 | Watch for the **times** in the answer. | River | Let the real reply arrive in two parts. |
+| 00:29–00:34 | Each one links to a line in the **Transcript**. | River | Trace 3:17 and 32:49, then settle on the quote cards. |
+| 00:34–00:38 | Hover to preview **Jessica’s words**. | River | Hold the tooltip over the second chip. |
+| 00:38–00:40 | Click to **listen**. | River | Click 32:49 and move to the player. |
+| 00:40–00:43.20 | Right, yeah, I was gonna say, not so much with the beds. | NASA | Play the start of Jessica Vos’s answer. |
+| 00:43.20–00:47 | There’s no mattress, no, but there’s also **no gravity**. | NASA | Follow her voice on the waveform. |
+| 00:47–00:51 | In **Transcript**, the orange line follows the speaker. | River | Open Transcript and move to the highlighted paragraph. |
+| 00:51–00:55 | Click **Keep** to save this answer. | River | Return to the answer. Click Keep and sound two soft notes. |
+| 00:55–00:59 | Open the **Kept** tab. | River | Move to the new count on the left and open the tab. |
+| 00:59–01:03.60 | The **question, answer and time chips** stay together. | River | Hold on the saved copy. Click the earlier time, 3:17. |
+| 01:03.60–01:08 | Okay, so basically, volume-wise, you’re talking about… | NASA | Play from the first time chip, back at the cabin comparison. |
+| 01:08–01:12 | …a, maybe like a **double minivan**. | NASA | Let the comparison land. |
+| 01:12–01:16 | Audio and photo by NASA · Voice: elevenlabs.io | Credits | Give full show credit, episode number, non-endorsement and non-commercial use. |
 
-## Optional narration
-
-**00:00** One train, two whistles. Where does that second sound come from?
-
-**00:05** Open the Video’s Hub. Chat is on the right. You can ask as soon as the Transcript is ready, even if your AI is still writing the Summary.
-
-**00:13** Click a Starter question to send it, or type your own. Let’s ask where the second whistle comes from. Press Return or click the arrow.
-
-**00:26** It’s an echo. The whistle bounces off a cliff. Up on the ridge, the two notes almost overlap. See the two times?
-
-**00:32** The cards below quote Mara directly. Hover over the second time chip and you’ll see her invitation to listen from the ridge.
-
-**00:41** Click to play it. Now open the Transcript. The orange line marks the words you’re hearing. There’s Mara, at exactly the time the answer gave us.
-
-**00:55** Let’s save that comparison. Click Keep below the answer, then open the Kept tab under the Video.
-
-**01:05** There’s the original question, the answer and both links. You can play the first recording again from here. Even if you delete the Chat, this copy stays.
-
-The draft is silent. The example answer is scripted, and Mull checks the citations and saves the Kept answer. See [credits and capture boundaries](../../../walkthroughs/CREDITS.md).
+Both quotes are from Jessica Vos in the interview. The prompt, two time chips and moment cards are from a real Mull Chat with Claude. The screen capture replays that response through Mull’s normal citation and save paths. See [credits](../../../walkthroughs/CREDITS.md).

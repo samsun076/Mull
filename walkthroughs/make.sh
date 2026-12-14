@@ -1,48 +1,75 @@
 #!/bin/sh
-# Keep all dependencies, Chrome profiles and captures in one disposable directory.
+# Run one stage at a time. Real AI and rendering are explicit. No stage calls ElevenLabs.
 set -eu
 umask 077
 cd "$(dirname "$0")/.."
 root=$PWD
 case "${1:-}" in
-    --check) check=1 ;;
-    '') check=0 ;;
-    *) echo 'Usage: sh walkthroughs/make.sh [--check]' >&2; exit 1 ;;
+    --check)
+        T=$(mktemp -d /tmp/mull-flight.XXXXXXXX)
+        trap 'rm -r "$T"' EXIT
+        export T
+        cd "$T"
+        node "$root/walkthroughs/captions.mjs" "$root/docs/videos"
+        for source in "$root"/walkthroughs/*.mjs; do node --check "$source"; done
+        /usr/bin/python3 -c 'import ast, sys; [ast.parse(open(p).read(), p) for p in sys.argv[1:]]' "$root"/walkthroughs/*.py
+        echo "Storyboards, captions and scripts checked."
+        exit ;;
+    --prepare|--process|--capture|--mix|--render) ;;
+    *) echo 'Choose --check, --prepare, --process, --capture, --mix or --render' >&2; exit 1 ;;
 esac
-T=$(mktemp -d /tmp/mull-guides.XXXXXXXX)
-export T
-trap 'rm -rf "$T"' EXIT
-export TMPDIR="$T/tmp"
-export OUT="$HOME/Mull-walkthroughs/drafts"
-if [ "$check" = 1 ]; then
-    OUT=$T/check
-else
-    for film in decide talk-to-it; do
-        for ext in mp4 png vtt; do
-            if [ -e "$OUT/$film.$ext" ]; then
-                echo "Move the previous $film.$ext to safety before rendering again." >&2
-                exit 1
-            fi
-        done
-    done
-fi
-mkdir -p "$TMPDIR" "$T/edit/public" "$OUT"
 
-# Only the web server is needed. Omit the speech and media toolchains.
-uv venv --python 3.12 "$T/venv"
-uv export --frozen --no-dev --no-emit-project --no-hashes | grep -E '^(fastapi|pydantic|uvicorn|starlette)==' > "$T/web.txt"
-uv pip install --python "$T/venv" -r "$T/web.txt"
-uv pip install --python "$T/venv" --no-deps -e .
-cp promo/package.json promo/package-lock.json "$T/edit/"
-cp walkthroughs/*.py walkthroughs/*.mjs walkthroughs/edit.js walkthroughs/index.jsx walkthroughs/render.sh "$T/edit/"
-cp site/mockups/signal/cover-0.webp site/mockups/signal/mull.svg "$T/edit/public/"
-for i in 0 1 2; do
-    ffmpeg -loglevel error -i "site/mockups/signal/cover-$i.webp" -q:v 1 "$T/edit/cover-$i.jpg"
-done
-cd "$T/edit"
-npm ci --prefer-offline --no-fund --no-audit
-node capture.mjs
-node captions.mjs "$root/docs/videos"
-if [ "$check" = 0 ]; then
-    sh render.sh decide talk-to-it
+: "${T:?First export T using mktemp as in the README}"
+case "$T" in
+    /tmp/mull-flight.????????) test -d "$T" && test ! -L "$T" || exit 1 ;;
+    *) echo 'Use a new temporary walkthrough directory' >&2; exit 1 ;;
+esac
+export TMPDIR="$T/tmp"
+export MULL_SETTINGS_DIR="$T/settings"
+export HF_HUB_OFFLINE=1
+export OUT="$HOME/Mull-walkthroughs/drafts"
+py="$T/venv/bin/python"
+
+if [ "$1" = --prepare ]; then
+    mkdir "$TMPDIR" "$T/settings" "$T/library" "$T/edit" "$T/edit/public"
+    shared="$HOME/.cache/pod-convo-test-models"
+    test -d "$shared/hub" && test -d "$shared/fluidaudio" || {
+        echo 'Preloaded speech and speaker models needed' >&2; exit 1
+    }
+    ln -s "$shared" "$T/settings/models"
+    UV_PROJECT_ENVIRONMENT="$T/venv" uv sync --frozen --no-dev
+    cp promo/package.json promo/package-lock.json "$T/edit/"
+    cp site/mockups/signal/mull.svg "$T/edit/public/"
+    cd "$T"
+    curl -qfsS --proto '=https' -o nasa.mp3 https://www.nasa.gov/wp-content/uploads/2023/07/ep28_3_weeks_in_a_capsule.mp3
+    curl -qfsS --proto '=https' -o episode.jpg https://www.nasa.gov/wp-content/uploads/2018/01/28127531854_20bffd31b0_k.jpg
+    printf '%s\n' '6707943243abf7bd13b36a719ceb43a94c718bc19f26a3463828e1105a4fc7ac  nasa.mp3' \
+        '74375163d4c60c63206ebd4d33b3b86bcaa579fb957eb1c890a090c25d682d8b  episode.jpg' | shasum -a 256 -c -
+    cp episode.jpg edit/public/
+    cd edit
+    npm ci --prefer-offline --no-fund --no-audit
 fi
+cd "$T/edit"
+cp "$root"/walkthroughs/*.py "$root"/walkthroughs/*.mjs "$root"/walkthroughs/edit.js \
+    "$root"/walkthroughs/index.jsx "$root"/walkthroughs/render.sh .
+node captions.mjs "$root/docs/videos"
+case "$1" in
+    --process)
+        "$py" -B seed.py
+        "$py" -B ask.py ;;
+    --capture) node capture.mjs ;;
+    --mix)
+        "$py" "$root/promo/score.py" "$T/music.wav"
+        "$py" -B mix.py ;;
+    --render)
+        mkdir -p "$OUT"
+        for film in decide talk-to-it; do
+            for ext in mp4 png vtt; do
+                if [ -e "$OUT/$film.$ext" ]; then
+                    echo "Move the previous $film.$ext to safety first." >&2
+                    exit 1
+                fi
+            done
+        done
+        sh render.sh decide talk-to-it ;;
+esac

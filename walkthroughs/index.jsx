@@ -6,6 +6,7 @@ import '@fontsource/inter/latin-500.css'
 import '@fontsource/jetbrains-mono/latin-500.css'
 import { edits } from './edit'
 import timing from './timing.json'
+import waves from './waves.json'
 import rects from './positions.json'
 
 const orange = '#ff5c39'
@@ -29,28 +30,23 @@ const box = ([left, top, width, height]) => ({ ...abs, left, top, width, height 
 const clock = (secs) => new Date(Math.floor(secs) * 1000).toISOString().slice(secs >= 3600 ? 12 : 14, 19)
 const Logo = ({ size }) => <Img style={{ width: size, height: size }} src={staticFile('mull.svg')} />
 
-// A diagram of the whistle and its reflection, also the series progress indicator.
-// Off the valley floor the second arrival moves towards the first.
+// Amplitude from the same NASA speech cuts heard in the films.
 function Wave({
   width,
   height,
   n = 90,
   at,
-  ridge = false,
+  clip = waves.suits,
   needle = false,
   played = orange,
   future = '#686870',
 }) {
-  const peaks = ridge ? [0.39, 0.51] : [0.26, 0.69]
-  const pulse = (x, c) =>
-    Math.exp(-Math.pow((x - c) * 14, 2)) + 0.22 * Math.exp(-Math.pow((x - c - 0.07) * 8, 2))
   return (
     <svg width={width} height={height} style={{ overflow: 'visible', display: 'block' }}>
       {Array.from({ length: n }, (_, i) => {
         const x = (i + 0.5) / n
-        const power = (pulse(x, peaks[0]) + 0.72 * pulse(x, peaks[1])) * 0.73
-        const tremble = 0.72 + 0.22 * Math.cos(i * 1.6) + 0.06 * Math.sin(i * 3.234)
-        const h = height * (0.08 + 0.045 * Math.sin(i * 0.59) ** 2 + power * tremble)
+        const power = clip.peaks[Math.floor(x * clip.peaks.length)]
+        const h = height * (0.064 + 0.9 * power)
         return (
           <line
             key={i}
@@ -74,26 +70,26 @@ function Wave({
   )
 }
 
-function Opening({ t, title, question, num, ridge }) {
+function Opening({ t, title, question, num, talk }) {
   const intro = ease(t, 0, 0.85)
   const words = ease(t, 0.18, 0.95)
   return (
     <AbsoluteFill style={{ overflow: 'hidden', background: '#09090d' }}>
       <Img
-        src={staticFile('cover-0.webp')}
+        src={staticFile('episode.jpg')}
         style={{
           ...abs,
-          width: 2000,
-          right: -435,
-          top: -22,
+          width: 1660,
+          right: -126,
+          top: -57,
           transform: `scale(${1.03 + 0.033 * fade(t, 0, 5)})`,
-          filter: ridge ? 'hue-rotate(-16deg)' : 'none',
+          objectFit: 'cover',
         }}
       />
       <AbsoluteFill
         style={{
           background:
-            'linear-gradient(90deg,#0a0a0c 4%,#0a0a0cfb 18%,#0a0a0cd9 36%,#0a0a0c55 53%,transparent 72%),linear-gradient(0deg,#0a090e80,transparent 48%)',
+            'linear-gradient(90deg,#0a0a0c 22%,#0a0a0cf8 31%,#0a0a0ccb 44%,#0a0a0c30 67%,transparent 87%),linear-gradient(0deg,#08080bf5 1%,#08080bb3 32%,transparent 62%)',
         }}
       />
       <div style={{ ...abs, top: 247, left: 142, ...row, gap: 18, fontSize: 60, letterSpacing: '-.014em' }}>
@@ -107,7 +103,7 @@ function Opening({ t, title, question, num, ridge }) {
           ...abs,
           top: 362,
           left: 133,
-          fontSize: ridge ? 187 : 210,
+          fontSize: talk ? 187 : 210,
           fontWeight: 800,
           letterSpacing: '-.016em',
           lineHeight: 1,
@@ -142,7 +138,7 @@ function Opening({ t, title, question, num, ridge }) {
           width={680}
           height={148}
           needle
-          ridge={ridge}
+          clip={talk ? waves.size : waves.suits}
           n={100}
           at={0.01 + 0.97 * fade(t, 0.28, 4.8)}
           future="#fff9eeaa"
@@ -160,41 +156,39 @@ function Header({ t, title, num, duration }) {
       <span style={{ ...mono, fontSize: 25, color: '#a7a4ad', marginLeft: 7 }}>/</span>
       <span style={{ fontWeight: 700, fontSize: 32, color: '#d3d2d8' }}>{title}</span>
       <div style={{ marginLeft: 'auto', ...row, gap: 23 }}>
-        <Wave width={214} height={40} n={51} at={(t - 5) / (duration - 5)} ridge={num === '03'} />
+        <Wave
+          width={214}
+          height={40}
+          n={51}
+          at={(t - 5) / (duration - 9)}
+          clip={num === '03' ? waves.size : waves.suits}
+        />
         <span style={{ ...mono, color: '#d3d2d8', fontSize: 24 }}>{clock(t)}</span>
       </div>
     </div>
   )
 }
 
-// The offline player swaps its play icon for the valley art on the real seek.
-// This animated plate occupies only that media rectangle, on top of the recorded image.
+// The local player receives Mull's seeks. Only this media rectangle is added in the edit.
 function Recording({ t, playback }) {
   const cue = playback.find(([a, b]) => a <= t && t < b)
   if (!cue) return null
-  const [start, , at] = cue
-  const ridge = at === 6276
-  const local = Math.min(t - start, 6.4)
+  const [start, , key] = cue
+  const clip = waves[key]
+  const progress = clamp((t - clip.at) / clip.duration)
+  const at = key === 'suits' ? lerp(rects.bestAt, clip.source, ease(t, 57.8, 58.94)) : clip.source
   return (
     <div
       style={{
         ...box(rects.player),
         borderRadius: 10,
         overflow: 'hidden',
-        opacity: fade(local, 0, 0.24),
-        background: 'linear-gradient(0deg,#0b0814ee,transparent 66%)',
+        opacity: fade(t - start, 0, 0.24),
+        background: 'linear-gradient(0deg,#06050aff 0%,#06050ac9 30%,transparent 68%)',
       }}
     >
       <div style={{ ...abs, left: 32, bottom: 58 }}>
-        <Wave
-          width={512}
-          height={76}
-          n={104}
-          needle
-          at={0.01 + 0.98 * ((local % 7) / 7)}
-          ridge={ridge}
-          future="#fffc"
-        />
+        <Wave width={512} height={76} n={104} needle at={progress} clip={clip} future="#fffc" />
       </div>
       <div
         style={{
@@ -208,8 +202,8 @@ function Recording({ t, playback }) {
           fontSize: 14.5,
         }}
       >
-        <span style={{ letterSpacing: '.11em' }}>{ridge ? 'THE RIDGE' : 'VALLEY FLOOR'}</span>
-        {clock(at + local)}
+        <span style={{ letterSpacing: '.11em' }}>JESSICA VOS</span>
+        {clock(at + progress * clip.duration)}
       </div>
     </div>
   )
@@ -274,7 +268,7 @@ function Screen({ t, edit }) {
   const k = a === b ? 0 : ease(t, a[0], b[0])
   const [x, y, w, h] = a.slice(1).map((v, i) => lerp(v, b[i + 1], k))
   const z = Math.min(1690 / w, 754 / h, 3.42)
-  const key = Math.floor(rects.type * clamp((t - 18.8) / 2.68))
+  const key = Math.floor(rects.type * clamp((t - 18.04) / 3.39))
   return (
     <>
       <div
@@ -303,6 +297,18 @@ function Screen({ t, edit }) {
             <Img style={box(rects.input)} src={staticFile('key' + key + '.png')} />
           )}
           <Recording t={t} playback={playback} />
+          {name === 'line' && (
+            <div
+              style={{
+                ...abs,
+                left: 0,
+                top: 635,
+                width: 604,
+                height: 55,
+                background: 'linear-gradient(transparent,#0a0a0b)',
+              }}
+            />
+          )}
           {lights.map(([a, b, key, r], i) => {
             const opacity = during(t, a, b, 0.4)
             if (!opacity) return null
@@ -358,15 +364,51 @@ function Screen({ t, edit }) {
   )
 }
 
+function Credits({ t, duration }) {
+  const a = fade(t, duration - 4, duration - 3.61)
+  return (
+    <AbsoluteFill
+      style={{
+        background: 'radial-gradient(ellipse at 50% 110%, #321b15, #0a0a0c 72%)',
+        justifyContent: 'center',
+        alignItems: 'center',
+        opacity: a * (1 - fade(t, duration - 0.34, duration)),
+      }}
+    >
+      <div
+        style={{
+          ...mono,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 24,
+          color: '#ff9876',
+          fontSize: 31,
+          letterSpacing: '.085em',
+        }}
+      >
+        <Wave width={140} height={36} n={35} at={1} /> EPISODE 28
+      </div>
+      <div style={{ fontSize: 100, marginTop: 42, letterSpacing: '-.035em' }}>3 Weeks in a Capsule</div>
+      <div style={{ fontSize: 50, marginTop: 24, color: '#ede4df' }}>Houston We Have a Podcast</div>
+      <div style={{ fontSize: 37, marginTop: 66, fontFamily: 'Inter', fontWeight: 500, color: '#c6c2c4' }}>
+        Audio and photo by NASA. Not endorsed by NASA.
+      </div>
+      <div style={{ fontSize: 37, marginTop: 23, fontFamily: 'Inter', fontWeight: 500, color: '#c6c2c4' }}>
+        Voice: elevenlabs.io · Non-commercial use only
+      </div>
+    </AbsoluteFill>
+  )
+}
+
 function Guide({ slug }) {
   const t = useCurrentFrame() / 30
   const { captions, duration } = timing[slug]
   const split = captions[0][1].indexOf('. ')
   const title = captions[0][1].slice(0, split)
   const question = captions[0][1].slice(split + 2)
-  const ridge = slug === 'talk-to-it'
-  const num = ridge ? '03' : '02'
-  const [start, caption] = captions.findLast(([a]) => a <= t)
+  const talk = slug === 'talk-to-it'
+  const num = talk ? '03' : '02'
+  const [start, caption, source] = captions.findLast(([a]) => a <= t)
   const end = captions.find(([a]) => a > t)?.[0] ?? duration
   return (
     <AbsoluteFill
@@ -379,13 +421,13 @@ function Guide({ slug }) {
         lineHeight: 1.06,
       }}
     >
-      {t < 5.32 && <Opening {...{ t, title, question, ridge, num }} />}
-      {t >= 5 && (
+      {t < 5.32 && <Opening {...{ t, title, question, talk, num }} />}
+      {t >= 5 && t < duration - 4 && (
         <AbsoluteFill
           style={{
             background:
               'radial-gradient(ellipse 78% 67% at 54% 125%,#512118 0%,#241413 45%,transparent 85%),radial-gradient(ellipse 84% 80% at 50% 34%,#222125,#0a0a0b)',
-            opacity: fade(t, 5, 5.32) * (1 - fade(t, duration - 0.47, duration)),
+            opacity: fade(t, 5, 5.32) * (1 - fade(t, duration - 4.23, duration - 4)),
           }}
         >
           <AbsoluteFill
@@ -402,20 +444,23 @@ function Guide({ slug }) {
               top: 934,
               left: 0,
               right: 0,
-              fontSize: 53,
+              fontSize: caption.replaceAll('**', '').length > 50 ? 50 : 53,
               opacity: during(t, start, end, 0.18),
               textAlign: 'center',
               transform: `translateY(${10 * (1 - fade(t, start, start + 0.24))}px)`,
             }}
           >
+            {source === 'NASA' && <span style={{ color: '#ff9876' }}>“</span>}
             {caption.split('**').map((words, i) => (
               <span key={i} style={{ color: i % 2 ? '#ff805e' : '#f5f4f3' }}>
                 {words}
               </span>
             ))}
+            {source === 'NASA' && <span style={{ color: '#ff9876' }}>”</span>}
           </div>
         </AbsoluteFill>
       )}
+      {t >= duration - 4 && <Credits t={t} duration={duration} />}
     </AbsoluteFill>
   )
 }

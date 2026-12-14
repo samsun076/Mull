@@ -1,21 +1,34 @@
-// The storyboards are the single source for both the burn-in and its sidecar.
+// The storyboards supply River's exact script, the burn-in, and the WebVTT cues.
 import fs from 'node:fs'
 
 const seconds = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
+const stamp = (t) => new Date(t * 1000).toISOString().slice(11, 23)
 const films = {}
 for (const slug of ['decide', 'talk-to-it']) {
   const board = fs.readFileSync(process.argv[2] + '/' + slug + '/storyboard.md', 'utf8')
-  const cues = [...board.matchAll(/^\| (\d\d:\d\d)–(\d\d:\d\d) \| (.+?) \|/gm)]
+  const cues = [...board.matchAll(/^\| ([\d.:]+)–([\d.:]+) \| (.+?) \| (River|NASA|Edit|Credits) \|/gm)]
   let last = 0
   const captions = []
-  const vtt = cues.map(([, start, end, words]) => {
-    if (seconds(start) !== last || seconds(end) <= last) throw Error('Check timing at ' + start)
-    captions.push([last, words])
-    last = seconds(end)
-    return '00:' + start + '.000 --> 00:' + end + '.000\n' + words.replaceAll('**', '')
+  const voice = []
+  const vtt = cues.map(([, from, to, words, source]) => {
+    const start = seconds(from)
+    last = check(last, start, seconds(to))
+    captions.push([start, words, source])
+    const plain = words.replaceAll('**', '')
+    if (source === 'River') voice.push('> ' + plain)
+    const cue = source === 'NASA' ? '<v Jessica Vos>' + plain + '</v>' : plain
+    return stamp(start) + ' --> ' + stamp(last) + '\n' + cue
   })
-  if (last < 60 || last > 120) throw Error('Check duration: ' + slug)
-  fs.writeFileSync(process.env.OUT + '/' + slug + '.vtt', 'WEBVTT\n\n' + vtt.join('\n\n') + '\n')
+  if (last < 60 || last > 120 || captions.at(-1)[2] !== 'Credits') throw Error('Check duration: ' + slug)
+  const dir = process.env.T + '/' + slug
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(dir + '/script.md', voice.join('\n\n') + '\n')
+  fs.writeFileSync(slug + '.vtt', 'WEBVTT\n\n' + vtt.join('\n\n') + '\n')
   films[slug] = { captions, duration: last }
 }
 fs.writeFileSync('timing.json', JSON.stringify(films))
+
+function check(last, start, end) {
+  if (start !== last || end <= last) throw Error('Check timing at ' + start)
+  return end
+}

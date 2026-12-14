@@ -1,16 +1,13 @@
-"""Scripted stream for the fictional Video. Mull still checks each link, renders the reply and saves Keep."""
+"""Replay the recorded Claude response verbatim. Mull verifies the links again and handles Keep."""
 import json
 import sys
 import time
+from pathlib import Path
 
-parts = [
-    "It’s an echo. ",
-    "The whistle reflects ",
-    "off the cliff and arrives late. [01:42:18]",
-    "\n\nOn the ridge, ",
-    "the two notes almost overlap. [01:44:36]",
-    '\nMoments:\n[01:42:18] "One train, one whistle."\n[01:44:36] "Now listen from the ridge."',
-]
+take = json.loads(Path(__file__).with_name("reply.json").read_text())
+answer, rest = take["text"].split("\n\n", 1)
+cut = answer.index(" ", len(answer) // 3)
+parts = [answer[:cut], answer[cut:], "\n\n" + rest]
 
 
 def emit(**message):
@@ -25,5 +22,5 @@ for raw in sys.stdin:
         time.sleep(1)
         for i, part in enumerate(parts):
             emit(type="stream_event", event={"delta": {"type": "text_delta", "text": part}})
-            time.sleep(1.2 if i in (0, 2, 4) else 0.12)
-        emit(type="result", is_error=False, session_id="lantern")
+            time.sleep(1.2 if i < 2 else 0.12)
+        emit(type="result", is_error=False, session_id="offline")

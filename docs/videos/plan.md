@@ -7,7 +7,7 @@ The codes refer to the [feature list](features.md). Each range includes both end
 | Order | Guide | For | Length | Feature coverage |
 | --- | --- | --- | --- | --- |
 | 01 | Install Mull and ask your first question | Someone starting on a new Mac | 1:55 | A01–A13, B01, B08, C01–C02, D01, D14, E02, E08, F01–F05, F23, G01 |
-| 02 | [Decide](decide/storyboard.md) · pilot | Someone with four minutes and a long Video | 1:14 | B01, B10–B12, C03–C06, C15, C17–C18, D01, D04–D05, D14–D15 |
+| 02 | [Decide](decide/storyboard.md) · pilot | Someone deciding how much of a long Video to watch | 1:14 | B01, B10–B12, C01–C04, C06, C16–C18, D01, D04–D05, D14–D15 |
 | 03 | [Talk to it](talk-to-it/storyboard.md) · pilot | Someone who wants to check an answer and find it again | 1:16 | C04, C18, D01–D02, D05, D07, E01–E03, E05–E09 |
 | 04 | Find a Video or a line you remember | Someone with a growing library | 1:30 | B05, C03–C23, D04–D05, D07 |
 | 05 | Read the Video and fix the Speaker names | Someone checking a quote or exploring a Topic | 2:00 | B11, B13, D01–D23, D26, G01–G03 |
@@ -18,8 +18,8 @@ The codes refer to the [feature list](features.md). Each range includes both end
 ## What to show, in order
 
 1. **Install Mull and ask your first question** covers [#61 · install and first use](https://github.com/samsun076/Mull/issues/61). Check the Mac, paste the one line and open from Spotlight. Follow Setup’s three rows, including where to install or sign in to a CLI. Choose Go to Home while the download runs. Paste the first link, skip the wait, read Worth it?, send a Starter question and Keep the answer. End at Settings › AI with one sentence about what goes to the AI. Show migration and window behaviour as brief captions.
-2. **Decide** follows the train from the paste box to Ready for you. Hover for the short version, open the Summary, compare four minutes with the full running time and play the Best part. Return to Home and use the stamp as a shortcut.
-3. **Talk to it** starts from that same Video but poses its own question. Ask where the second whistle came from. Check the ridge recording against the Transcript, Keep the answer and play the valley recording from Kept.
+2. **Decide** follows NASA’s *3 Weeks in a Capsule* from the paste box to Ready for you. Hover over the TL;DR stamp. Open the Summary and see why the short version is enough. A detail about six days in a spacesuit leads to the Best part. Return to Home and find the episode in Pick up.
+3. **Talk to it** asks how big Orion is and whether it has beds. Check Jessica Vos’s answer about beds against the Transcript. Keep the answer and play the cabin-size comparison from Kept.
 4. **Find a Video or a line you remember** starts with three different verdicts in a full Grid. Show what changes after a Video finishes while you’re away. Read the Pick up Recap. Compare the Shelf, More from, Channel counts and Worth watching with List. Widen the window to reveal the Margins. Try a duplicate, then use ⌘K to jump to a phrase instead of searching by title.
 5. **Read the Video and fix the Speaker names** starts with the description and chapters while the Transcript fills in. Resize the Hub, confirm a guess and merge a split Speaker. Expand an Ad break, restore a mistaken one and offer a Rewrite. Follow Theme, Key points and Topics to a guest, a mention and a checked quote. End on Ask about this. Include a short Terminal insert showing what the local speaker helper returns.
 6. **Continue a Chat or start fresh** follows a Topic into Chat. Queue and stop a reply, Copy or Retry it and toggle a saved copy off. Start a second Chat with another available AI. Switch by Recap, rename one and confirm what survives deletion. Use a nearly full Chat to show the ring, compaction, Start fresh Chat and the way back. Distinguish a full Chat from a Transcript too large for the AI.
@@ -30,4 +30,4 @@ The codes refer to the [feature list](features.md). Each range includes both end
 
 Keep the guides usable in any order. Start each with one question. Stay on the real control through the click and hold long enough to read the result. Use the same orange accent for the pointer pulse, the key phrase in the caption and the progress waveform. Film time sits at the top right. Time chips inside Mull always belong to the Video.
 
-The [pilot sources](../../walkthroughs/README.md) reuse Signal’s fictional library. Keep the offline fixtures for future shoots. Only the example media, processing results and AI responses are staged. No voice, music or release step is needed for review.
+The [pilot sources](../../walkthroughs/README.md) use the NASA episode offline. River narrates both guides over a quiet variation on the promo score. Give the interview room to play by itself. Keep the narration and the direct quotes captioned. End with [source credits](../../walkthroughs/CREDITS.md) and the non-endorsement notice. These cuts are for private, non-commercial review.
