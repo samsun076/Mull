@@ -617,7 +617,7 @@ function UpdateRow() {
       </Row>
     )
   }
-  const byHand = <>Paste this into Terminal: <span className="select-all break-all font-mono">{INSTALL_LINE}</span></>
+  const line = <span className="select-all break-all font-mono">{INSTALL_LINE}</span>
   switch (update.state) {
     case 'up_to_date':
       return <Row title={`Up to date · ${update.commit}`} />
@@ -626,12 +626,12 @@ function UpdateRow() {
     case 'check_failed':
       return <Row title={`Mull · ${update.commit}`} small="Couldn’t check for updates. Mull tries again later." />
     case 'unknown':
-      return <Row title="Update" small={byHand}><CopyButton text={INSTALL_LINE} label="Copy the install line" /></Row>
+      return <Row title="Update" small={<>Paste this into Terminal: {line}</>}><CopyButton text={INSTALL_LINE} label="Copy the install line" /></Row>
     case 'failed':
       return (
         <Row title="Mull couldn’t update" small={
           <span role="alert" className="block">
-            It’s still running this version. Try again, or update by hand: {byHand}
+            It’s still running this version. Try again, or paste this into Terminal: {line}
             <ErrorDetails details={update.details ?? ''} />
           </span>
         }>
