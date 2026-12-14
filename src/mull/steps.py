@@ -320,7 +320,7 @@ WRITING_THE_REST = "Writing the rest of the Summary"
 
 class WriteSummary(Step):
     """6.6 Write the Summary, after the names, in two AI jobs with the same instructions and the Transcript first (so
-    the prompt cache helps): Worth it? alone first, so Home's verdict chip shows minutes after paste; then every other
+    the prompt cache helps): Worth it? alone first, so Home's verdict stamp shows minutes after paste; then every other
     part, given that Worth it?. Each reply is checked (see summary.checked); bad output is tried once more without a
     word, then the Episode shows "The Summary didn't come out right." with Retry. The early Worth it? is kept
     (worth-it.json), so a Retry or a restart writes only the rest. With no AI it waits, like the names. The second job
@@ -354,8 +354,8 @@ class WriteSummary(Step):
             with writing():
                 summary.save_early(job.folder, worth_it, current)
             if current is None:  # a Rewrite keeps the current Summary's verdict until the new one is saved
-                job.episode["worth_it"] = summary.brief({"worth_it": worth_it})  # Home's verdict chip, early
-        job.progress(None, WRITING_THE_REST)  # saved, so the chip and these words show now
+                job.episode["worth_it"] = summary.brief({"worth_it": worth_it})  # Home's verdict stamp, early
+        job.progress(None, WRITING_THE_REST)  # saved, so the stamp and these words show now
         made, ai = self._write(instructions, given + summary.rest_ask(worth_it, transcript), job,
                                lambda text: summary.checked(text, transcript, raw, job.episode.get("description") or "",
                                                             summary.not_ads(transcript), worth_it))
@@ -364,7 +364,7 @@ class WriteSummary(Step):
             now = json.loads((job.folder / "transcript.json").read_text())
             summary.replace(job.folder, made, now, job.episode)  # a Rewrite: the old one is kept as an older one
             summary.forget_early(job.folder)
-        job.episode["worth_it"] = summary.brief(made)  # Home's verdict chip
+        job.episode["worth_it"] = summary.brief(made)  # Home's verdict stamp
         job.episode.setdefault("models", {})["summary"] = ai
         job.episode.setdefault("timings", {})["summary"] = round(time.monotonic() - started, 1)
 

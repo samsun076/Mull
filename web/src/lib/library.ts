@@ -19,6 +19,11 @@ function showUrl(episode: Episode): string {
   return episode.show_url || `https://www.youtube.com/results?search_query=${encodeURIComponent(episode.show)}`
 }
 
+/** Worth watching: the Videos whose verdict is Worth the full watch or Watch the best part. */
+export function worthWatching(episodes: Episode[]): Episode[] {
+  return episodes.filter((e) => e.worth_it?.verdict === 'full' || e.worth_it?.verdict === 'best_part')
+}
+
 /** Working first, then waiting for the internet, in line, waiting for an AI, and what broke. */
 const WORKS_ORDER = ['working', 'waiting', 'in_line', 'waiting_ai', 'failed']
 

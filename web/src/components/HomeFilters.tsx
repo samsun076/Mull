@@ -4,12 +4,15 @@ import { cn } from '@/lib/utils'
 
 export type View = 'grid' | 'list'
 
-/** Under the paste box: a chip per Show (All first) and the Grid/List toggle. */
+/** Under the paste box: a chip per Show (All first, then Worth watching if any Video is) and the Grid/List toggle. */
 export function HomeFilters({
   shelves,
   total,
   show,
   onShow,
+  worth,
+  worthOn,
+  onWorth,
   view,
   onView,
 }: {
@@ -17,6 +20,9 @@ export function HomeFilters({
   total: number
   show: string | null
   onShow: (show: string | null) => void
+  worth: number
+  worthOn: boolean
+  onWorth: () => void
   view: View
   onView: (view: View) => void
 }) {
@@ -24,7 +30,8 @@ export function HomeFilters({
     <div className="mt-filters-top mb-filters-bottom flex flex-wrap items-center gap-filters-gap">
       {view === 'grid' && (
         <div role="group" aria-label="Channels" className="flex flex-wrap gap-filters-gap">
-          <Chip on={show === null} onClick={() => onShow(null)} name="All" count={total} />
+          <Chip on={show === null && !worthOn} onClick={() => onShow(null)} name="All" count={total} />
+          {worth > 0 && <Chip on={worthOn} onClick={onWorth} name="Worth watching" count={worth} />}
           {shelves.map((shelf) => (
             <Chip
               key={shelf.show}

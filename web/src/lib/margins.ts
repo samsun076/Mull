@@ -1,6 +1,6 @@
 /** Home's Margins (spec §10): two tilted 3 × 2 grids of thumbnails beside the heading and paste box.
  *  Design: docs/design/collage/ (collage.css, preview.html). */
-import { useEffect, useState } from 'react'
+import { MARGINS_WIDE, useMediaQuery } from './media'
 
 export const SLOTS = 12
 
@@ -37,18 +37,7 @@ export const PANELS = {
   ],
 } as const
 
-/** The Margins show only on a window at least this wide; narrower, Home looks as before. */
-const WIDE = '(min-width: 1100px)'
-
-/** True while the window is wide enough for the Margins. */
+/** True while the window is wide enough for the Margins; narrower, Home looks as before. */
 export function useMarginsWide(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia?.(WIDE).matches ?? false)
-  useEffect(() => {
-    const query = window.matchMedia?.(WIDE)
-    if (!query) return
-    const change = () => setWide(query.matches)
-    query.addEventListener?.('change', change)
-    return () => query.removeEventListener?.('change', change)
-  }, [])
-  return wide
+  return useMediaQuery(MARGINS_WIDE, false)
 }

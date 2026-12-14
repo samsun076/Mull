@@ -68,7 +68,7 @@ def card(episode: dict) -> dict:
         "opened": episode.get("opened"),  # ISO time its Hub was last opened, or null
         "show_url": episode.get("show_url"),  # the Show on YouTube, if YouTube said
         "ready_at": episode.get("ready_at"),  # ISO time it last became ready, or null
-        "worth_it": episode.get("worth_it"),  # the current Summary's {verdict, tldr} (Home's chip), or null
+        "worth_it": episode.get("worth_it"),  # the current Summary's {verdict, tldr, best_at} (Home's stamp), or null
         # finished while no window was open, and not opened since
         "new": episode["status"] == "ready" and bool(episode.get("finished_away")) and not opened_since_ready(episode),
     }

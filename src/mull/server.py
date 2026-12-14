@@ -352,6 +352,7 @@ def create_app(
         saved = settings.read(settings_dir)
         if saved.get("transcript_quality") == "best" and not saved.get("best_model_ready"):
             best.download()  # stopped mid-download: carry on
+        summary.fill_best_at(library())  # cards from before Home showed the Best part's time (no AI)
         if steps:
             line.start(first=updates.daily)
         yield
@@ -515,7 +516,7 @@ def create_app(
             if not picked:
                 raise HTTPException(404, "No such version")
             shown = {"summary": summary.shown(picked, transcript), "older": summary.older(folder)}
-        line.note(id, worth_it=summary.brief(picked))  # Home's verdict chip
+        line.note(id, worth_it=summary.brief(picked))  # Home's verdict stamp
         return shown
 
     @app.post("/api/episodes/{id}/ad-breaks/not-an-ad")

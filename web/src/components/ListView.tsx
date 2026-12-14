@@ -1,28 +1,37 @@
 import type { Episode } from '@/lib/api'
 import { length, statusText, whenDay } from '@/lib/format'
-import type { Shelf } from '@/lib/library'
+import { LIST_ROOMY, useMediaQuery } from '@/lib/media'
+import { worthWatching, type Shelf } from '@/lib/library'
 import { openHub } from '@/lib/route'
 import { cn } from '@/lib/utils'
 import { NewBadge } from './InTheWorks'
 import { Thumbnail } from './Thumbnail'
+import { VerdictStamp } from './Verdict'
 
-/** Home's List view: a Shows sidebar beside dense rows (length, added, last opened). */
+/** Home's List view: a Shows sidebar beside dense rows (Worth it?, length, added, last opened). */
 export function ListView({
   episodes,
   shelves,
   show,
   onShow,
+  worthOn,
+  onWorth,
 }: {
   episodes: Episode[]
   shelves: Shelf[]
   show: string | null
   onShow: (show: string | null) => void
+  worthOn: boolean
+  onWorth: () => void
 }) {
-  const shown = episodes.filter((e) => show === null || e.show === show)
+  const worth = worthWatching(episodes)
+  const roomy = useMediaQuery(LIST_ROOMY, true) // narrower: the stamp goes under the title
+  const shown = worthOn ? worth : episodes.filter((e) => show === null || e.show === show)
   return (
     <div className="grid grid-cols-[var(--spacing-sidebar)_1fr] items-start gap-list-gap pb-hero-bottom">
       <nav aria-label="Channels" className="flex flex-col gap-meta-gap">
-        <SideButton on={show === null} onClick={() => onShow(null)} name="All Videos" count={episodes.length} />
+        <SideButton on={show === null && !worthOn} onClick={() => onShow(null)} name="All Videos" count={episodes.length} />
+        {worth.length > 0 && <SideButton on={worthOn} onClick={onWorth} name="Worth watching" count={worth.length} />}
         <h4 className="mx-nav-x mt-nav-top mb-nav-y text-label text-muted-foreground uppercase">Channels</h4>
         {shelves.map((shelf) => (
           <SideButton
@@ -39,6 +48,7 @@ export function ListView({
           <tr className="text-left text-label text-muted-foreground">
             <th className="w-list-thumb-col border-b px-list-x pb-list-head" />
             <th className="border-b px-list-x pb-list-head font-semibold">Video</th>
+            {roomy && <th className="w-list-worth-col border-b px-list-x pb-list-head font-semibold">Worth it?</th>}
             <th className="border-b px-list-x pb-list-head font-semibold">Length</th>
             <th className="border-b px-list-x pb-list-head font-semibold">Added</th>
             <th className="border-b px-list-x pb-list-head font-semibold">Opened</th>
@@ -59,7 +69,17 @@ export function ListView({
                   {episode.show}
                   {episode.status !== 'ready' && ` · ${episode.status === 'failed' ? episode.error?.message : statusText(episode)}`}
                 </div>
+                {!roomy && episode.worth_it && (
+                  <div className="mt-meta-gap">
+                    <VerdictStamp id={episode.id} worth={episode.worth_it} onPage />
+                  </div>
+                )}
               </td>
+              {roomy && (
+                <td className="border-b px-list-x py-list-y">
+                  {episode.worth_it && <VerdictStamp id={episode.id} worth={episode.worth_it} onPage />}
+                </td>
+              )}
               <Num>{length(episode.duration)}</Num>
               <Num>{episode.added ? capital(whenDay(episode.added)) : '—'}</Num>
               <Num>{episode.status !== 'ready' ? '—' : episode.opened ? capital(whenDay(episode.opened)) : 'Not opened yet'}</Num>

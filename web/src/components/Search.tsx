@@ -133,7 +133,7 @@ function SearchWindow({ onClose }: { onClose: () => void }) {
                       className="flex w-full items-baseline gap-search-gap px-hit-x py-hit-y text-left hover:bg-soft focus-visible:bg-soft focus-visible:outline-none"
                     >
                       <span className="shrink-0 text-meta font-semibold">{line.speaker}</span>
-                      <span className="shrink-0 rounded-chip bg-chip px-chip-left font-mono text-chip text-chip-foreground">
+                      <span className="shrink-0 rounded-chip bg-chip px-chip-left font-mono text-time-chip text-chip-foreground">
                         {clock(line.start)}
                       </span>
                       <span className="line-clamp-2 text-hit text-muted-foreground">{marked(line.text, shown.words)}</span>
