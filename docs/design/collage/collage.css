@@ -1,0 +1,129 @@
+/* Screenshot prototype for Home. Put data-design="edges" or "strip" on Home's
+   isolated wrapper, then prepend an aria-hidden .art layer. No space in flow.
+   Every occupied .tile contains an empty-alt, locally saved thumbnail.
+   All dimensions below refer to the 1× CSS viewport, before rotation. */
+
+.art {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tile {
+  aspect-ratio: 16 / 9;
+  border-radius: 11px;
+  overflow: hidden;
+}
+
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A · Margins. The .art layer has two .panel grids (.left and .right).
+   In order of addition, fill slots 1 through 12, then overwrite 1 and so on.
+   Read the newest twelve in reverse, starting at (total - 12) mod 12
+   for a full grid. Count only Videos with a saved thumbnail.
+   Left          Right
+    3  1  9      10  2  4
+    7  5 11      12  6  8
+   For each panel, append the six children in slot order and place by grid
+   row/column. This also determines the gradient variations below. */
+
+[data-design="edges"] .home-glow {
+  mask-image: linear-gradient(#0007, #0009 290px, black 530px);
+}
+
+[data-design="edges"] .art {
+  --margin: calc(50vw - 380px);
+  height: 260px;
+  mask-image:
+    linear-gradient(transparent 62px, black 119px 132px, transparent),
+    linear-gradient(90deg,
+      black, black calc(var(--margin) * .55),
+      transparent var(--margin) calc(100% - var(--margin)),
+      black calc(100% - var(--margin) * .55));
+  mask-composite: intersect;
+  opacity: .32;
+}
+
+:root:not(.dark) [data-design="edges"] .art { opacity: .24 }
+:root[data-light="linen"]:not(.dark) [data-design="edges"] .art { opacity: .20 }
+
+.panel {
+  --tile: clamp(106px, var(--margin) * .42, 185px);
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(3, var(--tile));
+  gap: 8px;
+  top: 60%;
+  transform: translateY(-50%) rotate(-6deg);
+  filter: blur(1.2px);
+}
+
+.panel.left { left: calc(var(--tile) * -.42) }
+.panel.right { right: calc(var(--tile) * -.42) }
+
+/* Original empty tiles. No image requests. */
+.panel .tile:empty {
+  background:
+    radial-gradient(at 80% 90%, #ff6027, transparent 60%),
+    linear-gradient(135deg, #ffd58b, #df6047 50%, #7a396f);
+  opacity: .63;
+}
+
+.panel .tile:empty:nth-child(even) {
+  transform: rotate(180deg);
+  opacity: .33;
+}
+
+.panel .tile:empty:nth-child(3n) {
+  opacity: .47;
+  filter: hue-rotate(-34deg);
+}
+
+/* B · Top strip. Leave Home unchanged until three thumbnails are saved.
+   The .art layer holds one .strip with up to seven .tile children. Place
+   them in columns 4, 3, 5, 2, 6, 1, 7. Start with the latest addition from
+   each Channel, newest first. Complete the row with the newest remaining
+   Videos. The header glass stays below this layer, which scrolls away. */
+
+[data-design="strip"] .home-glow {
+  mask-image: linear-gradient(#0009, black 215px);
+}
+
+[data-design="strip"] .art {
+  z-index: 11;
+  height: 83px;
+  mask-image:
+    linear-gradient(black, #000a 41%, transparent),
+    linear-gradient(90deg, transparent 115px, black 33% 67%, transparent calc(100% - 115px));
+  mask-composite: intersect;
+  opacity: .45;
+}
+
+:root:not(.dark) [data-design="strip"] .art { opacity: .32 }
+:root[data-light="linen"]:not(.dark) [data-design="strip"] .art { opacity: .23 }
+
+.strip {
+  position: relative;
+  top: -15px;
+  display: grid;
+  grid-template-columns: repeat(7, 166px);
+  gap: 7px;
+  justify-content: center;
+  filter: blur(1.25px);
+}
+
+@media (max-width: 1099px) {
+  [data-design="edges"] .art { display: none }
+  [data-design="edges"] .home-glow { mask-image: none }
+}
+
+@media (max-width: 719px) {
+  [data-design="strip"] .art { display: none }
+  [data-design="strip"] .home-glow { mask-image: none }
+}

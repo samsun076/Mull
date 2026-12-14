@@ -386,6 +386,7 @@ class FakeModels:
 
     def __init__(self) -> None:
         self.asked: list[str] = []
+        self.answered = 0  # downloads that got their answer (done or failed)
         self.go = threading.Event()
         self.error: str | None = None
 
@@ -393,9 +394,12 @@ class FakeModels:
         self.asked.append(quality)
         progress(40)
         self.go.wait(10)
-        if self.error:
-            raise RuntimeError(self.error)
-        progress(100)
+        try:
+            if self.error:
+                raise RuntimeError(self.error)
+            progress(100)
+        finally:
+            self.answered += 1
 
     def finish(self) -> None:
         self.go.set()

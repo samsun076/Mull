@@ -517,3 +517,56 @@ test('the very first Video shows its verdict chip as soon as Worth it? is writte
   expect(first).toHaveTextContent('Writing the rest of the Summary. Chat is open.')
   expect(within(first).getByText('Worth the full watch')).toBeInTheDocument()
 })
+
+/** A window this wide (Margins need 1,100 px). */
+function windowWide(wide: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query === '(min-width: 1100px)',
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }))
+}
+
+test('on a wide window, Margins put saved thumbnails in their slots and starter tiles in the rest, hidden from screen readers', async () => {
+  windowWide(true)
+  library = [
+    card('c3', 'Acquired', { added: '2026-12-03T10:00:00+00:00' }),
+    card('c2', 'Acquired', { added: '2026-12-02T10:00:00+00:00' }),
+    card('c1', 'Acquired', { added: '2026-12-01T10:00:00+00:00' }),
+  ]
+  const { container } = render(<App />)
+  await screen.findByRole('region', { name: 'Acquired' })
+
+  const margins = container.querySelector('[data-margins]')!
+  expect(margins).toHaveAttribute('aria-hidden', 'true')
+  const tiles = [...margins.querySelectorAll('[data-slot]')]
+  expect(tiles).toHaveLength(12)
+  const slot = (n: number) => tiles.find((t) => t.getAttribute('data-slot') === String(n))!
+  expect(slot(1).querySelector('img')).toHaveAttribute('src', '/api/episodes/c1/thumbnail.jpg')
+  expect(slot(2).querySelector('img')).toHaveAttribute('src', '/api/episodes/c2/thumbnail.jpg')
+  expect(slot(3).querySelector('img')).toHaveAttribute('src', '/api/episodes/c3/thumbnail.jpg')
+  expect(margins.querySelectorAll('[data-starter]')).toHaveLength(9)
+  expect(slot(4)).toHaveAttribute('data-starter')
+})
+
+test('a Video whose thumbnail is missing gives its slot to the next one', async () => {
+  windowWide(true)
+  library = [
+    card('c2', 'Acquired', { added: '2026-12-02T10:00:00+00:00' }),
+    card('c1', 'Acquired', { added: '2026-12-01T10:00:00+00:00' }),
+  ]
+  const { container } = render(<App />)
+  await screen.findByRole('region', { name: 'Acquired' })
+  const img = () => container.querySelector('[data-margins] [data-slot="1"] img')
+  fireEvent.error(img()!)
+  expect(img()).toHaveAttribute('src', '/api/episodes/c2/thumbnail.jpg')
+  expect(container.querySelectorAll('[data-margins] [data-starter]')).toHaveLength(11)
+})
+
+test('below 1,100 px wide there are no Margins', async () => {
+  windowWide(false)
+  library = [card('c1', 'Acquired')]
+  const { container } = render(<App />)
+  await screen.findByRole('region', { name: 'Acquired' })
+  expect(container.querySelector('[data-margins]')).toBeNull()
+})
