@@ -1,4 +1,4 @@
-"""Spot a single River take with its character timing. Duck Just Right and mix only interview speech."""
+"""Spot a single George take with its character timing. Duck Just Right and mix only interview speech."""
 import json
 import os
 import subprocess
@@ -13,13 +13,13 @@ RATE = 48000
 # From the nasa.gov MP3, not the longer syndicated edition. All three cuts were auditioned.
 # (guide, film seconds, source in, source out)
 CLIPS = {
-    "suits": ("decide", 59.1, 1790.32, 1792.9),
-    "beds": ("talk-to-it", 40.08, 1969.45, 1975.81),
-    "size": ("talk-to-it", 63.62, 197.10, 205.42),
+    "suits": ("worth-it", 59.1, 1790.32, 1792.9),
+    "beds": ("talk-to-it", 24.08, 1969.45, 1975.81),
+    "size": ("talk-to-it", 47.62, 197.10, 205.42),
 }
 SFX = {
-    "decide": ([10.52, 42.45, 56.43, 64.04], [7.4, 25, 29.6, 44.8, 57.8]),
-    "talk-to-it": ([8.47, 17.87, 24.2, 39.57, 47.88, 53.92, 57.98, 63.35], [6.7, 16.05, 40.6, 48.65, 56, 64.44]),
+    "worth-it": ([10.52, 42.45, 56.43, 64.04], [7.4, 25, 29.6, 44.8, 57.8]),
+    "talk-to-it": ([2.87, 23.57, 31.88, 37.92, 41.98, 47.35], [3.05, 15.95, 24.6, 32.65, 40, 48.44]),
 }
 
 
@@ -47,7 +47,7 @@ def sections(slug, board):
     raw = mono(folder / "speech.mp3")
     alignment = json.loads((folder / "speech.json").read_text())
     text = "".join(alignment["characters"])
-    lines = [words.replace("**", "") for _, words, source in board if source == "River"]
+    lines = [words.replace("**", "") for _, words, source in board if source == "George"]
     if text != "\n\n".join(lines):
         raise ValueError("Align again. The script changed.")
     edges = [0]
@@ -57,12 +57,13 @@ def sections(slug, board):
             edges.append(round(edge * RATE))
     clips = iter(np.split(raw, edges[1:]))
     for (at, _, source), (end, _, _) in zip(board, board[1:]):
-        if source == "River":
+        if source == "George":
             clip = next(clips)
             slack = end - at - len(clip) / RATE
             if slack < 0.15:
-                raise ValueError(f"Re-time River at {at}s")
-            yield at + min(0.53, slack * 0.45), clip
+                raise ValueError(f"Re-time George at {at}s")
+            lead = 0.04 if slug == "talk-to-it" and at == 0 else min(0.53, slack * 0.45)
+            yield at + lead, clip
 
 
 def sound_effects(slug, bus):
@@ -86,7 +87,7 @@ def sound_effects(slug, bus):
         for dt, f, pan in [(0.03, 659.255, -0.16), (0.14, 987.767, 0.16)]:
             t = np.arange(RATE) / RATE
             note = np.sin(2 * np.pi * f * t) + 0.11 * np.sin(4.002 * np.pi * f * t)
-            place(53.92 + dt, note * np.exp(-6 * t) * (1 - np.exp(-220 * t)), -29, pan)
+            place(37.92 + dt, note * np.exp(-6 * t) * (1 - np.exp(-220 * t)), -29, pan)
 
 
 def master(slug, audio):
@@ -98,8 +99,7 @@ def master(slug, audio):
     scan = subprocess.run([*ff, target + ":print_format=json", "-f", "null", "-"], capture_output=True, check=True)
     log = scan.stderr.decode()
     stats = json.loads(log[log.rindex("{"):log.rindex("}") + 1])
-    # Trim measured on the decoded AAC. Decide's longer gaps otherwise leave it quieter than Talk to it.
-    offset = float(stats["target_offset"]) + (1.10 if slug == "decide" else 0)
+    offset = float(stats["target_offset"])
     norm = (f"{target}:measured_I={stats['input_i']}:measured_TP={stats['input_tp']}:measured_LRA={stats['input_lra']}"
             f":measured_thresh={stats['input_thresh']}:offset={offset:.2f}:linear=true")
     subprocess.run([*ff, f"{norm},aresample=48000,atrim=end_sample={len(audio)}",

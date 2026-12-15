@@ -7,7 +7,7 @@ from mull import chats, claude, links, summary
 from mull.library import Library
 from seed import META
 
-QUESTION = "How big is Orion? Does it have beds? One line each."
+QUESTION = "How big is Orion? Does it have beds?"
 
 
 def ask():

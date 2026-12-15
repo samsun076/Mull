@@ -70,7 +70,7 @@ function Wave({
   )
 }
 
-function Opening({ t, title, question, num, talk }) {
+function Opening({ t, question, num }) {
   const intro = ease(t, 0, 0.85)
   const words = ease(t, 0.18, 0.95)
   return (
@@ -103,7 +103,7 @@ function Opening({ t, title, question, num, talk }) {
           ...abs,
           top: 362,
           left: 133,
-          fontSize: talk ? 187 : 210,
+          fontSize: 190,
           fontWeight: 800,
           letterSpacing: '-.016em',
           lineHeight: 1,
@@ -111,8 +111,7 @@ function Opening({ t, title, question, num, talk }) {
           transform: `translateY(${(1 - intro) * 35}px)`,
         }}
       >
-        {title}
-        <span style={{ color: orange }}>.</span>
+        Worth it<span style={{ color: orange }}>?</span>
       </div>
       <div
         style={{
@@ -138,7 +137,7 @@ function Opening({ t, title, question, num, talk }) {
           width={680}
           height={148}
           needle
-          clip={talk ? waves.size : waves.suits}
+          clip={waves.suits}
           n={100}
           at={0.01 + 0.97 * fade(t, 0.28, 4.8)}
           future="#fff9eeaa"
@@ -160,7 +159,7 @@ function Header({ t, title, num, duration }) {
           width={214}
           height={40}
           n={51}
-          at={(t - 5) / (duration - 9)}
+          at={num === '03' ? t / (duration - 4) : (t - 5) / (duration - 9)}
           clip={num === '03' ? waves.size : waves.suits}
         />
         <span style={{ ...mono, color: '#d3d2d8', fontSize: 24 }}>{clock(t)}</span>
@@ -268,7 +267,8 @@ function Screen({ t, edit }) {
   const k = a === b ? 0 : ease(t, a[0], b[0])
   const [x, y, w, h] = a.slice(1).map((v, i) => lerp(v, b[i + 1], k))
   const z = Math.min(1690 / w, 754 / h, 3.42)
-  const key = Math.floor(rects.type * clamp((t - 18.04) / 3.39))
+  // Start mid-keystroke. Leave a beat to read the full question before Send.
+  const key = Math.min(rects.type, 3 + Math.floor((rects.type - 3) * clamp(t / 2.18)))
   return (
     <>
       <div
@@ -302,7 +302,7 @@ function Screen({ t, edit }) {
               style={{
                 ...abs,
                 left: 0,
-                top: 635,
+                top: rects.line[1] + 74.5,
                 width: 604,
                 height: 55,
                 background: 'linear-gradient(transparent,#0a0a0b)',
@@ -403,10 +403,9 @@ function Credits({ t, duration }) {
 function Guide({ slug }) {
   const t = useCurrentFrame() / 30
   const { captions, duration } = timing[slug]
-  const split = captions[0][1].indexOf('. ')
-  const title = captions[0][1].slice(0, split)
-  const question = captions[0][1].slice(split + 2)
   const talk = slug === 'talk-to-it'
+  const title = talk ? 'Talk to it' : 'Worth it?'
+  const question = captions[0][1].slice(title.length + 1)
   const num = talk ? '03' : '02'
   const [start, caption, source] = captions.findLast(([a]) => a <= t)
   const end = captions.find(([a]) => a > t)?.[0] ?? duration
@@ -421,13 +420,13 @@ function Guide({ slug }) {
         lineHeight: 1.06,
       }}
     >
-      {t < 5.32 && <Opening {...{ t, title, question, talk, num }} />}
-      {t >= 5 && t < duration - 4 && (
+      {!talk && t < 5.32 && <Opening {...{ t, question, num }} />}
+      {(talk || t >= 5) && t < duration - 4 && (
         <AbsoluteFill
           style={{
             background:
               'radial-gradient(ellipse 78% 67% at 54% 125%,#512118 0%,#241413 45%,transparent 85%),radial-gradient(ellipse 84% 80% at 50% 34%,#222125,#0a0a0b)',
-            opacity: fade(t, 5, 5.32) * (1 - fade(t, duration - 4.23, duration - 4)),
+            opacity: (talk ? 1 : fade(t, 5, 5.32)) * (1 - fade(t, duration - 4.23, duration - 4)),
           }}
         >
           <AbsoluteFill
@@ -438,6 +437,29 @@ function Guide({ slug }) {
           />
           <Header {...{ t, title, num, duration }} />
           <Screen t={t} edit={edits[slug]} />
+          {talk && t < 3.12 && (
+            <div
+              style={{
+                ...mid,
+                top: 169,
+                ...row,
+                gap: 18,
+                fontSize: 36,
+                whiteSpace: 'nowrap',
+                color: '#f4f3f4',
+                opacity: 1 - fade(t, 2.88, 3.12),
+              }}
+            >
+              <Img
+                src={staticFile('episode.jpg')}
+                style={{ width: 78, height: 54, borderRadius: 10, objectFit: 'cover' }}
+              />
+              <span style={{ fontFamily: 'Inter', fontWeight: 500, fontSize: 29, color: '#c4c1c4' }}>
+                Houston We Have a Podcast
+              </span>
+              <span style={{ color: orange }}>·</span>3 Weeks in a Capsule
+            </div>
+          )}
           <div
             style={{
               ...abs,

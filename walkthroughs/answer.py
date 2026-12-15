@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 
 take = json.loads(Path(__file__).with_name("reply.json").read_text())
+expected = take["question"]
 answer, rest = take["text"].split("\n\n", 1)
 cut = answer.index(" ", len(answer) // 3)
 parts = [answer[:cut], answer[cut:], "\n\n" + rest]
@@ -19,6 +20,7 @@ for raw in sys.stdin:
     if request["type"] == "control_request":
         emit(type="control_response", response={"request_id": request["request_id"], "response": {"account": {}}})
     elif request["type"] == "user":
+        assert expected in raw, "Only replay the matching question"
         time.sleep(1)
         for i, part in enumerate(parts):
             emit(type="stream_event", event={"delta": {"type": "text_delta", "text": part}})

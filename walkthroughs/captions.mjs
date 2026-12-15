@@ -1,12 +1,12 @@
-// The storyboards supply River's exact script, the burn-in, and the WebVTT cues.
+// The storyboards supply George's exact script, the burn-in, and the WebVTT cues.
 import fs from 'node:fs'
 
 const seconds = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
 const stamp = (t) => new Date(t * 1000).toISOString().slice(11, 23)
 const films = {}
-for (const slug of ['decide', 'talk-to-it']) {
+for (const slug of ['worth-it', 'talk-to-it']) {
   const board = fs.readFileSync(process.argv[2] + '/' + slug + '/storyboard.md', 'utf8')
-  const cues = [...board.matchAll(/^\| ([\d.:]+)–([\d.:]+) \| (.+?) \| (River|NASA|Edit|Credits) \|/gm)]
+  const cues = [...board.matchAll(/^\| ([\d.:]+)–([\d.:]+) \| (.+?) \| (George|NASA|Edit|Credits) \|/gm)]
   let last = 0
   const captions = []
   const voice = []
@@ -15,7 +15,7 @@ for (const slug of ['decide', 'talk-to-it']) {
     last = check(last, start, seconds(to))
     captions.push([start, words, source])
     const plain = words.replaceAll('**', '')
-    if (source === 'River') voice.push('> ' + plain)
+    if (source === 'George') voice.push('> ' + plain)
     const cue = source === 'NASA' ? '<v Jessica Vos>' + plain + '</v>' : plain
     return stamp(start) + ' --> ' + stamp(last) + '\n' + cue
   })

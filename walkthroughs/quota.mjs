@@ -8,7 +8,7 @@ const count = (film) =>
     .filter((line) => line.startsWith('> '))
     .map((line) => line.slice(2))
     .join('\n\n').length
-const perTake = [count('decide'), count('talk-to-it')]
+const perTake = [count('worth-it'), count('talk-to-it')]
 const res = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
   headers: { 'xi-api-key': process.env.ELEVENLABS_API_KEY },
   redirect: 'error',
@@ -16,7 +16,7 @@ const res = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
 if (!res.ok) throw Error('Stop. Quota check returned HTTP ' + res.status)
 const { tier, character_count: used, character_limit: limit } = await res.json()
 console.log({ tier, used, remaining: limit - used, perTake })
-// Reserve one test and two full reads per film (one possible retake).
-if (tier !== 'free' || Math.min(limit, 10000) - used < 43 + 2 * (perTake[0] + perTake[1])) {
+// Reserve both 102-character samples and two full reads per film (one possible retake).
+if (tier !== 'free' || Math.min(limit, 10000) - used < 204 + 2 * (perTake[0] + perTake[1])) {
   throw Error('Stop. Check free quota before generating.')
 }

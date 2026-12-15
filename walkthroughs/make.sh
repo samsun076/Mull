@@ -15,8 +15,8 @@ case "${1:-}" in
         /usr/bin/python3 -c 'import ast, sys; [ast.parse(open(p).read(), p) for p in sys.argv[1:]]' "$root"/walkthroughs/*.py
         echo "Storyboards, captions and scripts checked."
         exit ;;
-    --prepare|--process|--capture|--mix|--render) ;;
-    *) echo 'Choose --check, --prepare, --process, --capture, --mix or --render' >&2; exit 1 ;;
+    --prepare|--process|--replay|--capture|--mix|--render) ;;
+    *) echo 'Choose --check, --prepare, --process, --replay, --capture, --mix or --render' >&2; exit 1 ;;
 esac
 
 : "${T:?First export T using mktemp as in the README}"
@@ -33,9 +33,7 @@ py="$T/venv/bin/python"
 if [ "$1" = --prepare ]; then
     mkdir "$TMPDIR" "$T/settings" "$T/library" "$T/edit" "$T/edit/public"
     shared="$HOME/.cache/pod-convo-test-models"
-    test -d "$shared/hub" && test -d "$shared/fluidaudio" || {
-        echo 'Preloaded speech and speaker models needed' >&2; exit 1
-    }
+    mkdir -p "$shared"
     ln -s "$shared" "$T/settings/models"
     UV_PROJECT_ENVIRONMENT="$T/venv" uv sync --frozen --no-dev
     cp promo/package.json promo/package-lock.json "$T/edit/"
@@ -55,15 +53,19 @@ cp "$root"/walkthroughs/*.py "$root"/walkthroughs/*.mjs "$root"/walkthroughs/edi
 node captions.mjs "$root/docs/videos"
 case "$1" in
     --process)
+        test -d "$T/settings/models/hub" && test -d "$T/settings/models/fluidaudio" || {
+            echo 'Preloaded speech and speaker models needed' >&2; exit 1
+        }
         "$py" -B seed.py
         "$py" -B ask.py ;;
+    --replay) "$py" -B replay.py ;;
     --capture) node capture.mjs ;;
     --mix)
         "$py" "$root/promo/score.py" "$T/music.wav"
         "$py" -B mix.py ;;
     --render)
         mkdir -p "$OUT"
-        for film in decide talk-to-it; do
+        for film in worth-it talk-to-it; do
             for ext in mp4 png vtt; do
                 if [ -e "$OUT/$film.$ext" ]; then
                     echo "Move the previous $film.$ext to safety first." >&2
@@ -71,5 +73,5 @@ case "$1" in
                 fi
             done
         done
-        sh render.sh decide talk-to-it ;;
+        sh render.sh worth-it talk-to-it ;;
 esac

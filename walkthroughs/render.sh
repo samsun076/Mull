@@ -8,8 +8,8 @@ stage=$(mktemp -d "$OUT/.render.XXXXXXXX")
 trap 'rm -r "$stage"' EXIT
 for film in "$@"; do
     case "$film" in
-        decide|talk-to-it) ;;
-        *) echo "Pass decide or talk-to-it" >&2; exit 1 ;;
+        worth-it|talk-to-it) ;;
+        *) echo "Pass worth-it or talk-to-it" >&2; exit 1 ;;
     esac
     npm run render -- "$film" "$stage/picture.mp4" --codec=h264 --crf=15 --pixel-format=yuv420p \
         --browser-executable="$chrome" --chrome-mode=chrome-for-testing --concurrency=8 \
