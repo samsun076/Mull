@@ -1,0 +1,315 @@
+/* Snapshot of web/src/theme.css for a local file without the Tailwind build.
+   Fonts and mark are the checked-in Mull assets. */
+@font-face {font-family:"Inter"; font-weight:400; src:url("../../../src/mull/static/assets/inter-latin-400-normal-C38fXH4l.woff2") format("woff2")}
+@font-face {font-family:"Inter"; font-weight:500; src:url("../../../src/mull/static/assets/inter-latin-500-normal-Cerq10X2.woff2") format("woff2")}
+@font-face {font-family:"Inter"; font-weight:600; src:url("../../../src/mull/static/assets/inter-latin-600-normal-LgqL8muc.woff2") format("woff2")}
+@font-face {font-family:"Inter"; font-weight:700; src:url("../../../src/mull/static/assets/inter-latin-700-normal-Yt3aPRUw.woff2") format("woff2")}
+@font-face {font-family:"Inter Tight"; font-weight:700; src:url("../../../src/mull/static/assets/inter-tight-latin-700-normal-BZKd_v_8.woff2") format("woff2")}
+@font-face {font-family:"Inter Tight"; font-weight:800; src:url("../../../src/mull/static/assets/inter-tight-latin-800-normal-CRGCHRPv.woff2") format("woff2")}
+@font-face {font-family:"JetBrains Mono"; font-weight:500; src:url("../../../src/mull/static/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2") format("woff2")}
+:root {
+  --bg: #f3f6fb;
+  --bg2: #ffffff;
+  --card: #ffffff;
+  --card2: #e2e9f4;
+  --line: rgb(28 43 75 / 15%);
+  --line2: rgb(28 43 75 / 20%);
+  --ink: #111827;
+  --muted: #404d65;
+  --accent: #c13904;
+  --on: #fff;
+  --soft: #fff0e7;
+  --chip: #fff3ed;
+  --chip-ink: #903208;
+  --red: #b41439;
+  --green: #096443;
+  --greensoft: #d9f5e8;
+  --stamp-full-ink: #fff;
+  --pop: #fff;
+  --glass: rgb(255 255 255 / 89%);
+  --sh: inset 0 1px 0 white, 0 2px 4px rgb(24 40 74 / 8%), 0 14px 36px -8px rgb(24 40 74 / 20%);
+}
+.dark {
+  --bg: #0a0a0b;
+  --bg2: #0f0f11;
+  --card: #141416;
+  --card2: #1c1c1f;
+  --line: rgba(255, 255, 255, 0.07);
+  --line2: rgba(255, 255, 255, 0.13);
+  --ink: #f2f2f3;
+  --muted: #8d8d96;
+  --accent: #ff5c39;
+  --on: #fff;
+  --soft: rgba(255, 92, 57, 0.13);
+  --chip: rgba(255, 92, 57, 0.12);
+  --chip-ink: #ffab97;
+  --red: #ff4d5e;
+  --green: #3ddc84;
+  --greensoft: color-mix(in srgb, var(--green) 14%, var(--bg));
+  --stamp-full-ink: #0a0a0b;
+  --pop: #1a1a1d;
+  --glass: rgba(18, 18, 20, 0.72);
+  --sh: 0 0 0 1px var(--line);
+}
+:root[data-light="linen"]:not(.dark) {
+  --bg: #f8f5ef;
+  --bg2: #fffdfa;
+  --card: #fffefa;
+  --card2: #ede8df;
+  --line: rgb(64 45 22 / 16%);
+  --line2: rgb(64 45 22 / 22%);
+  --ink: #221d19;
+  --muted: #554d46;
+  --accent: #b83b04;
+  --on: #fff;
+  --soft: #fce9dc;
+  --chip: #fae6d5;
+  --chip-ink: #8a350a;
+  --red: #ad1a31;
+  --green: #28603e;
+  --greensoft: #e0eedc;
+  --pop: #fffefa;
+  --glass: rgb(255 254 250 / 95%);
+  --sh: 0 1px 2px rgb(68 41 9 / 9%), 0 7px 20px -5px rgb(68 41 9 / 15%);
+}
+
+:root {
+  --display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --edge: 26px;
+  --bar: 62px;
+  --demo: 0px;
+  --hairline: 0 0 0 1px var(--line);
+  --sub: color-mix(in srgb, var(--muted), var(--ink) 12%);
+  color-scheme: light;
+}
+.dark {color-scheme:dark}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0; background:var(--bg); color:var(--ink); font:13.5px/1.5 Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased}
+body:has(.review:not([hidden])) {--demo:48px}
+h1,h2,h3,p {margin:0}
+h1,h2,h3,.brand {font-family:var(--display); line-height:1.12; font-weight:800; letter-spacing:-.025em; text-wrap:balance}
+h1 {font-size:36px}
+h2 {font-size:21px}
+h3 {font-size:17px}
+small {display:block; color:var(--sub); font-size:12.5px; line-height:1.5}
+strong,b {font-weight:600}
+button,select,textarea {font:inherit; color:inherit; border:none; background:transparent; padding:0}
+button,select,.review,header,.row,.between,.end,.brand,.kicker,.fine,.invite,.filters,.paste,.tabs,.response b,.label {display:flex; align-items:center; gap:8px}
+button,select {cursor:pointer; min-height:32px; font-size:13px; font-weight:600; border-radius:10px; padding:6px 12px; justify-content:center; line-height:1.4}
+button:hover,select:hover {background:var(--line)}
+button:focus-visible,select:focus-visible,summary:focus-visible,.compose:focus-within,.paper:focus {outline:2px solid var(--accent); outline-offset:3px}
+svg {flex:none; vertical-align:middle}
+button svg, .fine svg {width:15px; height:15px}
+.icon {width:35px; height:35px; padding:0; border-radius:50%}
+.icon svg {width:19px; height:19px}
+.primary,.primary:hover {color:var(--stamp-full-ink); background:var(--accent); min-height:38px; padding-inline:16px; font-weight:700}
+.primary:hover,.subtle:hover {filter:brightness(1.12)}
+.quiet,.link {padding-inline:4px; color:var(--sub); font-size:12.5px; font-weight:500}
+.link {color:var(--accent); font-weight:600}
+.link:hover,.quiet:hover {background:transparent; text-decoration:underline; text-underline-offset:3px}
+.subtle {background:var(--card2)}
+.between {justify-content:space-between}
+.row {flex-wrap:wrap; gap:12px}
+.end {margin-left:auto; gap:16px; color:var(--muted)}
+header {padding:0 var(--edge); gap:20px; height:var(--bar)}
+.brand {font-size:17px; letter-spacing:-.02em; color:var(--ink)}
+.review {padding:6px var(--edge); gap:8px; background:var(--bg2); border-bottom:1px solid var(--line2); height:var(--demo)}
+.review strong {margin-right:auto}
+.review span {color:var(--sub); font-weight:400}
+.review select {appearance:auto; background:var(--card2); font-weight:500}
+#status:not(:empty) {position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--pop); padding:12px 18px; border-radius:12px; box-shadow:0 4px 20px #0003,var(--hairline); z-index:3}
+
+/* The existing Setup card opens into a conversation in place. */
+.glow {background:radial-gradient(closest-side at 51% 35%,var(--soft),transparent 160%)}
+.center {min-height:calc(100dvh - var(--bar) - var(--demo)); display:grid; place-items:center; padding:24px 16px calc(24px + var(--bar))}
+.sheet {width:min(560px,100%); padding:34px; background:var(--glass); border-radius:28px; box-shadow:0 0 0 1px var(--line2),var(--sh); backdrop-filter:blur(40px)}
+.sheet h1 {font-size:36px; letter-spacing:-.03em}
+.lead {margin-top:8px; margin-bottom:24px; color:var(--sub); font-size:14.5px}
+.ready,.invite {display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:14px; padding:16px; border-radius:16px; margin:10px 0; background:var(--card); box-shadow:var(--hairline)}
+.ready>span {background:var(--greensoft); color:var(--green); border-radius:50%; width:30px; height:30px; display:grid; place-content:center}
+.ready:has(.progress)>span {background:var(--soft); color:var(--accent)}
+.ready>small {color:var(--green)}
+.ready:has(.progress)>small {color:var(--sub)}
+.progress,.rail {background:var(--line2); height:3px; margin-top:7px; border-radius:4px; overflow:hidden}
+.progress i,.rail i {display:block; width:62%; height:100%; background:var(--accent)}
+.invite {width:100%; text-align:left; background:var(--chip); margin:20px 0 24px; font-size:14px; color:var(--chip-ink)}
+.invite small {font-weight:400; margin-top:2px}
+.invite svg {width:19px; height:19px; margin:auto}
+.invite:hover {background:var(--chip); box-shadow:0 0 0 1px var(--accent)}
+.kicker {color:var(--sub); font-weight:500; font-size:12.5px; margin-bottom:14px}
+.kicker svg {color:var(--accent)}
+.conversation {margin:24px 0 18px; font-size:15.5px; line-height:1.56; overflow:auto; max-height:max(260px,45vh); padding-right:2px}
+.conversation p {max-width:91%; text-wrap:pretty}
+.conversation .bubble {width:fit-content; max-width:83%; background:var(--card2); border-radius:16px 16px 5px 16px; margin:14px 0 22px auto; padding:11px 15px; font-size:14px; overflow-wrap:anywhere}
+.compose {display:flex; align-items:flex-end; gap:12px; box-shadow:0 0 0 1px var(--line2); border-radius:17px; padding:13px 11px 11px 16px; background:var(--bg2); color:var(--sub); font-size:15px}
+.compose textarea {resize:none; flex:1; outline:none; color:var(--ink); min-width:0; min-height:52px}
+.compose button,.compose span {width:34px; min-height:34px; height:34px}
+.compose textarea::placeholder {color:var(--muted)}
+.suggestions {margin:9px 0 0}
+.suggestions button {padding-inline:0}
+.fine {border-top:1px solid var(--line); margin-top:19px; padding-top:16px; color:var(--muted)}
+.fine small {font-size:12px}
+.paper {display:block; resize:vertical; width:100%; background:var(--bg2); color:var(--ink); padding:16px; font-size:15px; line-height:1.6; border-radius:12px; box-shadow:0 0 0 1px var(--line2); min-height:175px; margin:10px 0 16px}
+
+/* Settings at the Taste anchor. */
+.settings {display:grid; grid-template-columns:180px 1fr; gap:40px; width:min(980px,100%); margin:28px auto; padding:0 28px 60px}
+.settings nav span {display:block; padding:6px 10px; border-radius:8px; color:var(--sub); font-size:13px; margin:2px 0}
+.settings nav .subtle {color:var(--ink); font-weight:600}
+.settings h1 {letter-spacing:-.035em}
+.settings .lead {font-size:13px; margin-top:4px}
+.settings h2 {font-size:20px}
+.group {box-shadow:var(--hairline); padding:16px; border-radius:12px; margin:12px 0 28px}
+.group .between:first-child {gap:16px}
+.group label {display:block; font-weight:600; margin-top:18px}
+.group textarea {margin-bottom:10px}
+[role=switch] {min-height:24px; flex:none; width:42px; background:var(--line2); padding:3px; border-radius:24px; justify-content:flex-start}
+[role=switch][aria-checked=true] {justify-content:flex-end; background:var(--accent)}
+[role=switch] i {width:18px; height:18px; border-radius:50%; background:white; box-shadow:0 1px 3px #0003}
+.group .row {margin-top:16px}
+.diff {background:var(--greensoft); padding:12px; margin:10px 0; font-size:14px; border-radius:10px; display:flex; gap:10px}
+.diff span {color:var(--green)}
+.removed {margin-top:10px; color:var(--sub); text-decoration:line-through}
+.reply {padding:10px 0; border-bottom:1px solid var(--line); margin-bottom:6px}
+details {color:var(--sub); font-size:13px}
+summary {cursor:pointer; font-weight:500}
+details p {max-width:64ch; margin:12px 0}
+.danger {color:var(--red); box-shadow:var(--hairline)}
+
+/* Home, cropped to the relevant shelf. */
+.library {background:radial-gradient(ellipse 74% 390px at 55% -60px,color-mix(in srgb,#fb6b3b 22%,transparent),transparent)}
+.shelf {max-width:1180px; margin:auto; padding:0 28px 70px}
+.hero {text-align:center; padding:50px 0 78px}
+.hero h1 {font-size:clamp(34px,4vw,46px); letter-spacing:-.035em; line-height:1.02}
+.paste {width:min(760px,100%); height:64px; margin:24px auto 0; padding:8px 10px 8px 22px; background:var(--glass); box-shadow:0 0 0 1px var(--line2),var(--sh); border-radius:20px; color:var(--muted); font-size:17px; gap:12px}
+.paste span,.compose span {margin-left:auto; display:grid; place-items:center; width:44px; height:44px; background:var(--accent); color:var(--stamp-full-ink); border-radius:14px}
+.filters {margin-bottom:26px; flex-wrap:wrap}
+.filters button {border-radius:36px; padding-inline:14px; font-size:12.5px}
+.shelf h2 {font-size:22px}
+.cards {display:grid; grid-template-columns:repeat(4,1fr); gap:20px; margin-top:10px}
+.cards article {min-width:0}
+.cover {position:relative; margin-bottom:12px}
+.cover button:first-child {padding:0; width:100%; overflow:hidden; border-radius:15px}
+canvas {width:100%; display:block; aspect-ratio:16/9; height:auto}
+.stamp {position:absolute; left:10px; top:10px; font-size:12px; font-weight:700; background:rgb(10 10 11 / 78%); color:white; backdrop-filter:blur(8px); border-radius:6px; min-height:0; padding:6px 9px; gap:4px; line-height:1; box-shadow:0 0 0 1px #0005,0 2px 10px #0006}
+.stamp svg {width:12px; height:12px}
+.stamp.pass {font-size:11px; font-weight:500; color:rgb(255 255 255 / 88%); background:rgb(10 10 11 / 62%); box-shadow:none}
+.stamp.full,.stamp:hover {background:var(--accent); color:var(--stamp-full-ink); font-family:var(--display); font-weight:800}
+.cover aside {display:none; position:absolute; left:10px; top:42px; padding:12px; background:var(--pop); border-radius:10px; box-shadow:var(--hairline),0 8px 25px #0004; font-size:12.5px; z-index:1}
+.cover aside p {margin-top:6px}
+.stamp:hover+aside,.stamp:focus-visible+aside {display:block}
+.cards h3 {font-size:16px; font-weight:700; letter-spacing:-.015em; line-height:1.3; margin-bottom:4px}
+.cards small {font-size:12px}
+.blurb {margin:12px 0; font-size:13px; line-height:1.5; color:var(--sub)}
+.blurb strong {color:var(--ink)}
+.blurb {text-wrap:pretty}
+@media(min-width:1041px){.cards h3 {min-height:2.6em}}
+
+/* Hub */
+.crumb {font:700 15px var(--display); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.hub {display:grid; grid-template-columns:45% 55%; min-height:calc(100dvh - var(--bar) - var(--demo)); border-top:1px solid var(--line)}
+.left {min-width:0; background:var(--bg2)}
+.player {margin:14px auto; width:min(calc(100% - 28px), 60vh); position:relative; border-radius:12px; overflow:hidden; background:black}
+.player span {position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; place-items:center; height:52px; width:52px; border-radius:100%; background:#000a; color:white; backdrop-filter:blur(10px)}
+.player span svg {height:26px; width:26px}
+.player small {position:absolute; bottom:10px; left:10px; background:#000a; color:white; padding:4px 10px; border-radius:6px; font:12px var(--mono)}
+.reading {padding:4px 24px 26px}
+.reading h1 {font-size:21px; margin:0 0 4px}
+.tabs {margin:14px 0; color:var(--sub); gap:3px; font-size:13px; font-weight:500}
+.tabs>* {padding:6px 13px; border-radius:99px}
+.chosen,.chosen:hover {color:var(--bg); background:var(--ink)}
+.phone {display:none}
+.worth-head {margin:10px 0 6px}
+.worth-head h2 {font-size:18px}
+.worth-head button {padding:4px 0; font-size:13px}
+.worth {background:var(--card2); border-radius:14px; padding:17px; font-size:15px; line-height:1.54}
+.call {color:var(--chip-ink); display:flex; align-items:center; gap:7px; margin-bottom:8px; letter-spacing:-.015em; font-size:20px}
+.call.full {color:var(--green)}
+.call.pass {color:var(--ink)}
+.condition {margin-top:10px; color:var(--sub); font-size:14px}
+.condition b {font-weight:600; color:var(--ink)}
+.label {font-size:12px; color:var(--sub); font-weight:500; margin:18px 0 8px}
+.rail {height:5px; position:relative; margin-bottom:10px}
+.rail i {position:absolute; min-width:2px}
+.part {font-size:13.5px; text-align:left; padding:5px 0; display:grid; grid-template-columns:max-content 1fr; width:100%; gap:10px; font-weight:500}
+.part span {background:var(--chip); color:var(--chip-ink); font:500 12px/1.4 var(--mono); padding:4px 7px; border-radius:6px; min-width:150px}
+.part svg {width:12px; height:12px}
+.part:hover,.part.playing {background:var(--soft)}
+.facts,.response {border-top:1px solid var(--line2); margin-top:14px; padding-top:13px}
+.facts {font-size:14px}
+.facts b {padding-right:5px}
+.facts p+p {margin-top:7px; font-size:13px; color:var(--sub)}
+.response {font-size:13.5px}
+.response .row {gap:8px}
+.response .subtle {background:var(--bg2); box-shadow:var(--hairline); font-size:12.5px; margin-top:9px}
+.response b svg {color:var(--green)}
+.response .paper {min-height:72px; margin-bottom:0; padding:10px; font-size:14px}
+.budget {margin:0 0 15px; padding:3px; width:fit-content; border-radius:24px; background:var(--bg2)}
+.budget button {padding-inline:14px}
+.chat {position:sticky; top:0; align-self:start; height:calc(100dvh - var(--bar) - var(--demo)); min-height:550px; border-left:1px solid var(--line); display:flex; flex-direction:column; padding:0 26px 20px}
+.chat>.between {padding:14px 0}
+.starters {width:min(100%,470px); margin:auto; padding:20px 0}
+.starters h2 {font-size:30px; margin-bottom:6px}
+.starters p {font-size:14px; color:var(--sub); margin-bottom:18px}
+.starters div {padding:12px 15px; border-radius:13px; font-size:14px; background:var(--card); box-shadow:var(--hairline); display:flex; align-items:center; gap:12px; margin:9px 0}
+.starters svg {color:var(--accent); width:16px; height:16px}
+.chat .compose {align-items:flex-start; min-height:90px; width:min(100%,700px); margin:0 auto}
+.chat .compose span {align-self:flex-end; border-radius:50%; width:32px; height:32px}
+
+@media(max-width:1040px) {
+  .cards {grid-template-columns:repeat(2,1fr)}
+  .hub {grid-template-columns:53% 47%}
+  .reading {padding-inline:16px}
+  .settings {gap:22px; grid-template-columns:140px 1fr}
+}
+@media(max-width:800px) {
+  :root {--bar:56px; --edge:16px}
+  .chat,.settings nav,.crumb,.review strong {display:none}
+  .phone {display:inline}
+  .settings,.hub {display:block}
+  .settings {margin-top:12px; padding:0 18px 36px}
+  .settings h1 {font-size:32px}
+  .settings button {font-size:12px}
+  .group .between:last-child {flex-wrap:wrap}
+  .review {justify-content:center; padding-inline:10px; gap:5px}
+  .review select,.review button {min-width:0; padding:5px; font-size:12px}
+  .center {padding:12px 12px 36px; min-height:calc(100svh - var(--bar) - var(--demo))}
+  .sheet {padding:24px 20px; border-radius:22px; min-width:0}
+  .sheet h1 {font-size:clamp(26px,7vw,35px)}
+  .shelf {padding:0 16px 32px}
+  .hero {padding:26px 0 40px}
+  .hero h1 {font-size:34px}
+  .paste {height:54px; font-size:15px; padding-left:14px; margin-top:18px}
+  .paste span {width:36px; height:36px}
+  .filters {gap:6px}
+  .filters button {font-size:12px; padding:6px 10px}
+  .player {width:min(calc(100% - 24px), 480px); margin:12px auto}
+  .left {padding-top:1px}
+  .tabs>* {padding-inline:10px}
+  .reading h1 {font-size:20px}
+  .worth {padding:14px; font-size:14.5px}
+  .part {min-height:44px; font-size:13px; gap:9px}
+  .part span {min-width:0; font-size:11px; padding:5px}
+  .ready,.invite {gap:9px; padding:12px}
+  .ready>small {display:none}
+  .review button {white-space:nowrap; flex:none}
+  #direction {width:33%}
+  #scene {width:34%}
+  .conversation {font-size:15px; max-height:46svh}
+  .conversation .bubble {max-width:89%}
+  .row {gap:8px}
+  .response .subtle {padding-inline:10px; min-height:38px}
+}
+@media(max-width:550px) {
+  .suggestions {gap:5px; flex-wrap:wrap}
+  .suggestions button {font-size:12px}
+  .suggestions button[data-action=example] {order:3; flex-basis:100%; color:var(--sub)}
+  .cards {grid-template-columns:1fr}
+  .blurb {margin-top:5px}
+  .cards h3 {text-wrap:pretty}
+  .reading {padding-inline:12px}
+  .review select {font-size:11.5px}
+  .sheet .lead {font-size:14px}
+  .settings .between>button {flex:none}
+}
