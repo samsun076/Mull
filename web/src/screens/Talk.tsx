@@ -57,6 +57,10 @@ export function Talk({ from }: { from: 'setup' | 'settings' }) {
     setReply('')
     void ask(sofar, sofar.length >= MOST_QUESTIONS)
   }
+  const writeOwn = () => {
+    setError(null)
+    setDraft('')
+  }
   const review = () => {
     if (!turns.some((turn) => turn.answer)) return setDraft('') // nothing said yet: they write their own
     setQuestion(null)
@@ -97,6 +101,9 @@ export function Talk({ from }: { from: 'setup' | 'settings' }) {
                   <Button size="sm" variant="ghost" onClick={error.retry} className="h-small-button-height bg-card2 px-small-button-x">
                     <RotateCcw aria-hidden className="size-icon-sm" />
                     Retry
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={writeOwn} className="h-small-button-height px-small-button-x">
+                    Write them myself
                   </Button>
                 </p>
               )}
@@ -162,10 +169,14 @@ export function Talk({ from }: { from: 'setup' | 'settings' }) {
                   disabled={saving || !draft.trim() || !ai}
                   onClick={async () => {
                     setSaving(true)
-                    const saved = await saveTaste(draft.trim(), true)
+                    const saved = await saveTaste(draft.trim(), true, ai)
+                    if (saved) return done()
+                    const now = await getTaste() // refused if the Default AI changed meanwhile: name the new one
                     setSaving(false)
-                    if (saved) done()
-                    else setError({ message: 'Mull couldn’t save the notes. Try again.', retry: () => {} })
+                    if (now?.ai && now.ai !== ai) {
+                      setAi(now.ai)
+                      setError({ message: `The Default AI is now ${aiName(now.ai)}. Nothing was saved. Use these notes shares them with ${aiName(now.ai)}.`, retry: () => {} })
+                    } else setError({ message: 'Mull couldn’t save the notes. Try again.', retry: () => {} })
                   }}
                 >
                   Use these notes

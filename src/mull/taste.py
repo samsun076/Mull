@@ -57,15 +57,15 @@ def for_summary(settings_dir: Path, ai: str | None) -> tuple[str, str] | None:
 def save_notes(settings_dir: Path, notes: str, share_with: str | None = None) -> None:
     """The user's notes, as typed (autosaved) or approved from the onboarding chat. A typing session is one change:
     the text before it goes into the history when a new session starts. `share_with`: they also agreed to share them
-    with this AI."""
+    with this AI (Use these notes): always a new change, so the text they replace can be restored."""
     with _lock:
         saved = _read(settings_dir)
         before = saved.get("notes") if isinstance(saved.get("notes"), str) else ""
         now = time.time()
         if notes != before:
-            if before.strip() and now - float(saved.get("changed_at") or 0) >= SESSION_SECONDS:
+            if before.strip() and (share_with or now - float(saved.get("changed_at") or 0) >= SESSION_SECONDS):
                 _remember(saved, before)
-            saved |= {"notes": notes, "revision": uuid.uuid4().hex[:12], "changed_at": now}
+            saved |= {"notes": notes, "revision": uuid.uuid4().hex[:12], "changed_at": 0 if share_with else now}
         if share_with:
             saved["shared_with"] = share_with
         _write(settings_dir, saved)

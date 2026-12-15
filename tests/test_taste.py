@@ -27,7 +27,7 @@ def test_use_these_notes_saves_them_beside_the_settings_and_shares_them_with_the
         opened, settings_dir, episode_folder):
     _, client = opened
 
-    got = client.put("/api/taste/notes", json={"notes": NOTES, "share": True}).json()
+    got = client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"}).json()
 
     assert (got["notes"], got["sharing"], got["shared_with"]) == (NOTES, True, "claude")
     assert got["revision"]
@@ -51,6 +51,15 @@ def test_edits_in_one_typing_session_are_one_change_and_restore_brings_an_older_
     assert [h["text"] for h in got["history"]] == ["Second."]
 
 
+def test_use_these_notes_right_after_a_hand_edit_still_keeps_the_hand_edit_in_the_history(opened):
+    _, client = opened
+    client.put("/api/taste/notes", json={"notes": "Typed by hand."})
+
+    got = client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"}).json()
+
+    assert got["notes"] == NOTES and [h["text"] for h in got["history"]] == ["Typed by hand."]
+
+
 def test_a_new_revision_only_when_the_notes_change(opened):
     _, client = opened
     first = client.put("/api/taste/notes", json={"notes": NOTES}).json()["revision"]
@@ -60,31 +69,69 @@ def test_a_new_revision_only_when_the_notes_change(opened):
 
 def test_pause_stops_sharing_and_keeps_the_notes(opened):
     _, client = opened
-    client.put("/api/taste/notes", json={"notes": NOTES, "share": True})
+    client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"})
 
     got = client.patch("/api/taste", json={"share": False}).json()
     assert (got["notes"], got["sharing"], got["shared_with"]) == (NOTES, False, None)
 
-    got = client.patch("/api/taste", json={"share": True}).json()
+    got = client.patch("/api/taste", json={"share": True, "ai": "claude"}).json()
     assert (got["sharing"], got["shared_with"]) == (True, "claude")
 
 
 def test_switching_the_default_ai_pauses_sharing_until_the_user_agrees_again(opened):
     _, client = opened
-    client.put("/api/taste/notes", json={"notes": NOTES, "share": True})
+    client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"})
 
     client.patch("/api/settings", json={"default_ai": "codex"})
     got = get(client)
     assert (got["ai"], got["sharing"], got["shared_with"]) == ("codex", False, "claude")
 
-    got = client.patch("/api/taste", json={"share": True}).json()
+    got = client.patch("/api/taste", json={"share": True, "ai": "codex"}).json()
     assert (got["sharing"], got["shared_with"]) == (True, "codex")
+
+
+@pytest.mark.parametrize("ask", [
+    lambda client: client.patch("/api/taste", json={"share": True, "ai": "claude"}),
+    lambda client: client.patch("/api/taste", json={"share": True}),  # no AI named: nothing to agree to
+    lambda client: client.put("/api/taste/notes", json={"notes": NOTES + " More.", "share": True, "ai": "claude"}),
+])
+def test_sharing_is_refused_unless_the_ai_named_on_screen_is_still_the_default_ai(opened, ask):
+    # Seen in UAT: the screen still said Claude after a switch to Codex, and one click shared the notes with Codex.
+    _, client = opened
+    client.put("/api/taste/notes", json={"notes": NOTES})
+    client.patch("/api/settings", json={"default_ai": "codex"})
+
+    response = ask(client)
+
+    assert response.status_code == 409 and "Codex" in response.json()["detail"]
+    got = get(client)
+    assert (got["notes"], got["sharing"], got["shared_with"]) == (NOTES, False, None)
+
+
+def test_an_explicit_pause_stays_paused_when_switching_ais_and_back(opened):
+    _, client = opened
+    client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"})
+    client.patch("/api/taste", json={"share": False})
+
+    client.patch("/api/settings", json={"default_ai": "codex"})
+    client.patch("/api/settings", json={"default_ai": "claude"})
+
+    assert (get(client)["sharing"], get(client)["shared_with"]) == (False, None)
+
+
+def test_switching_back_to_the_ai_the_user_agreed_to_resumes_sharing(opened):
+    _, client = opened
+    client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"})
+    client.patch("/api/settings", json={"default_ai": "codex"})
+    client.patch("/api/settings", json={"default_ai": "claude"})
+
+    assert (get(client)["sharing"], get(client)["shared_with"]) == (True, "claude")
 
 
 def test_erase_deletes_the_notes_and_their_history(opened, settings_dir, monkeypatch):
     _, client = opened
     monkeypatch.setattr(taste, "SESSION_SECONDS", 0)
-    client.put("/api/taste/notes", json={"notes": "Old.", "share": True})
+    client.put("/api/taste/notes", json={"notes": "Old.", "share": True, "ai": "claude"})
     client.put("/api/taste/notes", json={"notes": NOTES})
 
     got = client.delete("/api/taste").json()
@@ -128,7 +175,7 @@ def written(client) -> dict:
 
 def test_shared_notes_go_only_to_the_worth_it_job_as_quoted_data_and_never_to_the_rest_or_a_chat(opened, claude):
     _, client = opened
-    revision = client.put("/api/taste/notes", json={"notes": NOTES, "share": True}).json()["revision"]
+    revision = client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"}).json()["revision"]
     claude.set(answers=[NAMES, MATCHED, REST])
     add(client, ID)
     wait_for(lambda: status(client, ID)["status"] == "ready")
@@ -152,11 +199,11 @@ def test_shared_notes_go_only_to_the_worth_it_job_as_quoted_data_and_never_to_th
 def test_paused_notes_or_notes_agreed_for_another_ai_are_not_sent(opened, claude, how):
     _, client = opened
     if how == "paused":
-        client.put("/api/taste/notes", json={"notes": NOTES, "share": True})
+        client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"})
         client.patch("/api/taste", json={"share": False})
     else:
         client.patch("/api/settings", json={"default_ai": "codex"})
-        client.put("/api/taste/notes", json={"notes": NOTES, "share": True})  # agreed for Codex
+        client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "codex"})  # agreed for Codex
         client.patch("/api/settings", json={"default_ai": "claude"})
     claude.set(answers=[NAMES, json.dumps({"worth_it": EARLY}), REST])
     add(client, ID)

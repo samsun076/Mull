@@ -177,10 +177,12 @@ class SummaryPrompt(BaseModel):
 class TasteNotes(BaseModel):
     notes: str
     share: bool = False  # Use these notes: also share them with the Default AI
+    ai: str | None = None  # with share: the AI named on screen, which must still be the Default AI
 
 
 class TasteShare(BaseModel):
     share: bool
+    ai: str | None = None  # with share: the AI named on screen, which must still be the Default AI
 
 
 class TasteRestore(BaseModel):
@@ -726,21 +728,27 @@ def create_app(
     def get_taste() -> dict:
         return taste_view()
 
+    def agreed_ai(share: bool, named: str | None) -> str | None:
+        """The AI the user agreed to share the notes with: the one named on screen, only if it is still the Default AI
+        (the screen may be behind a switch). None: not sharing. 409 otherwise, and nothing changes."""
+        if not share:
+            return None
+        default = ais()[1]
+        if not default:
+            raise HTTPException(409, "No AI is set up")
+        if named != default:
+            raise HTTPException(409, f"The Default AI is now {settings.AIS.get(default, default)}. Nothing was shared.")
+        return default
+
     @app.put("/api/taste/notes")
     def put_taste_notes(given: TasteNotes) -> dict:
-        default = ais()[1]
-        if given.share and not default:
-            raise HTTPException(409, "No AI is set up")
-        taste.save_notes(settings_dir, given.notes, share_with=default if given.share else None)
+        taste.save_notes(settings_dir, given.notes, share_with=agreed_ai(given.share, given.ai))
         return taste_view()
 
     @app.patch("/api/taste")
     def share_taste(given: TasteShare) -> dict:
-        """Share the notes with the Default AI (named on screen before this), or Pause."""
-        default = ais()[1]
-        if given.share and not default:
-            raise HTTPException(409, "No AI is set up")
-        taste.share(settings_dir, default if given.share else None)
+        """Share the notes with the AI named on screen (if it is still the Default AI), or Pause."""
+        taste.share(settings_dir, agreed_ai(given.share, given.ai))
         return taste_view()
 
     @app.post("/api/taste/restore")

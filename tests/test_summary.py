@@ -6,7 +6,8 @@ import httpx
 import pytest
 
 from mull import links
-from mull.summary import BadOutput, brief, checked, checked_worth_it, markdown, worth_it_shown
+from mull import summary as summary_module
+from mull.summary import BadOutput, NoPartsLeft, brief, checked, checked_worth_it, markdown, worth_it_shown
 
 
 def line(speaker, start, text):
@@ -188,6 +189,8 @@ def test_a_matched_verdict_needs_no_worth_it_if():
     worth_it(parts=[{"from": "00:19:02", "to": "00:19:02", "why": "A"},  # out of order
                     {"from": "00:06:12", "to": "00:06:12", "why": "B"}]),
     worth_it(fit="unknown", **{"if": None}),  # an unknown fit needs a Worth it if…
+    worth_it(verdict="full", parts=[], fit="unknown", **{"if": None}),  # the full watch too
+    worth_it(parts=[{"from": t, "to": t, "why": "…"} for t in ("00:00:00", "00:06:12", "00:18:40", "00:19:02")]),  # 4
     worth_it(tldr=[]),
     worth_it(reason=""),
     worth_it(**{"for": ""}),
@@ -279,6 +282,7 @@ def test_guest_bio_is_empty_when_there_is_no_guest_and_never_holds_the_host():
 def test_the_ai_finds_ad_breaks_and_nothing_linked_inside_one_ends_up_in_the_summary():
     summary = check(good(
         ad_breaks=[{"from": "00:18:40", "to": "00:18:40"}],  # "And then what?" is an ad read, say
+        worth_it=WORTH_IT | {"parts": [{"from": "00:06:12", "to": "00:06:12", "why": "Before the ad"}]},
         key_points=good()["key_points"] + [{"text": "Something from the ad.", "at": "00:18:40"}],
         topics=[{"at": "00:00:00", "title": "Intro", "gist": None}, {"at": "00:18:40", "title": "Handover", "gist": None}],
         mentioned=[{"name": "AG1", "kind": "Product", "at": "00:18:40"}, {"name": "ARC", "kind": "His work", "at": None}],
@@ -303,6 +307,7 @@ def test_an_ad_break_the_user_said_is_not_an_ad_stays_normal_talk():
 def test_fewer_than_3_best_quotes_left_after_the_checks_is_bad_output():
     with pytest.raises(BadOutput):
         check(good(ad_breaks=[{"from": "00:18:40", "to": "00:18:40"}],
+                   worth_it=WORTH_IT | {"parts": [{"from": "00:06:12", "to": "00:06:12", "why": "Before the ad"}]},
                    quotes=[{"text": "And then what?", "at": "00:18:40"},  # in the Ad break
                            {"text": "Nobody has to break a rule.", "at": "00:06:12"},
                            {"text": "So walk me through it.", "at": "00:00:00"},
@@ -1010,8 +1015,59 @@ def test_an_older_video_with_a_broken_summary_is_left_as_it_is_and_mull_still_st
     assert cards["goodOld0001"]["worth_it"]["best_at"] == 754.0  # one broken folder doesn't stop the others
 
 
-def test_a_full_verdict_needs_no_worth_it_if_even_when_the_fit_is_unknown():
-    # Seen in calibration: with no notes Claude gave #506 the full watch and no condition. That is a good answer.
-    summary = check(worth_it(verdict="full", parts=[], **{"if": None}))
+def test_the_ai_is_told_that_a_full_verdict_needs_a_worth_it_if_too_unless_the_notes_match():
+    # Seen in calibration: with no notes Claude gave #506 the full watch and no condition. The handoff requires one.
+    assert "full too" in summary_module.FORMAT
 
-    assert (summary["worth_it"]["verdict"], summary["worth_it"]["if"]) == ("full", None)
+
+# ── Worth it?'s parts and Ad breaks: never a link into an ad ──
+
+AD_AT_18_40 = [{"from": "00:18:40", "to": "00:18:40"}]  # "And then what?" is an ad read, say
+QUOTES_OUTSIDE = {"quotes": good()["quotes"] + [{"text": "Honestly, I think it looks pretty boring.", "at": "00:06:12"}]}
+
+
+def test_a_part_that_overlaps_an_ad_break_is_dropped_and_mull_adds_up_the_rest_again():
+    made = check(worth_it(parts=[{"from": "00:06:12", "to": "00:06:12", "why": "The boring takeover"},
+                                 {"from": "00:18:40", "to": "00:19:02", "why": "Runs into the ad"}])
+                 | {"ad_breaks": AD_AT_18_40} | QUOTES_OUTSIDE)
+
+    assert [(p["start"], p["end"]) for p in made["worth_it"]["parts"]] == [(372.0, 402.0)]
+    assert (brief(made)["parts"], brief(made)["total"], brief(made)["best_at"]) == (1, 30.0, 372.0)
+    assert "Runs into the ad" not in markdown(made, TRANSCRIPT, {"id": "abc", "title": "The handover"})
+
+
+def test_a_full_verdict_keeps_its_verdict_when_its_optional_part_is_in_an_ad_break():
+    made = check(worth_it(verdict="full", parts=[{"from": "00:18:40", "to": "00:18:40", "why": "The ad"}])
+                 | {"ad_breaks": AD_AT_18_40} | QUOTES_OUTSIDE)
+
+    assert (made["worth_it"]["verdict"], made["worth_it"]["parts"]) == ("full", [])
+
+
+def test_watch_the_best_part_with_every_part_in_an_ad_break_is_no_verdict():
+    with pytest.raises(NoPartsLeft):
+        check(worth_it(parts=[{"from": "00:18:40", "to": "00:19:02", "why": "Mostly the ad"}]) | {"ad_breaks": AD_AT_18_40} | QUOTES_OUTSIDE)
+
+
+def test_when_ad_breaks_leave_watch_the_best_part_with_no_part_the_stamp_is_withheld_and_retry_writes_it_again(
+        opened, claude):
+    _, client = opened
+    in_the_ad = {"worth_it": EARLY | {"verdict": "best_part", "parts": [
+        {"from": "00:00:00", "to": "00:00:00", "why": "The welcome"}]}}
+    rest_with_an_ad = json.dumps({k: v for k, v in json.loads(AD_SUMMARY).items() if k != "worth_it"})
+    claude.set(answers=[NAMES, json.dumps(in_the_ad), rest_with_an_ad])
+    add(client, ID)
+
+    wait_for(lambda: status(client, ID)["status"] == "failed")
+
+    episode = status(client, ID)
+    assert (episode["step"], episode["error"]["message"]) == ("summary", "The Summary didn't come out right.")
+    assert card(client)["worth_it"] is None  # no stamp that links into an ad
+
+    outside = {"worth_it": EARLY | {"verdict": "best_part", "parts": [
+        {"from": "00:00:02", "to": "00:00:02", "why": "The talk"}]}}
+    claude.set(answers=[json.dumps(outside), rest_with_an_ad])
+    claude.forget()
+    client.post(f"/api/episodes/{ID}/retry")
+    wait_for(lambda: status(client, ID)["status"] == "ready")
+    assert len(asked(claude)) == 2  # Worth it? is written again, not the one in the ad
+    assert card(client)["worth_it"]["parts"] == 1 and card(client)["worth_it"]["best_at"] > 0

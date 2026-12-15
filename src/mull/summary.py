@@ -61,7 +61,8 @@ Reply with JSON only, no other words, with the parts it asks for, in exactly thi
   included lines exactly, "why" names the payoff in a few words. Don't calculate durations.
   "if": when notes are absent, don't cover this topic, or the fit is mixed, finish "Worth it if …" with the
   specific interest that would make listening worthwhile. For parts, say what would justify the whole Video.
-  Otherwise null. Don't invent personal history. No private details in any output.
+  This holds for every verdict, full too. Otherwise (the notes match) null. Don't invent personal history. No
+  private details in any output.
   "fit": "matched" when the notes speak to this Video, "mixed" when they pull both ways, "unknown" when there are
   no notes or they don't cover it.
 - How much, by the video's length (the second question says the numbers for this one): "key_points" 1 to 6, about
@@ -191,6 +192,11 @@ class BadOutput(Exception):
     """The AI's reply can't be used (broken structure, or a time link that points at nothing). `str()` says why."""
 
 
+class NoPartsLeft(Exception):
+    """Watch the best part, but every part is inside an Ad break the second job found: no stamp may link into an ad,
+    so Worth it? must be written again (Retry). `str()` says why."""
+
+
 def checked_worth_it(reply: str, transcript: dict, taste: str | None = None) -> dict:
     """The first job's reply → Worth it? as saved (see summary.checked). `taste`: the revision of the Taste notes it
     was given, if any (kept with the verdict, never the notes). Raises BadOutput."""
@@ -217,7 +223,8 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
     `raw`: the speech-to-text output before clean-up, where Best quotes must be found word for word.
     `description`: the YouTube description, the only place a Mentioned URL may come from.
     `not_ads`: stretches the user said are not an ad ("Not an ad"); an Ad break over one is normal talk.
-    Nothing linked inside an Ad break is kept."""
+    Nothing linked inside an Ad break is kept: a Worth it? part that overlaps one is dropped (Mull adds up the rest
+    again). Raises NoPartsLeft if that leaves Watch the best part with none."""
     given = _json(reply)
     wanted = [part for part in PARTS if not (worth_it and part == "worth_it")]
     if not isinstance(given, dict) or not all(part in given for part in wanted):
@@ -228,6 +235,7 @@ def checked(reply: str, transcript: dict, raw: dict, description: str, not_ads: 
     worth_it = worth_it or _worth_it(given["worth_it"], lines)
     theme = _text(given["theme"], "theme")
     ad_breaks = _ad_breaks(given.get("ad_breaks"), lines, not_ads)
+    worth_it = _outside_ads(worth_it, ad_breaks)
     fewest = rules(transcript)  # a short video needs less
 
     def in_ad(time: float) -> bool:
@@ -349,7 +357,7 @@ def _worth_it(given, lines: list[dict], taste: str | None = None) -> dict:
     if fit not in FITS:
         raise BadOutput(f"The fit {fit!r} isn't one of {', '.join(FITS)}.")
     condition = _maybe(given.get("if")) if fit != "matched" else None
-    if fit != "matched" and not condition and verdict != "full":  # the full watch is already the whole Video
+    if fit != "matched" and not condition:
         raise BadOutput('A mixed or unknown fit needs a "Worth it if…".')
     return {"tldr": [_maybe(t["text"]) for t in tldr], "for": _text(given.get("for"), "Who it's for"),
             "parts": parts, "verdict": verdict, "reason": _text(given.get("reason"), "verdict reason"),
@@ -357,12 +365,14 @@ def _worth_it(given, lines: list[dict], taste: str | None = None) -> dict:
 
 
 def _parts(given, lines: list[dict]) -> list[dict]:
-    """Worth it?'s parts as whole Transcript lines, like an Ad break, at most MOST_PARTS. Each must point at real
-    lines, have a reason and some length, and come after the one before it."""
+    """Worth it?'s parts as whole Transcript lines, like an Ad break, at most MOST_PARTS (more is bad output). Each
+    must point at real lines, have a reason and some length, and come after the one before it."""
     if not isinstance(given, list) or not all(isinstance(p, dict) for p in given):
         raise BadOutput('"parts" isn\'t a list of entries.')
+    if len(given) > MOST_PARTS:
+        raise BadOutput(f"More than {MOST_PARTS} parts.")
     parts: list[dict] = []
-    for part in given[:MOST_PARTS]:
+    for part in given:
         first, last = _line(lines, part.get("from")), _line(lines, part.get("to"))
         if last < first:
             raise BadOutput("A part ends before it starts.")
@@ -374,6 +384,14 @@ def _parts(given, lines: list[dict]) -> list[dict]:
             raise BadOutput("The parts overlap or are out of order.")
         parts.append(made)
     return parts
+
+
+def _outside_ads(worth_it: dict, ad_breaks: list[dict]) -> dict:
+    """Worth it? without the parts that overlap an Ad break. Never a link into an ad."""
+    parts = [p for p in worth_it.get("parts") or [] if not any(overlaps(p, ad) for ad in ad_breaks)]
+    if worth_it["verdict"] == "best_part" and not parts:
+        raise NoPartsLeft("Every part of Watch the best part is inside an Ad break.")
+    return worth_it | {"parts": parts}
 
 
 def parts_of(worth_it: dict) -> list[dict]:

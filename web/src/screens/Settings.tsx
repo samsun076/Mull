@@ -54,6 +54,7 @@ const sectionId = (name: string) => `settings-${name.toLowerCase().replace(/ /g,
 export function Settings() {
   const [settings, setSettings] = useState<SettingsData | null>(null)
   const [on, setOn] = useState<string>(SECTIONS[0])
+  const [aiLanded, setAiLanded] = useState(0) // counts Default AI changes the server has taken
 
   useEffect(() => {
     void getSettings().then(setSettings)
@@ -68,6 +69,7 @@ export function Settings() {
     setSettings((now) => now && { ...now, ...wanted, ...(wanted.models && { ais: withModels(now.ais, wanted.models) }) })
     const saved = await changeSettings(wanted)
     if (saved) setSettings(saved)
+    if (wanted.default_ai !== undefined) setAiLanded((n) => n + 1) // only now does Taste see the new Default AI
   }, [])
 
   const jump = (name: string) => {
@@ -85,8 +87,8 @@ export function Settings() {
           Home
         </Button>
       </header>
-      <div className="mx-auto grid w-full max-w-settings grid-cols-[var(--spacing-settings-nav)_1fr] gap-settings-gap px-page-x pt-settings-y pb-settings-bottom">
-        <nav aria-label="Settings sections" className="sticky top-nav-top flex flex-col gap-px self-start text-button">
+      <div className="mx-auto grid w-full max-w-settings grid-cols-1 gap-settings-gap md:grid-cols-[var(--spacing-settings-nav)_1fr] px-page-x pt-settings-y pb-settings-bottom">
+        <nav aria-label="Settings sections" className="sticky top-nav-top hidden flex-col gap-px self-start text-button md:flex">
           {SECTIONS.map((name) => (
             <a
               key={name}
@@ -112,7 +114,7 @@ export function Settings() {
           </div>
           <Group name="AI">{settings && <AISection settings={settings} change={change} />}</Group>
           <Group name="Taste">
-            <TasteSection defaultAi={settings?.default_ai} onReviewPrompt={() => jump('Summary prompt')} />
+            <TasteSection aiLanded={aiLanded} onReviewPrompt={() => jump('Summary prompt')} />
           </Group>
           <Group name="Transcript">{settings && <TranscriptSection settings={settings} change={change} />}</Group>
           <Group name="Summary prompt">
@@ -478,21 +480,27 @@ const NOTES_SAVE_MS = 700 // the Taste notes save this long after the last key, 
  * on the switch (Pause stops sharing; a new Default AI pauses it until they agree again), **Talk to … again**, the
  * dated history with **Restore**, and **Erase taste data** after one confirm. Notes stay on this Mac.
  */
-function TasteSection({ defaultAi, onReviewPrompt }: { defaultAi?: string | null; onReviewPrompt: () => void }) {
+function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReviewPrompt: () => void }) {
   const [taste, setTaste] = useState<Taste | null>(null)
   const [notes, setNotes] = useState('')
   const [erasing, setErasing] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const unsaved = useRef<string | null>(null)
+  const loads = useRef(0) // only the latest load shows: an older answer may name an AI that is no longer the Default
 
   const show = useCallback((now: Taste | null) => {
     if (!now) return
     setTaste(now)
     if (unsaved.current === null) setNotes(now.notes)
   }, [])
+  const load = useCallback(async () => {
+    const mine = ++loads.current
+    const now = await getTaste()
+    if (mine === loads.current) show(now)
+  }, [show])
   useEffect(() => {
-    void getTaste().then(show) // again when the Default AI changes: sharing pauses until the user agrees
-  }, [show, defaultAi])
+    void load() // again once a Default AI change has landed: the switch must name the AI that would get the notes
+  }, [load, aiLanded])
   const save = useCallback(async () => {
     clearTimeout(timer.current)
     const text = unsaved.current
@@ -526,7 +534,9 @@ function TasteSection({ defaultAi, onReviewPrompt }: { defaultAi?: string | null
             disabled={!notes.trim()}
             onClick={async () => {
               await save()
-              show(await shareTaste(!taste.sharing))
+              const now = await shareTaste(!taste.sharing, taste.ai)
+              if (now) show(now)
+              else void load() // refused: the Default AI changed meanwhile, so show who it is now
             }}
             className={cn(
               'relative h-switch-h w-switch-w shrink-0 rounded-pill p-switch-pad disabled:opacity-50',
@@ -548,7 +558,7 @@ function TasteSection({ defaultAi, onReviewPrompt }: { defaultAi?: string | null
           <label htmlFor="taste-notes" className="font-semibold">Taste notes</label>
           {ai && (
             <Button size="sm" variant="ghost" onClick={() => openTalk('settings')}
-              className="h-small-button-height bg-card2 px-small-button-x">
+              className="h-auto min-h-small-button-height whitespace-normal bg-card2 px-small-button-x text-left">
               <MessageCircle aria-hidden className="size-icon-sm" />
               {taste.notes.trim() ? `Talk to ${ai} again` : `Talk to ${ai}`}
             </Button>
@@ -585,25 +595,25 @@ function TasteSection({ defaultAi, onReviewPrompt }: { defaultAi?: string | null
           <b className="mb-meta-gap block font-semibold">Earlier versions</b>
           <ul className="flex flex-col gap-meta-gap">
             {taste.history.map((version) => (
-              <li key={version.at} className="flex items-start gap-row-gap">
-                <div className="min-w-0 flex-1">
-                  <small className="block text-settings-small text-muted-foreground">{writtenAt(version.at)}</small>
-                  <span className="line-clamp-2 text-settings-small">{version.text}</span>
+              <li key={version.at}>
+                <div className="flex flex-wrap items-center justify-between gap-note-gap">
+                  <small className="text-settings-small text-muted-foreground">{writtenAt(version.at)}</small>
+                  <Button size="sm" variant="ghost" aria-label={`Restore the version from ${writtenAt(version.at)}`}
+                    onClick={async () => {
+                      unsaved.current = null
+                      clearTimeout(timer.current)
+                      const now = await restoreTaste(version.at)
+                      if (now) {
+                        setTaste(now)
+                        setNotes(now.notes)
+                      }
+                    }}
+                    className="h-small-button-height bg-card2 px-small-button-x">
+                    <RotateCcw aria-hidden className="size-icon-sm" />
+                    Restore
+                  </Button>
                 </div>
-                <Button size="sm" variant="ghost" aria-label={`Restore the version from ${writtenAt(version.at)}`}
-                  onClick={async () => {
-                    unsaved.current = null
-                    clearTimeout(timer.current)
-                    const now = await restoreTaste(version.at)
-                    if (now) {
-                      setTaste(now)
-                      setNotes(now.notes)
-                    }
-                  }}
-                  className="h-small-button-height bg-card2 px-small-button-x">
-                  <RotateCcw aria-hidden className="size-icon-sm" />
-                  Restore
-                </Button>
+                <span className="line-clamp-2 text-settings-small">{version.text}</span>
               </li>
             ))}
           </ul>

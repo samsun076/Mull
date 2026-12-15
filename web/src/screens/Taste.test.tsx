@@ -13,6 +13,7 @@ let replies: ({ question: string } | { notes: string } | { status: number; detai
 let setupShow: boolean
 let signedIn: boolean
 let defaultAi: string | null // null: the settings endpoint isn't there
+let settingsGate: Promise<void> | null // a Default AI change lands on the server only once this resolves
 
 const settingsWith = (ai: string) => ({
   default_ai: ai,
@@ -33,6 +34,7 @@ beforeEach(() => {
   setupShow = false
   signedIn = true
   defaultAi = null
+  settingsGate = null
   location.hash = ''
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
@@ -46,12 +48,15 @@ beforeEach(() => {
       const next = replies.shift() ?? { notes: '' }
       return 'status' in next ? reply(next.status, { detail: next.detail }) : reply(200, next)
     }
+    const otherAi = () => reply(409, { detail: `The Default AI is now ${taste.ai}. Nothing was shared.` })
     if (url === '/api/taste/notes') {
+      if (body.share && body.ai !== taste.ai) return otherAi()
       const share = body.share ? { shared_with: taste.ai, sharing: !!body.notes } : {}
       taste = { ...taste, notes: body.notes, revision: 'rev-new', ...share }
       return reply(200, taste)
     }
     if (url === '/api/taste' && method === 'PATCH') {
+      if (body.share && body.ai !== taste.ai) return otherAi()
       taste = { ...taste, shared_with: body.share ? taste.ai : null, sharing: body.share && !!taste.notes }
       return reply(200, taste)
     }
@@ -75,6 +80,7 @@ beforeEach(() => {
     if (url === '/api/claude/sign-in' || url === '/api/codex/sign-in') return reply(200, { signed_in: signedIn })
     if (url === '/api/settings/summary-prompt') return reply(200, { prompt: 'Prompt.', edited: false })
     if (url === '/api/settings' && method === 'PATCH') {
+      if (settingsGate) await settingsGate
       defaultAi = body.default_ai
       taste = { ...taste, ai: defaultAi, sharing: taste.shared_with === defaultAi && !!taste.notes }
     }
@@ -119,7 +125,7 @@ test('Setup offers Make Worth it? personal once the AI is ready; the chat asks, 
   fireEvent.click(screen.getByRole('button', { name: 'Use these notes' }))
   await waitFor(() => expect(location.hash).toBe(''))
   expect(sent).toContainEqual({
-    method: 'PUT', url: '/api/taste/notes', body: { notes: 'I stay for the pushback. I skip life stories.', share: true },
+    method: 'PUT', url: '/api/taste/notes', body: { notes: 'I stay for the pushback. I skip life stories.', share: true, ai: 'claude' },
   })
 })
 
@@ -214,7 +220,7 @@ test('Settings › Taste: after switching the Default AI, sharing is paused unti
   expect(share).toHaveAttribute('aria-checked', 'false')
   expect(tasteSection()).toHaveTextContent('Paused because the Default AI is now Codex')
   fireEvent.click(share)
-  await waitFor(() => expect(sent).toContainEqual({ method: 'PATCH', url: '/api/taste', body: { share: true } }))
+  await waitFor(() => expect(sent).toContainEqual({ method: 'PATCH', url: '/api/taste', body: { share: true, ai: 'codex' } }))
 })
 
 test('Settings › Taste: Erase taste data asks once, then deletes everything', async () => {
@@ -254,4 +260,53 @@ test('Settings › Taste: switching the Default AI on the same page shows the no
 
   const share = await within(tasteSection()).findByRole('switch', { name: 'Share Taste notes with Codex' })
   expect(share).toHaveAttribute('aria-checked', 'false')
+})
+
+test('Settings › Taste: Taste loads again once a Default AI switch has landed, so the switch never names the old AI', async () => {
+  // Seen in UAT: Taste reloaded before the switch reached the server, kept saying Claude, and sharing went to Codex.
+  defaultAi = 'claude'
+  taste = { ...empty, notes: 'Notes.', revision: 'r1' }
+  let land!: () => void
+  settingsGate = new Promise((resolve) => (land = resolve))
+  location.hash = '#/settings'
+  render(<App />)
+  await within(await screen.findByRole('region', { name: 'Taste' })).findByRole('switch', { name: 'Share Taste notes with Claude' })
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Default AI' }), { target: { value: 'codex' } })
+  await act(async () => {}) // the server still has Claude
+  land()
+
+  const share = await within(tasteSection()).findByRole('switch', { name: 'Share Taste notes with Codex' })
+  fireEvent.click(share)
+  await waitFor(() => expect(sent).toContainEqual({ method: 'PATCH', url: '/api/taste', body: { share: true, ai: 'codex' } }))
+  await waitFor(() => expect(within(tasteSection()).getByRole('switch', { name: 'Share Taste notes with Codex' })).toHaveAttribute('aria-checked', 'true'))
+})
+
+test('Settings › Taste: when the Default AI changed elsewhere, turning sharing on shares nothing and Taste shows the new AI', async () => {
+  taste = { ...empty, notes: 'Notes.', revision: 'r1' }
+  location.hash = '#/settings'
+  render(<App />)
+  const share = await within(await screen.findByRole('region', { name: 'Taste' })).findByRole('switch', {
+    name: 'Share Taste notes with Claude',
+  })
+  taste = { ...taste, ai: 'codex' } // switched in another window
+
+  fireEvent.click(share)
+
+  await waitFor(() => expect(sent).toContainEqual({ method: 'PATCH', url: '/api/taste', body: { share: true, ai: 'claude' } }))
+  const now = await within(tasteSection()).findByRole('switch', { name: 'Share Taste notes with Codex' })
+  expect(now).toHaveAttribute('aria-checked', 'false')
+  expect(taste.shared_with).toBeNull()
+})
+
+test('the chat: when the AI fails, the user can write the notes themselves instead', async () => {
+  location.hash = '#/talk'
+  render(<App />)
+  await screen.findByText(FIRST)
+  replies = [{ status: 502, detail: 'Claude’s reply didn’t make sense. Try again.' }]
+
+  await answer('My answer.')
+  fireEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Write them myself' }))
+
+  expect(await screen.findByRole('textbox', { name: 'Draft taste notes' })).toHaveValue('')
 })

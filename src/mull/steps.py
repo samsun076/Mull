@@ -359,9 +359,15 @@ class WriteSummary(Step):
             if current is None:  # a Rewrite keeps the current Summary's verdict until the new one is saved
                 job.episode["worth_it"] = summary.brief({"worth_it": worth_it})  # Home's verdict stamp, early
         job.progress(None, WRITING_THE_REST)  # saved, so the stamp and these words show now
-        made, ai = self._write(instructions, given + summary.rest_ask(worth_it, transcript), job,
-                               lambda text: summary.checked(text, transcript, raw, job.episode.get("description") or "",
-                                                            summary.not_ads(transcript), worth_it))
+        try:
+            made, ai = self._write(instructions, given + summary.rest_ask(worth_it, transcript), job,
+                                   lambda text: summary.checked(text, transcript, raw, job.episode.get("description")
+                                                                or "", summary.not_ads(transcript), worth_it))
+        except summary.NoPartsLeft as none_left:  # the Ad breaks broke the verdict: withhold it; Retry writes it again
+            summary.forget_early(job.folder)
+            if current is None:
+                job.episode["worth_it"] = None
+            raise StepFailed(DIDNT_COME_OUT, PRESS_RETRY, str(none_left)) from None
         made = {"written": datetime.now(UTC).isoformat(timespec="microseconds"), "ai": ai} | made
         with writing():  # names may have changed meanwhile, but not while it is written
             now = json.loads((job.folder / "transcript.json").read_text())

@@ -616,10 +616,13 @@ async function tasteCall(url: string, method: string, body?: unknown): Promise<T
 }
 
 export const getTaste = () => tasteCall('/api/taste', 'GET')
-/** Save the notes (autosave), and with `share` also share them with the Default AI (Use these notes). */
-export const saveTaste = (notes: string, share = false) => tasteCall('/api/taste/notes', 'PUT', { notes, share })
-/** Share the notes with the Default AI, or Pause. */
-export const shareTaste = (share: boolean) => tasteCall('/api/taste', 'PATCH', { share })
+/** Save the notes (autosave), and with `share` also share them with `ai`, the AI named on screen (Use these notes).
+ * null when that isn't the Default AI any more (the screen is behind a switch): nothing is saved. */
+export const saveTaste = (notes: string, share = false, ai?: string | null) =>
+  tasteCall('/api/taste/notes', 'PUT', share ? { notes, share, ai } : { notes, share })
+/** Share the notes with `ai`, the AI named on screen, or Pause. null when that isn't the Default AI any more. */
+export const shareTaste = (share: boolean, ai?: string | null) =>
+  tasteCall('/api/taste', 'PATCH', share ? { share, ai } : { share })
 export const restoreTaste = (at: string) => tasteCall('/api/taste/restore', 'POST', { at })
 export const eraseTaste = () => tasteCall('/api/taste', 'DELETE')
 
