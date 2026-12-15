@@ -2,8 +2,9 @@ import { ChevronDown, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { TimeChip } from '@/components/TimeChip'
 import { Button } from '@/components/ui/button'
-import { aiName, type AdBreak, type OlderSummary, type Summary, type Topic, type WorthIt } from '@/lib/api'
-import { clock, day, writtenAt } from '@/lib/format'
+import { aiName, getTaste, type AdBreak, type OlderSummary, type Summary, type Taste, type Topic, type WorthIt } from '@/lib/api'
+import { clock, day, partsLength, worthIf, writtenAt } from '@/lib/format'
+import { openSettings } from '@/lib/route'
 import type { Player } from '@/lib/player'
 import { VerdictChip } from './Verdict'
 
@@ -38,7 +39,11 @@ export function SummaryView({
   return (
     <div className="flex flex-col gap-summary-gap">
       {summary.worth_it ? (
-        <WorthItPart worth={summary.worth_it} player={player} />
+        <WorthItPart
+          worth={summary.worth_it}
+          player={player}
+          rewrite={{ can: canRewrite && !rewriting, onRewrite }}
+        />
       ) : (
         <button
           disabled={!canRewrite}
@@ -138,18 +143,90 @@ export function SummaryView({
   )
 }
 
-/** Worth it?: the verdict and why, the TL;DR, who it's for, and the Best part with ▶ (if one stands out). Also shown
- * on its own while the rest of the first Summary is written. */
-export function WorthItPart({ worth, player }: { worth: WorthIt; player: Player }) {
-  const best = worth.best_part
+/** The Taste notes as they are now (Settings › Taste), or null until known. */
+function useTaste(): Taste | null {
+  const [taste, setTaste] = useState<Taste | null>(null)
+  useEffect(() => {
+    let live = true
+    void getTaste().then((now) => live && setTaste(now))
+    return () => {
+      live = false
+    }
+  }, [])
+  return taste
+}
+
+/** Worth it?: the verdict and why, "Worth it if…" (what would make it worth more), its parts with ▶ and their total,
+ * the TL;DR and who it's for. **For you** (to Settings › Taste) only when approved Taste notes shaped it. Once notes
+ * are shared, a verdict written without them or with older ones offers **Rewrite with current notes** (`rewrite`;
+ * the old verdict stays until the new one is saved). Also shown on its own while the rest of the first Summary is
+ * written. */
+export function WorthItPart({
+  worth,
+  player,
+  rewrite,
+}: {
+  worth: WorthIt
+  player: Player
+  rewrite?: { can: boolean; onRewrite: () => void }
+}) {
+  const taste = useTaste()
+  const parts = worth.parts
+  const total = parts.reduce((sum, part) => sum + part.end - part.start, 0)
+  const stale = rewrite && taste?.sharing && worth.taste !== taste.revision
+  const [lead, rest] = worthIf(worth.if ?? '')
   return (
-    <Part title="Worth it?">
+    <Part
+      title="Worth it?"
+      end={
+        worth.for_you && (
+          <a
+            href="#/settings"
+            onClick={(event) => {
+              event.preventDefault()
+              openSettings()
+            }}
+            className="text-meta font-medium text-primary"
+          >
+            For you
+          </a>
+        )
+      }
+    >
       <div className="flex flex-col gap-worth-gap rounded-lg bg-card2 p-worth">
         <p className="flex flex-wrap items-center gap-note-gap text-read">
           <VerdictChip verdict={worth.verdict} />
           <span>{worth.reason}</span>
         </p>
-        <ul className="list-disc pl-tldr-x text-read">
+        {worth.if && (
+          <p className="text-ui text-muted-foreground">
+            {lead && <b className="font-semibold text-foreground">{lead}</b>} {rest}
+          </p>
+        )}
+        {parts.length > 0 && (
+          <div>
+            <p className="mb-meta-gap flex justify-between text-meta text-muted-foreground">
+              <span>
+                {worth.verdict === 'full' ? 'If you’re short on time' : parts.length === 1 ? 'Best part' : 'Best parts'}
+              </span>
+              <span>
+                {parts.length} {parts.length === 1 ? 'part' : 'parts'} · {partsLength(total)}
+              </span>
+            </p>
+            <ul aria-label="Parts" className="flex flex-col gap-meta-gap text-ui">
+              {parts.map((part) => (
+                <li key={part.start} className="flex flex-wrap items-baseline gap-note-gap">
+                  <TimeChip seconds={part.start} player={player} />
+                  <span className="font-mono text-meta text-dim">
+                    {clock(part.start)}–{clock(part.end)}
+                  </span>
+                  {part.why && <span>{part.why}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <ul aria-label="TL;DR" className="list-disc pl-tldr-x text-read">
           {worth.tldr.map((line, i) => (
             <li key={i}>{line}</li>
           ))}
@@ -157,19 +234,21 @@ export function WorthItPart({ worth, player }: { worth: WorthIt; player: Player 
         <dl className="grid grid-cols-[var(--spacing-worth-label)_1fr] gap-y-meta-gap text-ui">
           <dt className="text-muted-foreground">Who it's for</dt>
           <dd>{worth.for}</dd>
-          {best && (
-            <>
-              <dt className="text-muted-foreground">Best part</dt>
-              <dd>
-                <TimeChip seconds={best.start} player={player} />
-                <span className="ml-note-gap font-mono text-meta text-dim">
-                  {clock(best.start)}–{clock(best.end)}
-                </span>
-                {best.why && <span className="ml-note-gap">{best.why}</span>}
-              </dd>
-            </>
-          )}
         </dl>
+        {stale && (
+          <p className="flex flex-wrap items-center gap-note-gap border-t border-border pt-kp-y text-meta text-muted-foreground">
+            Your Taste notes changed since this verdict.
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={!rewrite.can}
+              onClick={rewrite.onRewrite}
+              className="h-small-button-height px-small-button-x"
+            >
+              Rewrite with current notes
+            </Button>
+          </p>
+        )}
       </div>
     </Part>
   )
@@ -241,10 +320,13 @@ function OlderVersions({
   )
 }
 
-function Part({ title, children }: { title: string; children: ReactNode }) {
+function Part({ title, end, children }: { title: string; end?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title}>
-      <h2 className="mb-label-bottom font-display text-section">{title}</h2>
+      <div className="mb-label-bottom flex items-baseline justify-between gap-note-gap">
+        <h2 className="font-display text-section">{title}</h2>
+        {end}
+      </div>
       {children}
     </section>
   )

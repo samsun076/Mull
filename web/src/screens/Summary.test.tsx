@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
-import type { Episode, Summary } from '../lib/api'
+import type { Episode, Summary, Taste } from '../lib/api'
 import { FakePlayer, FakeSource, FakeYT } from '../test-fakes'
 
 /** Stands in for the server (the network edge). */
@@ -52,9 +52,13 @@ const written: Summary = {
   worth_it: {
     tldr: ['AI takes over by a slow handover.', 'No rule gets broken.'],
     for: 'People who wonder how AI could go wrong',
-    best_part: { start: 750, end: 1500, why: 'The boring takeover, step by step' },
+    parts: [{ start: 750, end: 1500, why: 'The boring takeover, step by step' }],
     verdict: 'best_part',
     reason: 'The middle has the whole argument.',
+    if: null,
+    fit: 'unknown',
+    taste: null,
+    for_you: false,
   },
 }
 const older = { version: '2026-12-03-09-00-00', written: '2026-12-03T09:00:00+00:00', ai: 'claude', theme: 'An older take.' }
@@ -62,12 +66,16 @@ let episode: Episode
 let summary: Summary | null
 let early: Summary['worth_it'] // Worth it?, written before the rest of the first Summary
 let asked: string[]
+let taste: Taste
+const noTaste: Taste = { notes: '', revision: null, ai: 'claude', shared_with: null, sharing: false, history: [], old_prompt: false }
+const sharing: Taste = { ...noTaste, notes: 'I build AI tools.', revision: 'rev-2', shared_with: 'claude', sharing: true }
 
 beforeEach(() => {
   episode = ready
   summary = written
   early = null
   asked = []
+  taste = noTaste
   FakePlayer.made = []
   vi.stubGlobal('YT', FakeYT)
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -75,6 +83,7 @@ beforeEach(() => {
     const reply = (body: unknown) =>
       new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     if (url === '/api/problems') return reply({ problems: [] })
+    if (url === '/api/taste') return reply(taste)
     if (url === `/api/episodes/${episode.id}`) return reply({ episode, youtube })
     if (url === `/api/episodes/${episode.id}/summary`) return reply({ summary, worth_it: early, older: summary ? [older] : [] })
     if (url === `/api/episodes/${episode.id}/summary/rewrite`) {
@@ -120,7 +129,7 @@ test('Worth it? comes first: the verdict and why, the TL;DR, who it is for, and 
   expect(worth.compareDocumentPosition(part('Theme')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   expect(within(worth).getByText('Watch the best part')).toBeInTheDocument()
   expect(worth).toHaveTextContent('The middle has the whole argument.')
-  expect(within(worth).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+  expect(within(within(worth).getByRole('list', { name: 'TL;DR' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
     'AI takes over by a slow handover.',
     'No rule gets broken.',
   ])
@@ -131,8 +140,70 @@ test('Worth it? comes first: the verdict and why, the TL;DR, who it is for, and 
   expect(FakePlayer.made.at(-1)!.seeks).toEqual([750])
 })
 
-test('Worth it? with no Best part leaves that line out', async () => {
-  summary = { ...written, worth_it: { ...written.worth_it!, best_part: null, verdict: 'tldr' } }
+test('Worth it? lists each part with its ▶ time, its reason and the total, and says when it would be worth more', async () => {
+  summary = {
+    ...written,
+    worth_it: {
+      ...written.worth_it!,
+      parts: [
+        { start: 914, end: 1246, why: 'Where the Basecamp build went wrong' },
+        { start: 5556, end: 6037, why: 'A setup for 16 parallel tasks' },
+      ],
+      if: 'Worth it in full if you’re also curious about his views on work and politics.',
+    },
+  }
+  render(<App />)
+
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+  expect(worth).toHaveTextContent('2 parts · 14 min')
+  expect(worth).toHaveTextContent('Where the Basecamp build went wrong')
+  expect(worth).toHaveTextContent('Worth it in full if you’re also curious about his views on work and politics.')
+  fireEvent.click(within(worth).getByRole('button', { name: 'Play from 1:32:36' }))
+  expect(FakePlayer.made.at(-1)!.seeks).toEqual([5556])
+  expect(within(worth).queryByRole('link', { name: 'For you' })).not.toBeInTheDocument()
+})
+
+test('a verdict shaped by Taste notes says For you, which opens Settings', async () => {
+  taste = { ...sharing, revision: 'rev-1' }
+  summary = { ...written, worth_it: { ...written.worth_it!, fit: 'matched', taste: 'rev-1', for_you: true } }
+  render(<App />)
+
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+  fireEvent.click(within(worth).getByRole('link', { name: 'For you' }))
+  expect(location.hash).toBe('#/settings')
+})
+
+test('once Taste notes are shared, a verdict written without them, or with older notes, offers Rewrite with current notes', async () => {
+  taste = sharing
+  for (const written_with of [null, 'rev-1']) {
+    summary = { ...written, worth_it: { ...written.worth_it!, taste: written_with } }
+    const { unmount } = render(<App />)
+    const worth = await screen.findByRole('region', { name: 'Worth it?' })
+    expect(await within(worth).findByRole('button', { name: 'Rewrite with current notes' })).toBeInTheDocument()
+    unmount()
+  }
+
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Rewrite with current notes' }))
+  await vi.waitFor(() => expect(asked).toContain(`POST /api/episodes/${ready.id}/summary/rewrite`))
+  // The old verdict stays on show until the new one is saved.
+  expect(screen.getByRole('region', { name: 'Worth it?' })).toHaveTextContent('Watch the best part')
+})
+
+test('no Rewrite with current notes while the notes are paused, or for a verdict written with these notes', async () => {
+  for (const [now, written_with] of [[{ ...sharing, sharing: false, shared_with: null }, null], [sharing, 'rev-2']] as const) {
+    taste = now
+    summary = { ...written, worth_it: { ...written.worth_it!, taste: written_with } }
+    const { unmount } = render(<App />)
+    await screen.findByRole('region', { name: 'Worth it?' })
+    await act(async () => {})
+    expect(screen.queryByRole('button', { name: 'Rewrite with current notes' })).not.toBeInTheDocument()
+    unmount()
+  }
+})
+
+test('Worth it? with no parts leaves that line out', async () => {
+  summary = { ...written, worth_it: { ...written.worth_it!, parts: [], verdict: 'tldr' } }
   render(<App />)
 
   const worth = await screen.findByRole('region', { name: 'Worth it?' })

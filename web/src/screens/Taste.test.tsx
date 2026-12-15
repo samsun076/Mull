@@ -1,0 +1,257 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { App } from '../App'
+import type { Taste, TalkTurn } from '../lib/api'
+
+/** Stands in for the server (the network edge): Taste, the onboarding chat's AI, Setup and Settings. `talks` is
+ * every turn sent to the chat; `replies` what the AI answers next, in order. */
+const FIRST = 'What’s the last conversation you didn’t want to end?'
+let taste: Taste
+let sent: { method: string; url: string; body?: unknown }[]
+let talks: { turns: TalkTurn[]; review: boolean }[]
+let replies: ({ question: string } | { notes: string } | { status: number; detail: string })[]
+let setupShow: boolean
+let signedIn: boolean
+let defaultAi: string | null // null: the settings endpoint isn't there
+
+const settingsWith = (ai: string) => ({
+  default_ai: ai,
+  ais: ['claude', 'codex'].map((id) => ({ id, name: id, set_up: true, model: 'recommended', models: [{ id: 'recommended', name: 'Recommended' }] })),
+  transcript_quality: 'fast',
+  best_model: { state: 'missing', percent: null, error: null },
+  models_download: { state: 'ready', percent: 100, bytes_done: 1, bytes_total: 1, seconds_left: null, error: null },
+  look: 'system', light_style: 'mist', episode_folder: '/tmp/Mull', episodes: 0, version: '0.1.0', move_problem: null,
+})
+
+const empty: Taste = { notes: '', revision: null, ai: 'claude', shared_with: null, sharing: false, history: [], old_prompt: false }
+
+beforeEach(() => {
+  taste = empty
+  sent = []
+  talks = []
+  replies = []
+  setupShow = false
+  signedIn = true
+  defaultAi = null
+  location.hash = ''
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? 'GET'
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined
+    if (method !== 'GET') sent.push({ method, url, ...(body !== undefined && { body }) })
+    const reply = (status: number, data: unknown) =>
+      new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } })
+    if (url === '/api/taste/talk') {
+      talks.push(body)
+      if (!body.turns.length) return reply(200, { question: FIRST })
+      const next = replies.shift() ?? { notes: '' }
+      return 'status' in next ? reply(next.status, { detail: next.detail }) : reply(200, next)
+    }
+    if (url === '/api/taste/notes') {
+      const share = body.share ? { shared_with: taste.ai, sharing: !!body.notes } : {}
+      taste = { ...taste, notes: body.notes, revision: 'rev-new', ...share }
+      return reply(200, taste)
+    }
+    if (url === '/api/taste' && method === 'PATCH') {
+      taste = { ...taste, shared_with: body.share ? taste.ai : null, sharing: body.share && !!taste.notes }
+      return reply(200, taste)
+    }
+    if (url === '/api/taste' && method === 'DELETE') {
+      taste = empty
+      return reply(200, taste)
+    }
+    if (url === '/api/taste/restore') {
+      const found = taste.history.find((h) => h.at === body.at)!
+      taste = { ...taste, notes: found.text, history: [{ at: 'now', text: taste.notes }] }
+      return reply(200, taste)
+    }
+    if (url === '/api/taste') return reply(200, taste)
+    if (url === '/api/setup')
+      return reply(200, {
+        show: setupShow,
+        models: { state: 'ready', percent: 100, bytes_done: 1, bytes_total: 1, seconds_left: null, error: null },
+        ais: [{ id: 'claude', name: 'Claude', installed: true }],
+        install_command: '',
+      })
+    if (url === '/api/claude/sign-in' || url === '/api/codex/sign-in') return reply(200, { signed_in: signedIn })
+    if (url === '/api/settings/summary-prompt') return reply(200, { prompt: 'Prompt.', edited: false })
+    if (url === '/api/settings' && method === 'PATCH') {
+      defaultAi = body.default_ai
+      taste = { ...taste, ai: defaultAi, sharing: taste.shared_with === defaultAi && !!taste.notes }
+    }
+    if (url === '/api/settings' && defaultAi) return reply(200, settingsWith(defaultAi))
+    if (url === '/api/settings') return reply(404, {})
+    if (url === '/api/episodes') return reply(200, { episodes: [] })
+    if (url === '/api/problems') return reply(200, { problems: [] })
+    return reply(200, {})
+  })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+const tasteSection = () => screen.getByRole('region', { name: 'Taste' })
+
+async function answer(text: string) {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Your reply' }), { target: { value: text } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send reply' }))
+  await act(async () => {})
+}
+
+test('Setup offers Make Worth it? personal once the AI is ready; the chat asks, then the draft is saved only on Use these notes', async () => {
+  setupShow = true
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: /Make Worth it\? personal/ }))
+
+  expect(await screen.findByText(FIRST)).toBeInTheDocument()
+  expect(screen.getByText(/Claude sees your replies/)).toBeInTheDocument()
+  replies = [{ question: 'The predictions, or hearing someone push back?' }]
+  await answer('A debate about AI forecasts.')
+  expect(await screen.findByText('The predictions, or hearing someone push back?')).toBeInTheDocument()
+  expect(talks.at(-1)!.turns).toEqual([{ question: FIRST, answer: 'A debate about AI forecasts.' }])
+
+  replies = [{ notes: 'I stay for the pushback.' }]
+  fireEvent.click(screen.getByRole('button', { name: 'Review notes' }))
+  const draft = await screen.findByRole('textbox', { name: 'Draft taste notes' })
+  expect(talks.at(-1)!.review).toBe(true)
+  expect(draft).toHaveValue('I stay for the pushback.')
+  expect(sent.some((s) => s.url === '/api/taste/notes')).toBe(false) // nothing saved yet
+
+  fireEvent.change(draft, { target: { value: 'I stay for the pushback. I skip life stories.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Use these notes' }))
+  await waitFor(() => expect(location.hash).toBe(''))
+  expect(sent).toContainEqual({
+    method: 'PUT', url: '/api/taste/notes', body: { notes: 'I stay for the pushback. I skip life stories.', share: true },
+  })
+})
+
+test('no Make Worth it? personal while the AI is not signed in', async () => {
+  setupShow = true
+  signedIn = false
+  render(<App />)
+  await screen.findByRole('heading', { name: 'Let’s get you set up.' })
+  await act(async () => {})
+  expect(screen.queryByRole('button', { name: /Make Worth it\? personal/ })).not.toBeInTheDocument()
+})
+
+test('Skip this question skips it; after 4 questions the draft comes; Discard saves nothing', async () => {
+  location.hash = '#/talk'
+  render(<App />)
+  await screen.findByText(FIRST)
+  replies = [{ question: 'Q2?' }, { question: 'Q3?' }, { question: 'Q4?' }, { notes: 'Drafted.' }]
+
+  fireEvent.click(screen.getByRole('button', { name: 'Skip this question' }))
+  await screen.findByText('Q2?')
+  expect(talks.at(-1)!.turns).toEqual([{ question: FIRST, answer: null }])
+  await answer('Two.')
+  await screen.findByText('Q3?')
+  await answer('Three.')
+  await screen.findByText('Q4?')
+  await answer('Four.')
+
+  expect(await screen.findByRole('textbox', { name: 'Draft taste notes' })).toHaveValue('Drafted.')
+  expect(talks.at(-1)!.turns).toHaveLength(4)
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  expect(location.hash).toBe('')
+  expect(sent.some((s) => s.url === '/api/taste/notes')).toBe(false)
+})
+
+test('Go to Home always works in the chat', async () => {
+  location.hash = '#/talk'
+  render(<App />)
+  await screen.findByText(FIRST)
+  fireEvent.click(screen.getByRole('button', { name: 'Go to Home' }))
+  expect(location.hash).toBe('')
+})
+
+test('when the AI fails, the reply stays for Retry', async () => {
+  location.hash = '#/talk'
+  render(<App />)
+  await screen.findByText(FIRST)
+  replies = [{ status: 409, detail: 'Claude isn’t signed in.' }, { question: 'Q2?' }]
+
+  await answer('My answer.')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Claude isn’t signed in.')
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('Q2?')).toBeInTheDocument()
+  expect(talks.at(-1)!.turns).toEqual([{ question: FIRST, answer: 'My answer.' }])
+})
+
+test('Settings › Taste: notes autosave, Pause names the AI, history has Restore', async () => {
+  taste = {
+    ...empty, notes: 'Old notes.', revision: 'r1', shared_with: 'claude', sharing: true,
+    history: [{ at: '2026-12-10T10:00:00+00:00', text: 'Even older notes.' }],
+  }
+  location.hash = '#/settings'
+  render(<App />)
+
+  const section = await screen.findByRole('region', { name: 'Taste' })
+  const share = await within(section).findByRole('switch', { name: 'Share Taste notes with Claude' })
+  expect(share).toHaveAttribute('aria-checked', 'true')
+  expect(section).toHaveTextContent('Claude gets these notes with each new Worth it?')
+
+  const notes = within(section).getByRole('textbox', { name: 'Taste notes' })
+  fireEvent.change(notes, { target: { value: 'New notes.' } })
+  fireEvent.blur(notes)
+  await waitFor(() => expect(sent).toContainEqual({ method: 'PUT', url: '/api/taste/notes', body: { notes: 'New notes.', share: false } }))
+
+  fireEvent.click(share)
+  await waitFor(() => expect(sent).toContainEqual({ method: 'PATCH', url: '/api/taste', body: { share: false } }))
+  expect(within(tasteSection()).getByRole('switch', { name: 'Share Taste notes with Claude' })).toHaveAttribute('aria-checked', 'false')
+  expect(tasteSection()).toHaveTextContent('Paused')
+
+  fireEvent.click(within(tasteSection()).getByRole('button', { name: /Restore/ }))
+  await waitFor(() => expect(within(tasteSection()).getByRole('textbox', { name: 'Taste notes' })).toHaveValue('Even older notes.'))
+})
+
+test('Settings › Taste: after switching the Default AI, sharing is paused until the user agrees for the new AI', async () => {
+  taste = { ...empty, notes: 'Notes.', revision: 'r1', ai: 'codex', shared_with: 'claude', sharing: false }
+  location.hash = '#/settings'
+  render(<App />)
+
+  const share = await within(await screen.findByRole('region', { name: 'Taste' })).findByRole('switch', {
+    name: 'Share Taste notes with Codex',
+  })
+  expect(share).toHaveAttribute('aria-checked', 'false')
+  expect(tasteSection()).toHaveTextContent('Paused because the Default AI is now Codex')
+  fireEvent.click(share)
+  await waitFor(() => expect(sent).toContainEqual({ method: 'PATCH', url: '/api/taste', body: { share: true } }))
+})
+
+test('Settings › Taste: Erase taste data asks once, then deletes everything', async () => {
+  taste = { ...empty, notes: 'Notes.', revision: 'r1', shared_with: 'claude', sharing: true }
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+
+  fireEvent.click(within(section).getByRole('button', { name: 'Erase taste data…' }))
+  expect(sent.some((s) => s.method === 'DELETE')).toBe(false)
+  fireEvent.click(within(section).getByRole('button', { name: 'Erase' }))
+
+  await waitFor(() => expect(sent).toContainEqual({ method: 'DELETE', url: '/api/taste' }))
+  await waitFor(() => expect(within(tasteSection()).getByRole('textbox', { name: 'Taste notes' })).toHaveValue(''))
+})
+
+test('Settings › Taste: Talk to Claude again, and a link to review an own prompt that still has the old line', async () => {
+  taste = { ...empty, notes: 'Notes.', revision: 'r1', old_prompt: true }
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+
+  expect(within(section).getByText(/still says most videos don’t need a full watch/)).toBeInTheDocument()
+  fireEvent.click(within(section).getByRole('button', { name: 'Talk to Claude again' }))
+  expect(location.hash).toBe('#/settings/talk')
+  expect(await screen.findByText(FIRST)).toBeInTheDocument()
+})
+
+test('Settings › Taste: switching the Default AI on the same page shows the notes paused for the new AI at once', async () => {
+  defaultAi = 'claude'
+  taste = { ...empty, notes: 'Notes.', revision: 'r1', shared_with: 'claude', sharing: true }
+  location.hash = '#/settings'
+  render(<App />)
+  await within(await screen.findByRole('region', { name: 'Taste' })).findByRole('switch', { name: 'Share Taste notes with Claude' })
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Default AI' }), { target: { value: 'codex' } })
+
+  const share = await within(tasteSection()).findByRole('switch', { name: 'Share Taste notes with Codex' })
+  expect(share).toHaveAttribute('aria-checked', 'false')
+})

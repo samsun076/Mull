@@ -7,6 +7,8 @@ export type Route =
   | { screen: 'hub'; id: string; already: boolean; at: number | null }
   | { screen: 'settings' }
   | { screen: 'setup' }
+  /** The onboarding chat about Taste: from Setup (done → Home) or Settings › Taste (done → Settings). */
+  | { screen: 'talk'; from: 'setup' | 'settings' }
 
 /** Where the app is right now. */
 export function currentRoute(): Route {
@@ -16,6 +18,8 @@ export function currentRoute(): Route {
 function read(): Route {
   if (location.hash === '#/settings') return { screen: 'settings' }
   if (location.hash === '#/setup') return { screen: 'setup' }
+  if (location.hash === '#/talk') return { screen: 'talk', from: 'setup' }
+  if (location.hash === '#/settings/talk') return { screen: 'talk', from: 'settings' }
   const match = location.hash.match(/^#\/episode\/([^/]+)(\/already|\/at\/(\d+(?:\.\d+)?))?$/)
   if (!match) return { screen: 'home' }
   const id = decodeURIComponent(match[1])
@@ -45,6 +49,11 @@ export function openSettings() {
 /** The Setup page (spec §4), on the first open only. */
 export function openSetup() {
   location.hash = '#/setup'
+}
+
+/** The onboarding chat about Taste, from Setup or from Settings › Taste (where it goes back to when done). */
+export function openTalk(from: 'setup' | 'settings') {
+  location.hash = from === 'setup' ? '#/talk' : '#/settings/talk'
 }
 
 export function openHome() {

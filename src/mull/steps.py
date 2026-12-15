@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
-from mull import claude, names, summary
+from mull import claude, names, summary, taste
 from mull.library import writing
 from mull.line import Cancelled, Job, Offline, Step, StepFailed, WaitForAI, WaitForModels
 from mull.speakers import HelperDownloadFailed
@@ -349,8 +349,11 @@ class WriteSummary(Step):
         current = summary.load(job.folder)  # the Summary a Rewrite replaces; None for the first one
         worth_it = summary.early(job.folder, current)
         if worth_it is None:
-            worth_it, _ = self._write(instructions, given + summary.WORTH_IT_ASK, job,
-                                      lambda text: summary.checked_worth_it(text, transcript))
+            # The Taste notes as approved now (kept for its retry too), only if shared with this AI; only this job
+            # gets them, and the verdict keeps their revision, never the notes.
+            notes, revision = taste.for_summary(self._settings_dir, self._ai.id()) or (None, None)
+            worth_it, _ = self._write(instructions, given + summary.worth_it_ask(notes), job,
+                                      lambda text: summary.checked_worth_it(text, transcript, revision))
             with writing():
                 summary.save_early(job.folder, worth_it, current)
             if current is None:  # a Rewrite keeps the current Summary's verdict until the new one is saved

@@ -10,6 +10,7 @@ import { Hub } from './screens/Hub'
 import { Settings } from './screens/Settings'
 import { Setup } from './screens/Setup'
 import { Stopped } from './screens/Stopped'
+import { Talk } from './screens/Talk'
 
 export function App() {
   const route = useRoute()
@@ -32,6 +33,8 @@ export function App() {
         <Settings />
       ) : route.screen === 'setup' ? (
         <Setup />
+      ) : route.screen === 'talk' ? (
+        <Talk from={route.from} />
       ) : (
         <Home />
       )}

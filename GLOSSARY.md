@@ -29,7 +29,19 @@ A short written guide to one Episode, made from its Transcript: Worth it? (a TL;
 _Avoid_: Overview, recap, notes
 
 **Worth it?**:
-The Summary's first part, for triage: a TL;DR of up to 3 lines, who it's for, the Best part (one time range worth watching, if any) and a verdict: **TL;DR is enough**, **Watch the best part** or **Worth the full watch**. Home shows the verdict as a stamp on each thumbnail, and its **Worth watching** filter shows only Videos worth the full watch or the best part.
+The Summary's first part, for triage: a TL;DR of up to 3 lines, who it's for, a verdict (**TL;DR is enough**, **Watch the best part** or **Worth the full watch**) with its reason, its Parts, and a Worth it if… line when the fit is unclear. With Taste notes it is judged for this user (**For you**). Home shows the verdict as a stamp on each thumbnail (the best part with its Parts' total minutes), and its **Worth watching** filter shows only Videos worth the full watch or the best part.
+
+**Part**:
+One stretch of an Episode that Worth it? picks as worth watching, made of whole Transcript lines, with a few words on why. Watch the best part has 1–3; the full watch may have some for when you're short on time; TL;DR is enough has none. Mull adds up their total. (An older Summary's one Best part counts as one Part.)
+_Avoid_: Clip, highlight, segment
+
+**Worth it if**:
+Worth it?'s one-line condition, "Worth it if …", naming the interest that would make the Video (or all of it) worth your time. Shown when there are no Taste notes, they don't cover the Video, or the fit is mixed.
+_Avoid_: Caveat, disclaimer
+
+**Taste notes**:
+A few sentences in the user's own words about what makes a Video worth their time, kept on this Mac (Settings › Taste). Shared only with the Default AI they agreed to, and only when it writes Worth it?. Written by hand or drafted in a short chat with the Default AI.
+_Avoid_: Profile, preferences, memory
 _Avoid_: Rating, score, recommendation
 
 **Topic**:

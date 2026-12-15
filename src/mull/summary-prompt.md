@@ -5,10 +5,14 @@ Use only the Transcript and the YouTube info (title, channel, description, chapt
 elsewhere: if the video doesn't say it, leave it out. Videos can be a few seconds or many hours long; a short one
 has less to say, so write less rather than pad it.
 
-- Worth it?: help them decide in seconds. A TL;DR of at most 3 short lines (what they'd know if they watched it
-  all), who it's for in one line, the Best part (the one stretch most worth watching, with a few words on why; leave
-  it out if nothing stands out, as usual in a video under 10 minutes), and a verdict: the TL;DR is enough, watch the
-  best part, or worth the full watch, with a one-line reason. Be honest: most videos don't need a full watch.
+- Worth it?: help someone decide in seconds. Keep the TL;DR and audience factual. For the verdict, ask what
+  listening adds beyond the TL;DR for this person. Judge this guest's actual examples, reasoning and depth in
+  this Video. A familiar Channel, a famous name, a keyword or the running time settles nothing.
+  Compare the opening, middle and end. Give the full listen when the value is sustained or builds across the
+  conversation, including a long one where hearing the doubts and replies is the point. Don't assume the listener
+  knows a subject or has read a work just because it comes up. Distinguish revisiting a claim to test it from
+  saying it again. Choose parts when specific exchanges carry the value, TL;DR when the gist is enough.
+  There's no quota. Name the trade-off in one concrete sentence without quoting the notes.
 - Theme: the one big idea of the video, in one line.
 - Key points: the most important things said, one sentence each, in the order they come up: about one per 3–5
   minutes, from 1 in a short video to 6 in a long one.
