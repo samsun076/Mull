@@ -258,7 +258,7 @@ def test_the_default_ai_asks_the_next_question_seeing_only_this_conversation(ope
     _, client = opened
     claude.set(answer=json.dumps({"question": "The predictions, or hearing someone push back?"}))
 
-    got = client.post("/api/taste/talk", json={"turns": TURNS}).json()
+    got = client.post("/api/taste/talk", json={"turns": TURNS, "ai": "claude"}).json()
 
     assert got == {"question": "The predictions, or hearing someone push back?"}
     [run] = claude.runs()
@@ -274,9 +274,9 @@ def test_after_4_questions_or_review_notes_the_ai_writes_a_first_person_draft(op
     claude.set(answer=json.dumps({"notes": "I'll take the long way home for a good AI debate."}))
     four = TURNS + [{"question": f"Question {n}?", "answer": f"Answer {n}."} for n in (2, 3, 4)]
 
-    assert client.post("/api/taste/talk", json={"turns": four}).json() == {
+    assert client.post("/api/taste/talk", json={"turns": four, "ai": "claude"}).json() == {
         "notes": "I'll take the long way home for a good AI debate."}
-    assert client.post("/api/taste/talk", json={"turns": TURNS, "review": True}).json()["notes"]
+    assert client.post("/api/taste/talk", json={"turns": TURNS, "review": True, "ai": "claude"}).json()["notes"]
     said = [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
     assert all("Write the notes now." in text for text in said)
 
@@ -285,7 +285,7 @@ def test_a_question_when_the_notes_were_asked_for_is_not_a_draft(opened, claude)
     _, client = opened
     claude.set(answer=json.dumps({"question": "One more?"}))
 
-    response = client.post("/api/taste/talk", json={"turns": TURNS, "review": True})
+    response = client.post("/api/taste/talk", json={"turns": TURNS, "review": True, "ai": "claude"})
 
     assert response.status_code == 502 and response.json()["detail"]
 
@@ -302,7 +302,7 @@ def test_a_skipped_question_is_marked_skipped(opened, claude):
     _, client = opened
     claude.set(answer=json.dumps({"question": "How do you listen?"}))
 
-    client.post("/api/taste/talk", json={"turns": [{"question": taste.FIRST_QUESTION, "answer": None}]})
+    client.post("/api/taste/talk", json={"turns": [{"question": taste.FIRST_QUESTION, "answer": None}], "ai": "claude"})
 
     [said] = [m["message"]["content"] for m in claude.got() if m["type"] == "user"]
     assert "(skipped)" in said
@@ -313,7 +313,7 @@ def test_the_chat_works_with_codex_as_the_default_ai(opened, claude, codex):
     client.patch("/api/settings", json={"default_ai": "codex"})
     codex.set(answer=json.dumps({"question": "What would you happily skip?"}))
 
-    assert client.post("/api/taste/talk", json={"turns": TURNS}).json() == {"question": "What would you happily skip?"}
+    assert client.post("/api/taste/talk", json={"turns": TURNS, "ai": "codex"}).json() == {"question": "What would you happily skip?"}
     [start] = codex.got("thread/start")
     assert start["params"]["developerInstructions"] == taste.TALK_INSTRUCTIONS
     assert claude.runs() == []
@@ -323,6 +323,18 @@ def test_signed_out_the_chat_says_so_and_nothing_is_lost(opened, claude):
     _, client = opened
     claude.set(signed_out=True)
 
-    response = client.post("/api/taste/talk", json={"turns": TURNS})
+    response = client.post("/api/taste/talk", json={"turns": TURNS, "ai": "claude"})
 
     assert response.status_code == 409 and "signed in" in response.json()["detail"]
+
+
+def test_a_turn_goes_only_to_the_ai_named_on_screen_and_is_refused_after_a_switch(opened, claude, codex):
+    # Seen in #96's verify: the chat named Claude, the Default AI was switched in a second window, and the next reply
+    # went to Codex.
+    _, client = opened
+    client.patch("/api/settings", json={"default_ai": "codex"})
+
+    response = client.post("/api/taste/talk", json={"turns": TURNS, "ai": "claude"})
+
+    assert response.status_code == 409 and "Codex" in response.json()["detail"]
+    assert codex.runs() == [] and claude.runs() == []

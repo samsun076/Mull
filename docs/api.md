@@ -45,9 +45,10 @@ The stream starts with `hello` (`{}`), then sends every event the server publish
 | `best_model` | `<Best model>` (see `GET /api/settings`) | The Best Transcript model's download moved on, finished or failed. |
 | `models` | `<Models>` (see `GET /api/setup`) | The models download moved on, finished or failed. |
 | `update` | `<Update>` (see `GET /api/update`) | Mull's own update changed: checked, or an update moved on. |
+| `recheck` | `<Re-check>` (see `GET /api/taste/recheck`) | Re-check all stamps moved on: started, a Video done, stopping, stopped or done. Each re-checked Video also comes as an `episode` event with its new `worth_it` (Home's stamp). |
 | `speakers` | `{ "episode": "<video id>", "speakers": [ <Speaker>, … ] }` | Speaker names changed (guessed by the AI, renamed or merged). Fetch the Transcript (a merge changes its lines too) and the Summary again. Each Chat of the Episode also comes again as a `chat` event. |
 
-Each open stream counts as one open window. The server quits itself after 30 min with no stream open, no Episode in line, working or waiting (also waiting for a usage limit to lift; not waiting for sign-in or an AI), and no models downloading.
+Each open stream counts as one open window. The server quits itself after 30 min with no stream open, no Episode in line, working or waiting (also waiting for a usage limit to lift; not waiting for sign-in or an AI), no Re-check running, and no models downloading.
 
 When the stream drops and the server doesn't answer, the web app shows the full "Mull stopped." page ("Mull is restarting." after Update and restart). It reloads once the server is back: when the stream says `hello` again, or when asking every second gets an answer.
 
@@ -518,7 +519,24 @@ Body: `{ "at": "<a history entry's at>" }`. That version becomes the notes; the 
 **Erase taste data**: deletes `taste.json` (the notes, their history and the agreement to share them). Existing Summaries stay as written. `200` as `GET` (empty).
 
 #### `POST /api/taste/talk`
-The onboarding chat (Setup's **Make Worth it? personal**, Settings' **Talk to … again**). Body: `{ "turns": [ { "question": "…", "answer": "…" | null } ], "review": false }` (`answer: null`: skipped). `200` `{ "question": "…" }` (the next question) or `{ "notes": "…" }` (a short first-person draft; nothing is saved until **Use these notes**). With no turns it answers the fixed first question without asking the AI. With 4 turns, or `review: true`, it asks for the draft; with every question skipped that is `{ "notes": "" }` without asking the AI. Otherwise one one-shot question to the Default AI (fresh, no tools, in an empty folder) with fixed instructions and only this conversation: no Video, library, Chat or Recap. Errors: `409` "Claude isn't signed in." or no AI, `429` usage limit, `502` it stopped, took over 2 min or its answer wasn't a question or draft (`detail` says which, for Retry).
+The onboarding chat (Setup's **Make Worth it? personal**, Settings' **Talk to … again**). Body: `{ "turns": [ { "question": "…", "answer": "…" | null } ], "review": false, "ai": "claude" }` (`answer: null`: skipped; `ai`: the AI named on screen). `200` `{ "question": "…" }` (the next question) or `{ "notes": "…" }` (a short first-person draft; nothing is saved until **Use these notes**). With no turns it answers the fixed first question without asking the AI. With 4 turns, or `review: true`, it asks for the draft; with every question skipped that is `{ "notes": "" }` without asking the AI. Otherwise one one-shot question to the Default AI (fresh, no tools, in an empty folder) with fixed instructions and only this conversation: no Video, library, Chat or Recap. Errors: `409` "Claude isn't signed in.", no AI, or `ai` isn't the Default AI now ("The Default AI is now Codex. Your reply wasn't sent.": nothing goes to any AI; the screen names the new AI and Retry sends it there), `429` usage limit, `502` it stopped, took over 2 min or its answer wasn't a question or draft (`detail` says which, for Retry).
+
+#### `GET /api/taste/recheck`
+**Re-check all stamps with my taste** (ticket 52). `200` `<Re-check>`:
+```json
+{ "stale": 42, "state": "running", "ai": "claude", "total": 42, "done": 2, "checked": 2, "failed": [ "<video id>" ], "why": null }
+```
+- `stale`: how many Videos a new run would re-check now: ready ones with a Transcript and a Summary whose Worth it? wasn't written with the notes' current `revision` (also those with none, or written before Worth it?).
+- `state`: `idle` (no run since the server started) · `running` · `stopping` (Stop: the current Video finishes) · `done` · `stopped`. `ai`: the AI the run is pinned to. `total`: Videos in the run; `done`: finished (re-checked or not); `checked`: re-judged; `failed`: ids that couldn't be (bad output twice, the AI stopped, a Rewrite or a switch to an older version meanwhile, or the AI signed out or at its limit), each keeping its old stamp.
+- `why`, for a run that stopped by itself: `paused`, `erased`, `switched` (the Default AI changed), `signed_out`, `usage_limit` or `no_ai`; `null` otherwise.
+
+#### `POST /api/taste/recheck`
+Body: `{ "ai": "claude", "retry": false }`. Starts a run in the background with `ai`, the AI named in the confirm; `retry: true` takes only the last run's `failed` Videos that are still stale. `409` (nothing sent) when `ai` isn't the Default AI now, the notes aren't shared with it, no AI is set up, or a run is going. `200` as `GET`.
+
+The run redoes only the first Summary job (Worth it?, asked and checked exactly like it, without SponsorBlock hints), from the Transcript the Video already has: no download, no new Transcript, no rest of the Summary, no Chat. One Video at a time, oldest first; before each, it waits until no Episode is in line, working or waiting, so a newly pasted link always goes first. The AI is pinned for the whole run; before each Video and each try the notes must still be shared with it (and it the Default AI), and a try whose verdict comes back without them isn't kept. A Pause, an Erase or a Default AI switch stops the run at once: the Video being re-checked is cut off and keeps its old stamp. The new Worth it? (its parts kept out of the Summary's Ad breaks; else it is tried once more) becomes the current Summary's, with a new `written` and `ai`; the Summary it replaces goes into Older versions, like a Rewrite (so it can be switched back). The card's `worth_it` changes at once (an `episode` event). A run is held in memory only: a restart ends it, and the rest stay stale for the next run.
+
+#### `POST /api/taste/recheck/stop`
+**Stop**: the current Video finishes; the rest are left as they are (`state` `stopping`, then `stopped`). `200` as `GET`.
 
 #### `POST /api/log-folder`
 **Open log folder**: a Finder window with `server.log` picked (in the settings folder). `200` `{}`.

@@ -395,6 +395,12 @@ def _outside_ads(worth_it: dict, ad_breaks: list[dict]) -> dict:
     return worth_it | {"parts": parts}
 
 
+def with_worth_it(made: dict, worth_it: dict, transcript: dict) -> dict:
+    """A saved Summary with a new Worth it? (Re-check, ticket 52), its parts kept out of the Summary's Ad breaks.
+    Raises NoPartsLeft."""
+    return made | {"worth_it": _outside_ads(worth_it, ad_breaks(made, transcript))}
+
+
 def parts_of(worth_it: dict) -> list[dict]:
     """A saved Worth it?'s parts, `{start, end, why}`: an older one's single Best part reads as one range."""
     if "parts" in worth_it:

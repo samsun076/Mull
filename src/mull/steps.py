@@ -319,6 +319,11 @@ PICK_ROOMIER = "Pick a model with more room in Settings › AI, or another AI, t
 WRITING_THE_REST = "Writing the rest of the Summary"
 
 
+class NotShared(Exception):
+    """The Taste notes aren't shared with the AI a Re-check job is pinned to (any more): Paused, Erased, or the Default
+    AI changed."""
+
+
 class WriteSummary(Step):
     """6.6 Write the Summary, after the names, in two AI jobs with the same instructions and the Transcript first (so
     the prompt cache helps): Worth it? alone first, so Home's verdict stamp shows minutes after paste; then every other
@@ -375,6 +380,41 @@ class WriteSummary(Step):
         job.episode["worth_it"] = summary.brief(made)  # Home's verdict stamp
         job.episode.setdefault("models", {})["summary"] = ai
         job.episode.setdefault("timings", {})["summary"] = round(time.monotonic() - started, 1)
+
+    def worth_it_again(self, job: Job, ai: str) -> dict:
+        """Re-check (ticket 52): Worth it? alone again for a ready Video, from the Transcript it has, with the Taste
+        notes, by `ai` (pinned for the whole job, its retry too). Asked and checked like the first job; its parts are
+        kept out of the saved Summary's Ad breaks (else it is tried again, then StepFailed). Raises NotShared, before
+        any try, once the notes aren't shared with `ai` (or it isn't the Default AI): nothing is sent then, and no
+        verdict without them is kept. Gives the Summary with the new Worth it?, not saved yet. Raises StepFailed,
+        WaitForAI or Cancelled too."""
+        transcript = json.loads((job.folder / "transcript.json").read_text())
+        current = summary.load(job.folder)
+        if not current:
+            raise StepFailed(DIDNT_COME_OUT, PRESS_RETRY, "There is no Summary to re-check.")
+        given = summary.question(job.episode, transcript)  # no SponsorBlock hints: the Ad breaks are known already
+
+        def ask() -> tuple[str, Callable[[str], dict]]:
+            if not self.shared(ai):
+                raise NotShared()
+            asked, check = self._worth_it_ask(given, transcript, ai)
+
+            def checked(text: str) -> dict:
+                worth_it = check(text)
+                if not worth_it.get("taste"):  # the notes stopped being shared just as this try was asked
+                    raise NotShared()
+                try:
+                    return summary.with_worth_it(current, worth_it, transcript)
+                except summary.NoPartsLeft as none_left:
+                    raise summary.BadOutput(str(none_left)) from None
+            return asked, checked
+
+        made, _ = self._write(summary.instructions(self._settings_dir), ask, job, ai)
+        return made
+
+    def shared(self, ai: str) -> bool:
+        """Are the Taste notes shared with `ai`, and is it still the Default AI?"""
+        return ai == self._ai.id() and taste.for_summary(self._settings_dir, ai) is not None
 
     def _worth_it_ask(self, given: str, transcript: dict, ai: str | None) -> tuple[str, Callable[[str], dict]]:
         """The Worth it? question for one try, and its check. The Taste notes as approved now, only if they are still

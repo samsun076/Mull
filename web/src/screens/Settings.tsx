@@ -10,7 +10,11 @@ import {
   aiName,
   changeSettings,
   eraseTaste,
+  getRecheck,
   getTaste,
+  startRecheck,
+  stopRecheck,
+  type Recheck,
   restoreTaste,
   saveTaste,
   shareTaste,
@@ -590,6 +594,7 @@ function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReview
           </p>
         )}
       </div>
+      <RecheckRow taste={taste} />
       {taste.history.length > 0 && (
         <div className="border-t px-row-x py-row-y">
           <b className="mb-meta-gap block font-semibold">Earlier versions</b>
@@ -651,6 +656,120 @@ function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReview
         )}
       </Row>
     </>
+  )
+}
+
+const videos = (n: number) => (n === 1 ? '1 Video' : `${n} Videos`)
+
+/**
+ * Re-check all stamps with my taste (ticket 52), in Settings › Taste: shown while the notes are shared with the
+ * Default AI. One in-page confirm names the AI and how many Videos (those judged before these notes); then the run
+ * goes on in the background, one Video at a time, with its progress and **Stop**. A run that stopped by itself
+ * (Pause, Erase, a new Default AI, the AI signed out or at its limit) says why; Videos that couldn't be re-checked are
+ * counted, with **Retry them**.
+ */
+function RecheckRow({ taste }: { taste: Taste }) {
+  const [run, setRun] = useState<Recheck | null>(null)
+  const [asking, setAsking] = useState<number | null>(null) // the confirm is open, for this many Videos
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    void getRecheck().then((got) => 'error' in got || setRun(got))
+  }, [])
+  useEffect(() => onLive<Recheck>('recheck', setRun), [])
+
+  if (!run || (!taste.sharing && run.state === 'idle')) return null
+  const active = run.state === 'running' || run.state === 'stopping'
+  const ai = taste.ai ? aiName(taste.ai) : 'the AI'
+  const runAi = run.ai ? aiName(run.ai) : ai
+  const show = (got: Recheck | { error: string }) => ('error' in got ? setError(got.error) : setRun(got))
+  const ask = async () => {
+    setError(null)
+    const got = await getRecheck()
+    show(got)
+    if (!('error' in got)) setAsking(got.stale)
+  }
+  const start = async (retry: boolean) => {
+    setAsking(null)
+    setError(null)
+    show(await startRecheck(taste.ai, retry))
+  }
+  const why = {
+    paused: 'Stopped because Taste is paused.',
+    erased: 'Stopped because your taste data was erased.',
+    switched: `Stopped because the Default AI is now ${ai}.`,
+    signed_out: `Stopped because ${runAi} is signed out.`,
+    usage_limit: `Stopped because ${runAi} hit its usage limit.`,
+    no_ai: 'Stopped because no AI is set up.',
+  }
+  const status =
+    run.state === 'running'
+      ? `Re-checking ${Math.min(run.done + 1, run.total)} of ${run.total}…`
+      : run.state === 'stopping'
+        ? `Stopping after this Video… Re-checked ${run.checked} of ${run.total}.`
+        : run.state === 'done'
+          ? `Re-checked ${videos(run.checked)}.`
+          : run.state === 'stopped'
+            ? `${run.why ? why[run.why] : 'Stopped.'} Re-checked ${run.checked} of ${run.total}.`
+            : null
+  const button = 'h-small-button-height bg-card2 px-small-button-x'
+
+  return (
+    <div className="border-t px-row-x py-row-y">
+      {taste.sharing && !active && asking === null && (
+        <div className="flex flex-wrap items-center justify-between gap-note-gap">
+          <small className="text-settings-small text-muted-foreground">
+            Worth it? again for every Video judged before these notes.
+          </small>
+          <Button size="sm" variant="ghost" onClick={() => void ask()} className={button}>
+            <RotateCcw aria-hidden className="size-icon-sm" />
+            Re-check all stamps with my taste
+          </Button>
+        </div>
+      )}
+      {asking === 0 && (
+        <p className="text-settings-small text-muted-foreground">
+          Every stamp already uses your current notes.{' '}
+          <button onClick={() => setAsking(null)} className="font-medium text-primary underline">OK</button>
+        </p>
+      )}
+      {asking !== null && asking > 0 && (
+        <div className="flex flex-col gap-meta-gap">
+          <p>
+            Re-check {videos(asking)} with {ai}? This redoes only Worth it?, about a minute each, and uses some of your{' '}
+            {ai} usage.
+          </p>
+          <div className="flex gap-button-gap">
+            <Button size="sm" onClick={() => void start(false)} className="h-small-button-height px-small-button-x">
+              Re-check
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setAsking(null)} className="h-small-button-height px-small-button-x">
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+      {status && (
+        <div role="status" className="mt-meta-gap flex flex-wrap items-center gap-note-gap text-settings-small">
+          <span>{status}</span>
+          {run.state === 'running' && (
+            <Button size="sm" variant="ghost" onClick={async () => show(await stopRecheck())} className={button}>
+              Stop
+            </Button>
+          )}
+          {!active && run.failed.length > 0 && (
+            <>
+              <span className="text-muted-foreground">{run.failed.length} couldn’t be re-checked.</span>
+              {taste.sharing && (
+                <Button size="sm" variant="ghost" onClick={() => void start(true)} className={button}>
+                  Retry them
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+      {error && <p role="alert" className="mt-meta-gap text-settings-small text-destructive">{error}</p>}
+    </div>
   )
 }
 
