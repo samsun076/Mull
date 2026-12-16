@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 export type Route =
   | { screen: 'home' }
   | { screen: 'hub'; id: string; already: boolean; at: number | null }
-  | { screen: 'settings' }
+  /** `review`: open Settings › Taste's Review replies (the Hub's Review 3 replies). */
+  | { screen: 'settings'; review?: boolean }
   | { screen: 'setup' }
   /** The onboarding chat about Taste: from Setup (done → Home) or Settings › Taste (done → Settings). */
   | { screen: 'talk'; from: 'setup' | 'settings' }
@@ -17,6 +18,7 @@ export function currentRoute(): Route {
 
 function read(): Route {
   if (location.hash === '#/settings') return { screen: 'settings' }
+  if (location.hash === '#/settings/review') return { screen: 'settings', review: true }
   if (location.hash === '#/setup') return { screen: 'setup' }
   if (location.hash === '#/talk') return { screen: 'talk', from: 'setup' }
   if (location.hash === '#/settings/talk') return { screen: 'talk', from: 'settings' }
@@ -44,6 +46,11 @@ export function forgetMoment(id: string) {
 /** Settings (spec §11). */
 export function openSettings() {
   location.hash = '#/settings'
+}
+
+/** Settings › Taste with Review replies open (the Hub's Review 3 replies). */
+export function openReview() {
+  location.hash = '#/settings/review'
 }
 
 /** The Setup page (spec §4), on the first open only. */

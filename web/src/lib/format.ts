@@ -101,6 +101,16 @@ export function writtenAt(iso: string): string {
   return `${MONTHS[when.getMonth()]} ${when.getDate()}, ${hour}:${minutes} ${when.getHours() < 12 ? 'am' : 'pm'}`
 }
 
+/** How long ago, in days: "Today", "Yesterday", "4 days ago". */
+export function daysAgo(days: number): string {
+  return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`
+}
+
+/** Whole days since an ISO time. */
+export function daysSince(iso: string, now = Date.now()): number {
+  return Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000))
+}
+
 /** When a usage limit lifts (Unix seconds): "4 pm", "4:30 pm", or "4 pm on Friday" if not today. */
 export function resetTime(seconds: number, now = new Date()): string {
   const when = new Date(seconds * 1000)

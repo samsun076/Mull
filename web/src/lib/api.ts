@@ -605,14 +605,47 @@ export type Taste = {
   ai: string | null
   shared_with: string | null
   sharing: boolean
-  history: { at: string; text: string }[]
+  /** Earlier versions, newest first. `from`: the Videos whose replies led to the suggested change that replaced it. */
+  history: { at: string; text: string; from?: string[] | null }[]
   old_prompt: boolean
+  /** How much was worth it? answers, newest first, one per Video (ticket 51). */
+  answers: TasteAnswer[]
+  /** What Review would send now: the newest unreviewed answers from the past 60 days (at most 6). */
+  review: (TasteAnswer & { days: number })[]
+  /** 3 or more answers from different Videos are waiting: the Hub offers Review. */
+  offer_review: boolean
+  /** The AI's one suggested edit, until Use change or Dismiss. */
+  suggestion: Suggestion | null
+}
+
+/** How much was worth it?: All of it, Just parts or TL;DR. */
+export type Worth = 'all' | 'parts' | 'tldr'
+export const WORTH_WORDS: Record<Worth, string> = { all: 'All of it', parts: 'Just parts', tldr: 'TL;DR' }
+export type TasteAnswer = { video: string; title: string; answer: Worth; why: string | null; at: string }
+/** One suggested edit: `old` the exact words replaced or deleted, `new` the words added or put in. `from`/`titles`:
+ * the replies that prompted it. */
+export type Suggestion = {
+  kind: 'add' | 'replace' | 'delete'
+  old: string | null
+  new: string | null
+  why: string
+  from: string[]
+  titles: string[]
+  at: string
 }
 
 async function tasteCall(url: string, method: string, body?: unknown): Promise<Taste | null> {
+  const got = await tasteCallOr(url, method, body)
+  return 'error' in got ? null : got
+}
+
+/** Like tasteCall, with the server's words when it refuses. */
+async function tasteCallOr(url: string, method: string, body?: unknown): Promise<Taste | { error: string }> {
   const response = await fetch(url, { method, ...(body === undefined ? {} : json(body)) }).catch(() => null)
-  const got = response?.ok ? await response.json().catch(() => null) : null
-  return got && typeof got.notes === 'string' && Array.isArray(got.history) ? got : null
+  if (!response) return { error: 'Mull didn’t answer.' }
+  const got = await response.json().catch(() => null)
+  if (!response.ok) return { error: typeof got?.detail === 'string' ? got.detail : 'That didn’t work.' }
+  return got && typeof got.notes === 'string' && Array.isArray(got.history) ? got : { error: 'That didn’t work.' }
 }
 
 export const getTaste = () => tasteCall('/api/taste', 'GET')
@@ -625,6 +658,19 @@ export const shareTaste = (share: boolean, ai?: string | null) =>
   tasteCall('/api/taste', 'PATCH', share ? { share, ai } : { share })
 export const restoreTaste = (at: string) => tasteCall('/api/taste/restore', 'POST', { at })
 export const eraseTaste = () => tasteCall('/api/taste', 'DELETE')
+/** How much was worth it? for this Video (kept on this Mac; a new answer replaces the old one). */
+export const answerWorthIt = (video: string, answer: Worth, why: string | null = null) =>
+  tasteCall(`/api/taste/answers/${encodeURIComponent(video)}`, 'PUT', { answer, why })
+/** Undo the answer. `restore`: it fed a change the user accepted; the notes from before it, for Restore. */
+export const undoAnswer = (video: string) =>
+  tasteCall(`/api/taste/answers/${encodeURIComponent(video)}`, 'DELETE') as Promise<
+    (Taste & { restore: { at: string; text: string } | null }) | null
+  >
+/** Ask Claude/Codex (`ai`, named on screen) for one suggested edit from these replies and the notes. */
+export const reviewTaste = (ai: string | null, videos: string[]) =>
+  tasteCallOr('/api/taste/review', 'POST', { ai, videos })
+/** Use change, or Dismiss. */
+export const decideSuggestion = (use: boolean) => tasteCallOr('/api/taste/suggestion', 'POST', { use })
 
 /** Re-check all stamps with my taste (ticket 52): the run (`idle` before the first), and how many Videos a new run
  * would re-check now (`stale`). `done` counts Videos finished, `checked` those re-judged, `failed` the ids that

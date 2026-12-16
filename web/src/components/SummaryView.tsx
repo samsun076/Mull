@@ -1,5 +1,6 @@
 import { ChevronDown, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { HowMuch } from '@/components/HowMuch'
 import { TimeChip } from '@/components/TimeChip'
 import { Button } from '@/components/ui/button'
 import { aiName, getTaste, type AdBreak, type OlderSummary, type Summary, type Taste, type Topic, type WorthIt } from '@/lib/api'
@@ -16,6 +17,7 @@ const MENTIONED_ALL_UP_TO = 10 // …unless there are only this many
  * again or waits for an AI) and **Older versions**, which makes the one picked the current Summary (`canPick`: not
  * while the Summary is being written). **Ask about this** on a Topic starts a new Chat about it (`onAsk`). */
 export function SummaryView({
+  video,
   summary,
   player,
   older,
@@ -26,6 +28,8 @@ export function SummaryView({
   onPick,
   onAsk,
 }: {
+  /** The Video's id: How much was worth it? is kept for it. */
+  video?: string
   summary: Summary
   player: Player
   older: OlderSummary[]
@@ -40,6 +44,7 @@ export function SummaryView({
     <div className="flex flex-col gap-summary-gap">
       {summary.worth_it ? (
         <WorthItPart
+          video={video}
           worth={summary.worth_it}
           player={player}
           rewrite={{ can: canRewrite && !rewriting, onRewrite }}
@@ -143,8 +148,8 @@ export function SummaryView({
   )
 }
 
-/** The Taste notes as they are now (Settings › Taste), or null until known. */
-function useTaste(): Taste | null {
+/** The Taste notes as they are now (Settings › Taste), or null until known, and a way to show newer ones. */
+function useTaste(): [Taste | null, (now: Taste) => void] {
   const [taste, setTaste] = useState<Taste | null>(null)
   useEffect(() => {
     let live = true
@@ -153,24 +158,26 @@ function useTaste(): Taste | null {
       live = false
     }
   }, [])
-  return taste
+  return [taste, setTaste]
 }
 
 /** Worth it?: the verdict and why, "Worth it if…" (what would make it worth more), its parts with ▶ and their total,
  * the TL;DR and who it's for. **For you** (to Settings › Taste) only when approved Taste notes shaped it. Once notes
  * are shared, a verdict written without them or with older ones offers **Rewrite with current notes** (`rewrite`;
  * the old verdict stays until the new one is saved). Also shown on its own while the rest of the first Summary is
- * written. */
+ * written. With `video`, How much was worth it? closes it (ticket 51). */
 export function WorthItPart({
+  video,
   worth,
   player,
   rewrite,
 }: {
+  video?: string
   worth: WorthIt
   player: Player
   rewrite?: { can: boolean; onRewrite: () => void }
 }) {
-  const taste = useTaste()
+  const [taste, setTaste] = useTaste()
   const parts = worth.parts
   const total = parts.reduce((sum, part) => sum + part.end - part.start, 0)
   const stale = rewrite && taste?.sharing && worth.taste !== taste.revision
@@ -249,6 +256,7 @@ export function WorthItPart({
             </Button>
           </p>
         )}
+        {video && taste && <HowMuch video={video} taste={taste} onTaste={setTaste} />}
       </div>
     </Part>
   )

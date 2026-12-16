@@ -203,6 +203,9 @@
   --color-amber-soft: var(--ambersoft);
   --color-green: var(--green);
   /* Worth it?'s verdicts: TL;DR is enough (quiet), Watch the best part (accent), Worth the full watch (green) */
+  --color-change-new: var(--greensoft); /* a suggested edit's new words (Settings › Taste) */
+  --color-change-new-foreground: var(--green);
+  --color-change-old: var(--redsoft); /* the words it would take out */
   --color-verdict-tldr: var(--line2); /* see-through, so it shows on a card and on the grey Worth it? box */
   --color-verdict-tldr-foreground: var(--ink);
   --color-verdict-best: var(--chip);
@@ -680,6 +683,7 @@
   --spacing-bubble-indent: 72px; /* replies sit to the right */
   --spacing-talk-log: 360px; /* the chat scrolls past this height */
   --spacing-notes-height: 168px; /* the Taste notes and draft boxes */
+  --spacing-why-height: 64px; /* How much was worth it?'s Add why box */
   --spacing-switch-w: 40px; /* Share Taste notes */
   --spacing-switch-h: 24px;
   --spacing-switch-knob: 18px;

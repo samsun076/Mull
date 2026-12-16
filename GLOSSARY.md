@@ -41,8 +41,16 @@ Worth it?'s one-line condition, "Worth it if …", naming the interest that woul
 _Avoid_: Caveat, disclaimer
 
 **Taste notes**:
-A few sentences in the user's own words about what makes a Video worth their time, kept on this Mac (Settings › Taste). Shared only with the Default AI they agreed to, and only when it writes Worth it?. Written by hand or drafted in a short chat with the Default AI.
+A few sentences in the user's own words about what makes a Video worth their time, kept on this Mac (Settings › Taste). Shared only with the Default AI they agreed to, and only when it writes Worth it? or reviews their Replies. Written by hand, drafted in a short chat with the Default AI, or changed by a Suggested change they accept.
 _Avoid_: Profile, preferences, memory
+
+**Reply** (How much was worth it?):
+The user's own answer, under a Video's Worth it?, to "How much was worth it?": **All of it**, **Just parts** or **TL;DR**, with an optional reason (**Add why**). One per Video, kept on this Mac; a new one replaces it. Nothing is ever learned from what the user opens, plays or skips.
+_Avoid_: Rating, vote, feedback event
+
+**Suggested change**:
+One edit to the Taste notes (an addition, a replacement or a deletion, in exact words) that the Default AI suggests after the user reviews a few Replies (**Review 3 replies**, **Ask Claude**). It changes nothing until **Use change**; **Dismiss** leaves the notes. "Nothing to change" is a fine result.
+_Avoid_: Learning, auto-update
 
 **Topic**:
 One stretch of an Episode about a single subject, with a start and end time. The Summary's Topic timeline is the list of them.

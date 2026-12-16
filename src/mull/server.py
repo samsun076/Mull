@@ -190,6 +190,21 @@ class TasteRestore(BaseModel):
     at: str
 
 
+class TasteAnswer(BaseModel):
+    """How much was worth it? for one Video: all (All of it), parts (Just parts) or tldr (TL;DR), and why (Add why)."""
+    answer: Literal["all", "parts", "tldr"]
+    why: str | None = None
+
+
+class TasteReview(BaseModel):
+    ai: str | None = None  # the AI named on screen (Ask Claude), which must still be the Default AI
+    videos: list[str]  # the replies picked for review (any removed are left out)
+
+
+class TasteDecision(BaseModel):
+    use: bool  # Use change, or Dismiss
+
+
 class RecheckStart(BaseModel):
     ai: str | None = None  # the AI named in the confirm, which must still be the Default AI
     retry: bool = False  # only the Videos that couldn't be re-checked last time
@@ -813,11 +828,20 @@ def create_app(
         name = AI_NAMES.get(id, id)
         if given.ai != id:  # the screen is behind a switch: the reply must not go to an AI the user didn't see
             raise HTTPException(409, f"The Default AI is now {name}. Your reply wasn't sent.")
-        cwd = room / "taste"  # an empty folder: nothing of the library is near
+        reply = ask_about_taste(id, taste.TALK_INSTRUCTIONS, taste.talk_text(turns, given.review), taste.TALK_SECONDS)
+        try:
+            return taste.talk_reply(reply, write)
+        except taste.BadTalk:
+            raise HTTPException(502, f"{name}'s answer didn't come out right.")
+
+    def ask_about_taste(id: str, instructions: str, text: str, seconds: float) -> str:
+        """One one-shot question about Taste to `id` (fresh, no tools, in an empty folder: nothing of the library is
+        near). Its answer's text, or an HTTPException in words to show."""
+        name = AI_NAMES.get(id, id)
+        cwd = room / "taste"
         cwd.mkdir(parents=True, exist_ok=True)
         try:
-            reply = engines[id].ask_once(cwd, taste.TALK_INSTRUCTIONS, taste.talk_text(turns, given.review),
-                                         threading.Event(), taste.TALK_SECONDS, model=model(id))
+            reply = engines[id].ask_once(cwd, instructions, text, threading.Event(), seconds, model=model(id))
         except claude_cli.HelperFailed as failed:
             raise HTTPException(502, f"{name} stopped: {failed}")
         if reply.problem == "signed_out":
@@ -826,10 +850,58 @@ def create_app(
             raise HTTPException(429, f"{name} hit its usage limit.")
         if reply.error or reply.stopped:
             raise HTTPException(502, reply.error or f"{name} took too long to answer.")
+        return reply.text
+
+    @app.put("/api/taste/answers/{video}")
+    def answer_worth_it(video: str, given: TasteAnswer) -> dict:
+        """How much was worth it?: the user's answer for this Video, kept on this Mac (a new one replaces the old).
+        Nothing is sent anywhere."""
+        found = library().find(video)
+        if not found:
+            raise HTTPException(404, "No such Video")
+        taste.answer(settings_dir, video, found[1].get("title") or "", given.answer, given.why)
+        return taste_view()
+
+    @app.delete("/api/taste/answers/{video}")
+    def undo_answer(video: str) -> dict:
+        """Undo: the answer goes; `restore` offers the notes from before a change it fed, if the user accepted one."""
+        restore = taste.unanswer(settings_dir, video)
+        return taste_view() | {"restore": restore}
+
+    @app.post("/api/taste/review")
+    def review_taste(given: TasteReview) -> dict:
+        """Ask Claude/Codex: the replies picked and the current notes (never a Transcript) go to the AI named on
+        screen, only if the notes are shared with it, for at most one suggested edit (kept until Use change or
+        Dismiss) or nothing to change."""
+        id = ai.id()
+        if not id:
+            raise HTTPException(409, "No AI is set up.")
+        if given.ai != id:
+            raise HTTPException(409, f"The Default AI is now {AI_NAMES.get(id, id)}. Nothing was sent.")
         try:
-            return taste.talk_reply(reply.text, write)
-        except taste.BadTalk:
-            raise HTTPException(502, f"{name}'s answer didn't come out right.")
+            notes, revision, chosen = taste.start_review(settings_dir, id, given.videos)
+        except taste.CantReview as refused:
+            raise HTTPException(409, str(refused))
+        reply = ask_about_taste(id, taste.REVIEW_INSTRUCTIONS, taste.review_text(notes, chosen), taste.REVIEW_SECONDS)
+        try:
+            change = taste.suggestion_reply(reply, notes, chosen)
+        except taste.BadSuggestion:
+            raise HTTPException(502, f"{AI_NAMES.get(id, id)}'s answer didn't come out right.")
+        try:
+            taste.finish_review(settings_dir, id, revision, chosen, change)
+        except taste.CantReview as late:
+            raise HTTPException(409, str(late))
+        return taste_view()
+
+    @app.post("/api/taste/suggestion")
+    def decide_suggestion(given: TasteDecision) -> dict:
+        """Use change (the notes change, the old ones go into the history) or Dismiss. Either closes the batch."""
+        try:
+            if not taste.decide(settings_dir, given.use):
+                raise HTTPException(404, "No suggested change")
+        except taste.NotesChanged:
+            raise HTTPException(409, "Your notes changed since this suggestion, so it wasn’t used. Review again.")
+        return taste_view()
 
     @app.post("/api/episodes/{id}/chats", status_code=201)
     def new_chat(id: str, new: NewChat) -> dict:

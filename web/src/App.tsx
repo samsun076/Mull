@@ -30,7 +30,7 @@ export function App() {
       {route.screen === 'hub' ? (
         <Hub key={route.id} id={route.id} already={route.already} moment={route.at === null ? null : route} />
       ) : route.screen === 'settings' ? (
-        <Settings />
+        <Settings review={!!route.review} />
       ) : route.screen === 'setup' ? (
         <Setup />
       ) : route.screen === 'talk' ? (
