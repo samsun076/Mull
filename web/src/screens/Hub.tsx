@@ -249,6 +249,7 @@ export function Hub({
                         <WaitingBox wait={episode.waiting_for_ai} />
                       )}
                       <SummaryView
+                        video={id}
                         summary={summary}
                         player={player}
                         older={older}

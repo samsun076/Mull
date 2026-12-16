@@ -9,6 +9,9 @@ import { Input } from '@/components/ui/input'
 import {
   aiName,
   changeSettings,
+  decideSuggestion,
+  reviewTaste,
+  WORTH_WORDS,
   eraseTaste,
   getRecheck,
   getTaste,
@@ -35,7 +38,7 @@ import {
   type SettingsAI,
   type SettingsChange,
 } from '@/lib/api'
-import { about, size, writtenAt } from '@/lib/format'
+import { about, daysAgo, daysSince, size, writtenAt } from '@/lib/format'
 import { onLive } from '@/lib/live'
 import { openHome, openTalk } from '@/lib/route'
 import { useSignIn } from '@/lib/signin'
@@ -55,7 +58,7 @@ const DOWNLOAD_NOTE =
 const sectionId = (name: string) => `settings-${name.toLowerCase().replace(/ /g, '-')}`
 
 /** Settings (spec §11): one scrolling page with a section list at the left. Every change saves by itself. */
-export function Settings() {
+export function Settings({ review = false }: { review?: boolean }) {
   const [settings, setSettings] = useState<SettingsData | null>(null)
   const [on, setOn] = useState<string>(SECTIONS[0])
   const [aiLanded, setAiLanded] = useState(0) // counts Default AI changes the server has taken
@@ -78,8 +81,11 @@ export function Settings() {
 
   const jump = (name: string) => {
     setOn(name)
-    document.getElementById(sectionId(name))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById(sectionId(name))?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
+  useEffect(() => {
+    if (review) setTimeout(() => jump('Taste')) // from the Hub's Review 3 replies
+  }, [review])
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -118,7 +124,7 @@ export function Settings() {
           </div>
           <Group name="AI">{settings && <AISection settings={settings} change={change} />}</Group>
           <Group name="Taste">
-            <TasteSection aiLanded={aiLanded} onReviewPrompt={() => jump('Summary prompt')} />
+            <TasteSection aiLanded={aiLanded} review={review} onReviewPrompt={() => jump('Summary prompt')} />
           </Group>
           <Group name="Transcript">{settings && <TranscriptSection settings={settings} change={change} />}</Group>
           <Group name="Summary prompt">
@@ -484,7 +490,7 @@ const NOTES_SAVE_MS = 700 // the Taste notes save this long after the last key, 
  * on the switch (Pause stops sharing; a new Default AI pauses it until they agree again), **Talk to … again**, the
  * dated history with **Restore**, and **Erase taste data** after one confirm. Notes stay on this Mac.
  */
-function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReviewPrompt: () => void }) {
+function TasteSection({ aiLanded, review, onReviewPrompt }: { aiLanded: number; review: boolean; onReviewPrompt: () => void }) {
   const [taste, setTaste] = useState<Taste | null>(null)
   const [notes, setNotes] = useState('')
   const [erasing, setErasing] = useState(false)
@@ -595,6 +601,10 @@ function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReview
         )}
       </div>
       <RecheckRow taste={taste} />
+      <RepliesRow taste={taste} review={review} beforeAsk={save} onTaste={(now) => {
+        setTaste(now)
+        if (unsaved.current === null) setNotes(now.notes)
+      }} />
       {taste.history.length > 0 && (
         <div className="border-t px-row-x py-row-y">
           <b className="mb-meta-gap block font-semibold">Earlier versions</b>
@@ -602,7 +612,10 @@ function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReview
             {taste.history.map((version) => (
               <li key={version.at}>
                 <div className="flex flex-wrap items-center justify-between gap-note-gap">
-                  <small className="text-settings-small text-muted-foreground">{writtenAt(version.at)}</small>
+                  <small className="text-settings-small text-muted-foreground">
+                    {writtenAt(version.at)}
+                    {version.from?.length ? ' · Before a suggested change' : ''}
+                  </small>
                   <Button size="sm" variant="ghost" aria-label={`Restore the version from ${writtenAt(version.at)}`}
                     onClick={async () => {
                       unsaved.current = null
@@ -626,7 +639,7 @@ function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReview
       )}
       <Row
         title="Privacy and deletion"
-        small="Notes go only to the AI named above, only when it writes Worth it?, never into Chat or the rest of the Summary. Nothing is learned from what you open or play. Erasing removes your notes and their history; existing Summaries, and what was already sent to your AI, stay."
+        small="Notes go only to the AI named above, when it writes Worth it? or when you ask it to review your replies, never into Chat or the rest of the Summary. Nothing is learned from what you open or play. Erasing removes your notes, their history, your replies and any suggested change; existing Summaries, and what was already sent to your AI, stay."
       >
         {erasing ? (
           <div className="flex gap-button-gap">
@@ -660,6 +673,152 @@ function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReview
 }
 
 const videos = (n: number) => (n === 1 ? '1 Video' : `${n} Videos`)
+const replies = (n: number) => (n === 1 ? '1 reply' : `${n} replies`)
+
+/**
+ * Recent feedback (ticket 51), in Settings › Taste: the user's How much was worth it? answers. **Review N replies**
+ * shows exactly what would be sent (titles, answers, reasons, how long ago), lets them remove any, and **Ask
+ * Claude/Codex** sends those and the notes (never a Transcript), only while the notes are shared with that AI. Its
+ * one suggested edit shows the exact words and the replies behind it, and changes nothing until **Use change**
+ * (**Dismiss** leaves the notes). `review`: open the review at once (the Hub's Review 3 replies).
+ */
+function RepliesRow({ taste, review, beforeAsk, onTaste }: {
+  taste: Taste
+  review: boolean
+  beforeAsk: () => Promise<void>
+  onTaste: (now: Taste) => void
+}) {
+  const [reviewing, setReviewing] = useState(review)
+  const [removed, setRemoved] = useState<string[]>([])
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [said, setSaid] = useState<string | null>(null)
+  const ai = taste.ai ? aiName(taste.ai) : 'the AI'
+  const canAsk = !!taste.ai && taste.shared_with === taste.ai
+  const picked = taste.review.filter((a) => !removed.includes(a.video))
+  const suggestion = taste.suggestion
+
+  const ask = async () => {
+    setAsking(true)
+    setError(null)
+    await beforeAsk() // what was just typed goes too
+    const now = await reviewTaste(taste.ai, picked.map((a) => a.video))
+    setAsking(false)
+    if ('error' in now) return setError(now.error)
+    onTaste(now)
+    setReviewing(false)
+    setRemoved([])
+    if (!now.suggestion) setSaid('Nothing to change. Your notes already fit these replies.')
+  }
+  const decide = async (use: boolean) => {
+    setError(null)
+    const now = await decideSuggestion(use)
+    if ('error' in now) {
+      setError(now.error)
+      const fresh = await getTaste()
+      if (fresh) onTaste(fresh)
+      return
+    }
+    onTaste(now)
+    setSaid(use ? 'Change used. Earlier versions has your notes from before it.' : 'Suggestion dismissed. Your notes stayed the same.')
+  }
+
+  const problem = error && <p role="alert" className="text-settings-small text-destructive">{error}</p>
+
+  if (suggestion)
+    return (
+      <div role="group" aria-label="Suggested change" className="flex flex-col gap-meta-gap border-t px-row-x py-row-y">
+        <b className="font-semibold">Suggested change</b>
+        {suggestion.old && (
+          <p className="rounded-md bg-change-old px-prompt-x py-meta-gap text-ui line-through">− {suggestion.old}</p>
+        )}
+        {suggestion.new && (
+          <p className="rounded-md bg-change-new px-prompt-x py-meta-gap text-ui">
+            <span className="text-change-new-foreground">+</span> {suggestion.new}
+          </p>
+        )}
+        {suggestion.why && <small className="text-settings-small text-muted-foreground">{suggestion.why}</small>}
+        <small className="text-settings-small text-muted-foreground">From: {suggestion.titles.join(', ')}</small>
+        {problem}
+        <div className="flex gap-button-gap">
+          <Button size="sm" onClick={() => void decide(true)} className="h-small-button-height px-small-button-x">
+            Use change
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => void decide(false)} className="h-small-button-height px-small-button-x">
+            Dismiss
+          </Button>
+        </div>
+      </div>
+    )
+
+  if (reviewing && taste.review.length > 0)
+    return (
+      <div role="group" aria-label="Review replies" className="flex flex-col gap-meta-gap border-t px-row-x py-row-y">
+        <b className="font-semibold">Review {replies(picked.length)}</b>
+        <ul className="flex flex-col divide-y">
+          {picked.map((a) => (
+            <li key={a.video} className="flex items-start justify-between gap-note-gap py-meta-gap">
+              <div className="min-w-0 text-ui">
+                <span>{a.title} · {WORTH_WORDS[a.answer]}</span>
+                {a.why && <span className="block">“{a.why}”</span>}
+                <small className="block text-settings-small text-muted-foreground">{daysAgo(a.days)}</small>
+              </div>
+              <Button size="sm" variant="ghost" aria-label={`Remove ${a.title}`}
+                onClick={() => setRemoved((now) => [...now, a.video])}
+                className="h-small-button-height shrink-0 px-small-button-x">
+                Remove
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <small className="text-settings-small text-muted-foreground">
+          {canAsk
+            ? `${ai} will see these replies and your notes to suggest an edit. Never a Transcript.`
+            : `Turn on Personalize Worth it? to share your notes with ${ai} first.`}
+        </small>
+        {problem}
+        <div className="flex items-center gap-button-gap">
+          <Button size="sm" disabled={!canAsk || asking || picked.length === 0} onClick={() => void ask()}
+            className="h-small-button-height px-small-button-x">
+            {`Ask ${ai}`}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => {
+            setReviewing(false)
+            setRemoved([])
+            setError(null)
+          }} className="h-small-button-height px-small-button-x">
+            Cancel
+          </Button>
+          {asking && <small className="text-settings-small text-muted-foreground">Asking {ai}…</small>}
+        </div>
+      </div>
+    )
+
+  return (
+    <Row
+      title="Recent feedback"
+      small={
+        said ??
+        (taste.answers.length
+          ? taste.answers.slice(0, 3).map((a) => (
+              <span key={a.video} className="block">
+                {a.title} · {WORTH_WORDS[a.answer]} · {daysAgo(daysSince(a.at))}
+              </span>
+            ))
+          : 'Answer How much was worth it? under a Video’s Worth it?. Nothing is learned from what you open or play.')
+      }
+    >
+      {taste.review.length > 0 && (
+        <Button size="sm" variant="ghost" onClick={() => {
+          setSaid(null)
+          setReviewing(true)
+        }} className="h-small-button-height shrink-0 bg-card2 px-small-button-x">
+          Review {replies(taste.review.length)}
+        </Button>
+      )}
+    </Row>
+  )
+}
 
 /**
  * Re-check all stamps with my taste (ticket 52), in Settings › Taste: shown while the notes are shared with the

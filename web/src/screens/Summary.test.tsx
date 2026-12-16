@@ -67,7 +67,9 @@ let summary: Summary | null
 let early: Summary['worth_it'] // Worth it?, written before the rest of the first Summary
 let asked: string[]
 let taste: Taste
-const noTaste: Taste = { notes: '', revision: null, ai: 'claude', shared_with: null, sharing: false, history: [], old_prompt: false }
+let bodies: { url: string; method: string; body: unknown }[] // what the web app sent to Taste's answers
+let restore: { at: string; text: string } | null // an Undo's offer: the notes from before a change it fed
+const noTaste: Taste = { notes: '', revision: null, ai: 'claude', shared_with: null, sharing: false, history: [], old_prompt: false, answers: [], review: [], offer_review: false, suggestion: null }
 const sharing: Taste = { ...noTaste, notes: 'I build AI tools.', revision: 'rev-2', shared_with: 'claude', sharing: true }
 
 beforeEach(() => {
@@ -76,6 +78,8 @@ beforeEach(() => {
   early = null
   asked = []
   taste = noTaste
+  bodies = []
+  restore = null
   FakePlayer.made = []
   vi.stubGlobal('YT', FakeYT)
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -84,6 +88,14 @@ beforeEach(() => {
       new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     if (url === '/api/problems') return reply({ problems: [] })
     if (url === '/api/taste') return reply(taste)
+    if (url === `/api/taste/answers/${episode.id}` || url === '/api/taste/restore') {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined
+      bodies.push({ url, method: init?.method ?? 'GET', body })
+      if (url === '/api/taste/restore') return reply((taste = { ...taste, notes: restore!.text }))
+      if (init?.method === 'DELETE') return reply({ ...(taste = { ...taste, answers: [] }), restore })
+      const answer = { video: episode.id, title: episode.title, answer: body.answer, why: body.why, at: '2026-12-16T10:00:00+00:00' }
+      return reply((taste = { ...taste, answers: [answer] }))
+    }
     if (url === `/api/episodes/${episode.id}`) return reply({ episode, youtube })
     if (url === `/api/episodes/${episode.id}/summary`) return reply({ summary, worth_it: early, older: summary ? [older] : [] })
     if (url === `/api/episodes/${episode.id}/summary/rewrite`) {
@@ -408,4 +420,67 @@ test('the Summary tab fetches Worth it? as soon as the card says it is written',
   await act(async () => FakeSource.emit('episode', episode))
 
   expect(await screen.findByRole('region', { name: 'Worth it?' })).toBeInTheDocument()
+})
+
+// ── How much was worth it? (ticket 51) ──
+
+test('How much was worth it?: one tap keeps the answer on this Mac, Add why saves a reason, Undo removes it', async () => {
+  render(<App />)
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+  expect(await within(worth).findByText('How much was worth it?')).toBeInTheDocument()
+
+  fireEvent.click(within(worth).getByRole('button', { name: 'Just parts' }))
+  await vi.waitFor(() => expect(bodies).toContainEqual({
+    url: `/api/taste/answers/${ready.id}`, method: 'PUT', body: { answer: 'parts', why: null } }))
+  expect(await within(worth).findByText('Saved on this Mac. Your notes haven’t changed.')).toBeInTheDocument()
+
+  fireEvent.click(within(worth).getByRole('button', { name: 'Add why' }))
+  const why = within(worth).getByRole('textbox', { name: 'Why?' })
+  fireEvent.change(why, { target: { value: 'Only the middle was new to me.' } })
+  fireEvent.blur(why)
+  await vi.waitFor(() => expect(bodies).toContainEqual({
+    url: `/api/taste/answers/${ready.id}`, method: 'PUT', body: { answer: 'parts', why: 'Only the middle was new to me.' } }))
+
+  fireEvent.click(within(worth).getByRole('button', { name: 'Undo' }))
+  await vi.waitFor(() => expect(bodies.at(-1)).toEqual({ url: `/api/taste/answers/${ready.id}`, method: 'DELETE', body: undefined }))
+  expect(await within(worth).findByRole('button', { name: 'All of it' })).toBeInTheDocument()
+})
+
+test('a new tap replaces the answer', async () => {
+  render(<App />)
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+  fireEvent.click(await within(worth).findByRole('button', { name: 'TL;DR' }))
+  await within(worth).findByText('Saved on this Mac. Your notes haven’t changed.')
+
+  fireEvent.click(within(worth).getByRole('button', { name: 'Change answer' }))
+  fireEvent.click(within(worth).getByRole('button', { name: 'All of it' }))
+
+  await vi.waitFor(() => expect(bodies.at(-1)!.body).toEqual({ answer: 'all', why: null }))
+})
+
+test('after 3 answers from different Videos, Review 3 replies opens the review in Settings › Taste', async () => {
+  const three = ['a', 'b', 'c'].map((video) => ({ video, title: video, answer: 'parts' as const, why: null, at: '2026-12-16T10:00:00+00:00', days: 0 }))
+  taste = { ...sharing, answers: [{ ...three[0], video: ready.id }], review: three, offer_review: true }
+  render(<App />)
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+
+  fireEvent.click(await within(worth).findByRole('link', { name: 'Review 3 replies' }))
+
+  expect(location.hash).toBe('#/settings/review')
+})
+
+test('Undo of an answer that fed an accepted change offers to restore the notes from before it', async () => {
+  taste = { ...sharing, notes: 'I build AI tools.\n\nGive me the debugging steps.',
+    answers: [{ video: ready.id, title: ready.title, answer: 'parts', why: null, at: '2026-12-16T10:00:00+00:00' }] }
+  restore = { at: '2026-12-16T11:00:00+00:00', text: 'I build AI tools.' }
+  render(<App />)
+  const worth = await screen.findByRole('region', { name: 'Worth it?' })
+
+  fireEvent.click(await within(worth).findByRole('button', { name: 'Undo' }))
+
+  const offer = await within(worth).findByRole('group', { name: 'Restore your notes?' })
+  expect(offer).toHaveTextContent('I build AI tools.')
+  fireEvent.click(within(offer).getByRole('button', { name: 'Restore' }))
+  await vi.waitFor(() => expect(bodies.at(-1)).toEqual({ url: '/api/taste/restore', method: 'POST', body: { at: restore!.at } }))
+  expect(await within(worth).findByText('Your notes from before that change are back.')).toBeInTheDocument()
 })

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
-import type { Recheck, Taste, TalkTurn } from '../lib/api'
+import type { Recheck, Suggestion, Taste, TalkTurn } from '../lib/api'
 import { FakeSource } from '../test-fakes'
 
 /** Stands in for the server (the network edge): Taste, the onboarding chat's AI, Setup and Settings. `talks` is
@@ -16,6 +16,7 @@ let signedIn: boolean
 let defaultAi: string | null // null: the settings endpoint isn't there
 let settingsGate: Promise<void> | null // a Default AI change lands on the server only once this resolves
 let recheck: Recheck // Re-check all stamps: the run, and how many Videos a new one would re-check
+let suggestion: Suggestion | null // what the AI suggests on the next Ask
 
 const settingsWith = (ai: string) => ({
   default_ai: ai,
@@ -26,7 +27,7 @@ const settingsWith = (ai: string) => ({
   look: 'system', light_style: 'mist', episode_folder: '/tmp/Mull', episodes: 0, version: '0.1.0', move_problem: null,
 })
 
-const empty: Taste = { notes: '', revision: null, ai: 'claude', shared_with: null, sharing: false, history: [], old_prompt: false }
+const empty: Taste = { notes: '', revision: null, ai: 'claude', shared_with: null, sharing: false, history: [], old_prompt: false, answers: [], review: [], offer_review: false, suggestion: null }
 
 beforeEach(() => {
   taste = empty
@@ -37,6 +38,7 @@ beforeEach(() => {
   signedIn = true
   defaultAi = null
   settingsGate = null
+  suggestion = null
   recheck = { stale: 42, state: 'idle', ai: null, total: 0, done: 0, checked: 0, failed: [], why: null }
   location.hash = ''
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
@@ -77,6 +79,19 @@ beforeEach(() => {
       if (body.ai !== taste.ai) return reply(409, { detail: 'The Default AI is now someone else. Nothing was sent.' })
       recheck = { ...recheck, state: 'running', ai: body.ai, total: body.retry ? recheck.failed.length : recheck.stale, done: 0, checked: 0, failed: [] }
       return reply(200, recheck)
+    }
+    if (url === '/api/taste/review') {
+      if (body.ai !== taste.ai || taste.shared_with !== taste.ai) return otherAi()
+      const left = taste.review.filter((a) => !body.videos.includes(a.video))
+      taste = suggestion ? { ...taste, suggestion } : { ...taste, review: left, offer_review: false }
+      return reply(200, taste)
+    }
+    if (url === '/api/taste/suggestion') {
+      const s = taste.suggestion!
+      const notes = body.use ? `${taste.notes}\n\n${s.new}` : taste.notes
+      taste = { ...taste, notes, suggestion: null, review: [], offer_review: false,
+        history: body.use ? [{ at: 'now', text: taste.notes, from: s.from }, ...taste.history] : taste.history }
+      return reply(200, taste)
     }
     if (url === '/api/taste/recheck/stop') return reply(200, (recheck = { ...recheck, state: 'stopping' }))
     if (url === '/api/taste/recheck') return reply(200, recheck)
@@ -420,4 +435,92 @@ test('Settings › Taste: a run stopped by a Default AI switch says why', async 
 
   expect(await within(section).findByText(/Stopped because the Default AI is now Codex\. Re-checked 3 of 42\./)).toBeInTheDocument()
   expect(within(section).queryByRole('button', { name: 'Re-check all stamps with my taste' })).not.toBeInTheDocument()
+})
+
+// ── Review replies and one suggested edit (ticket 51) ──
+
+const reply = (video: string, title: string, answer: 'all' | 'parts' | 'tldr', why: string | null, days: number) =>
+  ({ video, title, answer, why, at: `2026-12-${16 - days}T10:00:00+00:00`, days })
+const REPLIES = [
+  reply('v1', 'DHH · The future of programming', 'parts', null, 0),
+  reply('v2', 'Building OpenClaw', 'all', 'I liked the long debugging story.', 4),
+  reply('v3', 'Fixing a slow app', 'parts', 'Show me how they debugged it.', 12),
+]
+const SUGGESTED: Suggestion = {
+  kind: 'add', old: null, new: 'Give me the debugging steps even if they take a while.',
+  why: 'You mentioned debugging in two of your last three replies.', from: ['v2', 'v3'],
+  titles: ['Building OpenClaw', 'Fixing a slow app'], at: '2026-12-16T10:00:00+00:00',
+}
+const withReplies = (): Taste => ({
+  ...empty, notes: 'I build AI tools.', revision: 'r1', shared_with: 'claude', sharing: true,
+  answers: REPLIES.map((a) => ({ video: a.video, title: a.title, answer: a.answer, why: a.why, at: a.at })), review: REPLIES, offer_review: true,
+})
+
+test('Settings › Taste: Review shows exactly what is sent; a removed reply is not sent; the edit applies only on Use change', async () => {
+  taste = withReplies()
+  suggestion = SUGGESTED
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+
+  fireEvent.click(await within(section).findByRole('button', { name: 'Review 3 replies' }))
+  const review = within(section).getByRole('group', { name: 'Review replies' })
+  expect(review).toHaveTextContent('DHH · The future of programming · Just parts')
+  expect(review).toHaveTextContent('Building OpenClaw · All of it')
+  expect(review).toHaveTextContent('“I liked the long debugging story.”')
+  expect(review).toHaveTextContent('4 days ago')
+  expect(review).toHaveTextContent('Claude will see these replies and your notes to suggest an edit. Never a Transcript.')
+
+  fireEvent.click(within(review).getByRole('button', { name: 'Remove DHH · The future of programming' }))
+  fireEvent.click(within(review).getByRole('button', { name: 'Ask Claude' }))
+  await waitFor(() => expect(sent).toContainEqual({ method: 'POST', url: '/api/taste/review', body: { ai: 'claude', videos: ['v2', 'v3'] } }))
+
+  const change = await within(tasteSection()).findByRole('group', { name: 'Suggested change' })
+  expect(change).toHaveTextContent('+ Give me the debugging steps even if they take a while.')
+  expect(change).toHaveTextContent('You mentioned debugging in two of your last three replies.')
+  expect(change).toHaveTextContent('From: Building OpenClaw, Fixing a slow app')
+  expect(within(tasteSection()).getByRole('textbox', { name: 'Taste notes' })).toHaveValue('I build AI tools.') // not yet
+
+  fireEvent.click(within(change).getByRole('button', { name: 'Use change' }))
+  await waitFor(() => expect(sent).toContainEqual({ method: 'POST', url: '/api/taste/suggestion', body: { use: true } }))
+  await waitFor(() => expect(within(tasteSection()).getByRole('textbox', { name: 'Taste notes' })).toHaveValue(
+    'I build AI tools.\n\nGive me the debugging steps even if they take a while.'))
+  expect(within(tasteSection()).getByText(/Before a suggested change/)).toBeInTheDocument() // in the history, with Restore
+})
+
+test('Settings › Taste: Dismiss leaves the notes alone', async () => {
+  taste = { ...withReplies(), suggestion: SUGGESTED }
+  location.hash = '#/settings'
+  render(<App />)
+  const change = await within(await screen.findByRole('region', { name: 'Taste' })).findByRole('group', { name: 'Suggested change' })
+
+  fireEvent.click(within(change).getByRole('button', { name: 'Dismiss' }))
+
+  await waitFor(() => expect(sent).toContainEqual({ method: 'POST', url: '/api/taste/suggestion', body: { use: false } }))
+  expect(await within(tasteSection()).findByText('Suggestion dismissed. Your notes stayed the same.')).toBeInTheDocument()
+  expect(within(tasteSection()).getByRole('textbox', { name: 'Taste notes' })).toHaveValue('I build AI tools.')
+})
+
+test('Settings › Taste: Nothing to change is a fine result', async () => {
+  taste = withReplies()
+  location.hash = '#/settings/review' // from the Hub's Review 3 replies
+  render(<App />)
+  const review = await within(await screen.findByRole('region', { name: 'Taste' })).findByRole('group', { name: 'Review replies' })
+
+  fireEvent.click(within(review).getByRole('button', { name: 'Ask Claude' }))
+
+  expect(await within(tasteSection()).findByText('Nothing to change. Your notes already fit these replies.')).toBeInTheDocument()
+})
+
+test('Settings › Taste: while paused, Review can’t send and says why', async () => {
+  taste = { ...withReplies(), sharing: false, shared_with: null }
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+
+  fireEvent.click(await within(section).findByRole('button', { name: 'Review 3 replies' }))
+
+  const review = within(section).getByRole('group', { name: 'Review replies' })
+  expect(within(review).getByRole('button', { name: 'Ask Claude' })).toBeDisabled()
+  expect(review).toHaveTextContent('Turn on Personalize Worth it? to share your notes with Claude first.')
 })
