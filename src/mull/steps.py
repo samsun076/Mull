@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
-from mull import claude, names, summary
+from mull import claude, names, summary, taste
 from mull.library import writing
 from mull.line import Cancelled, Job, Offline, Step, StepFailed, WaitForAI, WaitForModels
 from mull.speakers import HelperDownloadFailed
@@ -223,14 +223,15 @@ class AI:
         ai = self._ais.get(self._default() or "")
         return ai.id if ai and ai.installed() else None
 
-    def name(self) -> str:
-        """The Default AI's name ("Claude", "Codex"), for messages."""
-        ai = self._ais.get(self._default() or "")
+    def name(self, id: str | None = None) -> str:
+        """The Default AI's name ("Claude", "Codex"), or that AI's, for messages."""
+        ai = self._ais.get(id or self._default() or "")
         return ai.name if ai else "The AI"
 
-    def ask(self, instructions: str, text: str, job: Job, seconds: float) -> claude.Reply:
-        """One question. Raises WaitForAI, Cancelled or claude.HelperFailed."""
-        id = self.id()
+    def ask(self, instructions: str, text: str, job: Job, seconds: float, ai: str | None = None) -> claude.Reply:
+        """One question, to the Default AI, or to `ai` (pinned by a job that must not change AI midway). Raises
+        WaitForAI, Cancelled or claude.HelperFailed."""
+        id = (ai if self._ais.get(ai) and self._ais[ai].installed() else None) if ai else self.id()
         if not id:
             raise WaitForAI("no_ai", "No AI is set up")
         reply = self._ais[id].ask_once(job.folder, instructions, text, job.cancelled, seconds, model=self._model(id))
@@ -349,16 +350,23 @@ class WriteSummary(Step):
         current = summary.load(job.folder)  # the Summary a Rewrite replaces; None for the first one
         worth_it = summary.early(job.folder, current)
         if worth_it is None:
-            worth_it, _ = self._write(instructions, given + summary.WORTH_IT_ASK, job,
-                                      lambda text: summary.checked_worth_it(text, transcript))
+            ai = self._ai.id()  # pinned for the whole job, its retry too: the notes never go to an AI picked midway
+            worth_it, _ = self._write(instructions, lambda: self._worth_it_ask(given, transcript, ai), job, ai)
             with writing():
                 summary.save_early(job.folder, worth_it, current)
             if current is None:  # a Rewrite keeps the current Summary's verdict until the new one is saved
                 job.episode["worth_it"] = summary.brief({"worth_it": worth_it})  # Home's verdict stamp, early
         job.progress(None, WRITING_THE_REST)  # saved, so the stamp and these words show now
-        made, ai = self._write(instructions, given + summary.rest_ask(worth_it, transcript), job,
-                               lambda text: summary.checked(text, transcript, raw, job.episode.get("description") or "",
-                                                            summary.not_ads(transcript), worth_it))
+        try:
+            rest = given + summary.rest_ask(worth_it, transcript)
+            made, ai = self._write(instructions, lambda: (rest, lambda text: summary.checked(
+                text, transcript, raw, job.episode.get("description") or "", summary.not_ads(transcript), worth_it)),
+                job)
+        except summary.NoPartsLeft as none_left:  # the Ad breaks broke the verdict: withhold it; Retry writes it again
+            summary.forget_early(job.folder)
+            if current is None:
+                job.episode["worth_it"] = None
+            raise StepFailed(DIDNT_COME_OUT, PRESS_RETRY, str(none_left)) from None
         made = {"written": datetime.now(UTC).isoformat(timespec="microseconds"), "ai": ai} | made
         with writing():  # names may have changed meanwhile, but not while it is written
             now = json.loads((job.folder / "transcript.json").read_text())
@@ -368,25 +376,37 @@ class WriteSummary(Step):
         job.episode.setdefault("models", {})["summary"] = ai
         job.episode.setdefault("timings", {})["summary"] = round(time.monotonic() - started, 1)
 
-    def _write(self, instructions: str, asked: str, job: Job, check: Callable[[str], dict]) -> tuple[dict, str]:
-        """One AI job: its checked reply and the AI that wrote it. Tried once more without a word if it broke; then
-        StepFailed. WaitForAI and Cancelled go through."""
+    def _worth_it_ask(self, given: str, transcript: dict, ai: str | None) -> tuple[str, Callable[[str], dict]]:
+        """The Worth it? question for one try, and its check. The Taste notes as approved now, only if they are still
+        shared with `ai` (the pinned AI) and it is still the Default AI: a Pause, an Erase or a switch since the last
+        try leaves them out, and then the verdict doesn't claim them. The verdict keeps their revision, never the
+        notes."""
+        notes, revision = (taste.for_summary(self._settings_dir, ai) if ai and ai == self._ai.id() else None) \
+            or (None, None)
+        return given + summary.worth_it_ask(notes), lambda text: summary.checked_worth_it(text, transcript, revision)
+
+    def _write(self, instructions: str, ask: Callable[[], tuple[str, Callable[[str], dict]]], job: Job,
+               ai: str | None = None) -> tuple[dict, str]:
+        """One AI job: its checked reply and the AI that wrote it. `ask()` gives each try's question and its check;
+        `ai` pins the AI for every try (else each asks the Default AI then). Tried once more without a word if it
+        broke; then StepFailed. WaitForAI and Cancelled go through."""
         problems = []
-        ai = self._ai.name()
+        name = self._ai.name(ai)
         message = DIDNT_COME_OUT  # what the last try's trouble says to the user
         for _ in range(2):  # one silent retry
+            asked, check = ask()
             try:
-                reply = self._ai.ask(instructions, asked, job, self._seconds)
+                reply = self._ai.ask(instructions, asked, job, self._seconds, ai)
             except claude.HelperFailed as failed:
                 problems.append(f"The AI stopped: {failed}")
-                message = f"{ai} stopped before the Summary was done."
+                message = f"{name} stopped before the Summary was done."
                 continue
             if reply.problem == "too_big":
-                raise StepFailed(TOO_BIG.format(ai=ai), PICK_ROOMIER, reply.error or "")
+                raise StepFailed(TOO_BIG.format(ai=name), PICK_ROOMIER, reply.error or "")
             if reply.error or reply.stopped:
                 problems.append(reply.error or f"No answer after {self._seconds:g} s.")
-                message = f"{ai} couldn't write the Summary." if reply.error else \
-                    f"{ai} took too long to write the Summary."
+                message = f"{name} couldn't write the Summary." if reply.error else \
+                    f"{name} took too long to write the Summary."
                 continue
             try:
                 return check(reply.text), reply.ai

@@ -322,8 +322,19 @@ export async function nameSpeakers(
 /** A ▶ link in the Summary: the Transcript line's start, its Speaker (id, and name as it is now) and a short quote. */
 export type SummaryLink = { text: string; time: number; speaker_id: string; speaker: string; quote: string }
 
-/** What Home shows of Worth it?: the verdict, the TL;DR (on hover) and where the Best part starts (seconds), if any. */
-export type Brief = { verdict: Verdict; tldr: string[]; best_at?: number | null }
+/** What Home shows of Worth it?: the verdict, the TL;DR, reason and "Worth it if…" (on hover), where the first part
+ * starts (seconds), if any, how many parts and their total seconds (added up by Mull), and whether it is For you
+ * (approved Taste notes shaped it). A card saved before parts had only the first four. */
+export type Brief = {
+  verdict: Verdict
+  tldr: string[]
+  best_at?: number | null
+  parts?: number
+  total?: number
+  reason?: string | null
+  if?: string | null
+  for_you?: boolean
+}
 
 /** TL;DR is enough · Watch the best part · Worth the full watch. */
 export type Verdict = 'tldr' | 'best_part' | 'full'
@@ -333,11 +344,22 @@ export type WorthIt = {
   /** 1–3 short lines: what you'd know if you watched it all. */
   tldr: string[]
   for: string
-  /** The one stretch most worth watching (seconds), or null if none stands out. */
-  best_part: { start: number; end: number; why: string | null } | null
+  /** 1–3 stretches worth watching (seconds), in order: some for "Watch the best part", maybe some for the full
+   * watch, none for the TL;DR. An older Summary's one Best part reads as one. */
+  parts: Part[]
   verdict: Verdict
   reason: string
+  /** "Worth it if …": what would make it worth (more of) your time. Null when the notes matched. */
+  if: string | null
+  /** How the Taste notes fit this Video (no notes: unknown). */
+  fit: 'matched' | 'mixed' | 'unknown'
+  /** The Taste notes' revision it was written with, or null (none shared, or written before Taste). */
+  taste: string | null
+  /** Approved Taste notes shaped it (fit matched or mixed). */
+  for_you: boolean
 }
+
+export type Part = { start: number; end: number; why: string | null }
 
 /** An Episode's Summary (see docs/api.md, Summary): the 7 parts. */
 export type Summary = {
@@ -571,4 +593,50 @@ export async function startUpdate(whenDone = false): Promise<UpdateState | { ref
   const body = await response.json().catch(() => ({}))
   if (response.status === 409) return { refused: String(body.detail) }
   return response.ok ? body : null
+}
+
+/** Taste (Settings › Taste): the user's notes on what makes a Video worth their time, kept on this Mac. `ai`: the
+ * Default AI, the one they would go to; `shared_with`: the AI the user agreed to share them with; `sharing`: they go
+ * with the next Worth it? (shared with the Default AI, and not empty). `revision` changes with the text.
+ * `old_prompt`: the user's own Summary prompt still says most videos don't need a full watch. */
+export type Taste = {
+  notes: string
+  revision: string | null
+  ai: string | null
+  shared_with: string | null
+  sharing: boolean
+  history: { at: string; text: string }[]
+  old_prompt: boolean
+}
+
+async function tasteCall(url: string, method: string, body?: unknown): Promise<Taste | null> {
+  const response = await fetch(url, { method, ...(body === undefined ? {} : json(body)) }).catch(() => null)
+  const got = response?.ok ? await response.json().catch(() => null) : null
+  return got && typeof got.notes === 'string' && Array.isArray(got.history) ? got : null
+}
+
+export const getTaste = () => tasteCall('/api/taste', 'GET')
+/** Save the notes (autosave), and with `share` also share them with `ai`, the AI named on screen (Use these notes).
+ * null when that isn't the Default AI any more (the screen is behind a switch): nothing is saved. */
+export const saveTaste = (notes: string, share = false, ai?: string | null) =>
+  tasteCall('/api/taste/notes', 'PUT', share ? { notes, share, ai } : { notes, share })
+/** Share the notes with `ai`, the AI named on screen, or Pause. null when that isn't the Default AI any more. */
+export const shareTaste = (share: boolean, ai?: string | null) =>
+  tasteCall('/api/taste', 'PATCH', share ? { share, ai } : { share })
+export const restoreTaste = (at: string) => tasteCall('/api/taste/restore', 'POST', { at })
+export const eraseTaste = () => tasteCall('/api/taste', 'DELETE')
+
+/** One turn of the onboarding chat: a question and the answer (null: skipped). */
+export type TalkTurn = { question: string; answer: string | null }
+
+/** The next turn of the onboarding chat with the Default AI: its next question, or the draft notes (`review`: write
+ * them now). `error`: it didn't work, in words to show (the conversation is kept, for Retry). */
+export async function talk(
+  turns: TalkTurn[],
+  review = false,
+): Promise<{ question: string } | { notes: string } | { error: string }> {
+  const response = await fetch('/api/taste/talk', { method: 'POST', ...json({ turns, review }) }).catch(() => null)
+  if (!response) return { error: 'Mull didn’t answer.' }
+  const got = await response.json().catch(() => ({}))
+  return response.ok ? got : { error: typeof got.detail === 'string' ? got.detail : 'That didn’t work.' }
 }

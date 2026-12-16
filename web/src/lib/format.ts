@@ -127,3 +127,14 @@ export function whenDay(iso: string, now = new Date()): string {
 export function openedText(opened: string | null | undefined): string {
   return opened ? `Opened ${whenDay(opened)}` : 'Not opened yet'
 }
+
+/** How long Worth it?'s parts take in all, as Home's stamp and the Hub say it: "23 min", or "45 s" under a minute. */
+export function partsLength(seconds: number): string {
+  return seconds < 60 ? `${Math.max(1, Math.round(seconds))} s` : `${Math.round(seconds / 60)} min`
+}
+
+/** "Worth it if …" split for showing: the lead in bold ("Worth it in full if") and the rest. */
+export function worthIf(text: string): [string, string] {
+  const at = text.indexOf(' if ')
+  return at < 0 ? ['', text] : [text.slice(0, at + 3), text.slice(at + 4)]
+}

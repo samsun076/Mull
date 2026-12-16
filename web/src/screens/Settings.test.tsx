@@ -92,7 +92,7 @@ test('the gear on Home opens one Settings page with a section list', async () =>
   await openSettings()
   const list = screen.getByRole('navigation', { name: 'Settings sections' })
   expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(
-    ['AI', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About'],
+    ['AI', 'Taste', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About'],
   )
   for (const name of ['AI', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About']) {
     expect(screen.getByRole('heading', { name, level: 2 })).toBeInTheDocument()

@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from mull import claude as claude_cli
 from mull import codex as codex_cli
 from mull import settings
-from mull import names, speakers, summary
+from mull import names, speakers, summary, taste
 from mull import speech as speech_slot
 from mull import sponsorblock as sponsorblock_api
 from mull.chats import AI_NAMES, FRESH_AT, IDLE_SECONDS, Chats, Locked, NotAnswer, NotFound
@@ -172,6 +172,31 @@ class EpisodeFolder(BaseModel):
 
 class SummaryPrompt(BaseModel):
     prompt: str
+
+
+class TasteNotes(BaseModel):
+    notes: str
+    share: bool = False  # Use these notes: also share them with the Default AI
+    ai: str | None = None  # with share: the AI named on screen, which must still be the Default AI
+
+
+class TasteShare(BaseModel):
+    share: bool
+    ai: str | None = None  # with share: the AI named on screen, which must still be the Default AI
+
+
+class TasteRestore(BaseModel):
+    at: str
+
+
+class TalkTurn(BaseModel):
+    question: str
+    answer: str | None = None  # None: skipped
+
+
+class Talk(BaseModel):
+    turns: list[TalkTurn] = []
+    review: bool = False  # Review notes: write the draft now
 
 
 class NewEpisode(BaseModel):
@@ -352,7 +377,7 @@ def create_app(
         saved = settings.read(settings_dir)
         if saved.get("transcript_quality") == "best" and not saved.get("best_model_ready"):
             best.download()  # stopped mid-download: carry on
-        summary.fill_best_at(library())  # cards from before Home showed the Best part's time (no AI)
+        summary.fill_briefs(library())  # cards from before Home showed the parts' total (no AI)
         if steps:
             line.start(first=updates.daily)
         yield
@@ -491,7 +516,8 @@ def create_app(
             raise HTTPException(404, "No such Video")
         made = summary.load(found[0])
         if not made:  # Worth it? may be written already, while the rest of the first Summary is
-            return {"summary": None, "worth_it": summary.early(found[0], None), "older": []}
+            early = summary.early(found[0], None)
+            return {"summary": None, "worth_it": summary.worth_it_shown(early) if early else None, "older": []}
         transcript = json.loads((found[0] / "transcript.json").read_text())
         return {"summary": summary.shown(made, transcript), "worth_it": None, "older": summary.older(found[0])}
 
@@ -694,6 +720,79 @@ def create_app(
     @app.delete("/api/settings/summary-prompt")
     def reset_summary_prompt() -> dict:
         return summary.save_prompt(settings_dir, "")
+
+    def taste_view() -> dict:
+        return taste.view(settings_dir, ais()[1]) | {"old_prompt": taste.old_prompt(summary.prompt(settings_dir))}
+
+    @app.get("/api/taste")
+    def get_taste() -> dict:
+        return taste_view()
+
+    def agreed_ai(share: bool, named: str | None) -> str | None:
+        """The AI the user agreed to share the notes with: the one named on screen, only if it is still the Default AI
+        (the screen may be behind a switch). None: not sharing. 409 otherwise, and nothing changes."""
+        if not share:
+            return None
+        default = ais()[1]
+        if not default:
+            raise HTTPException(409, "No AI is set up")
+        if named != default:
+            raise HTTPException(409, f"The Default AI is now {settings.AIS.get(default, default)}. Nothing was shared.")
+        return default
+
+    @app.put("/api/taste/notes")
+    def put_taste_notes(given: TasteNotes) -> dict:
+        taste.save_notes(settings_dir, given.notes, share_with=agreed_ai(given.share, given.ai))
+        return taste_view()
+
+    @app.patch("/api/taste")
+    def share_taste(given: TasteShare) -> dict:
+        """Share the notes with the AI named on screen (if it is still the Default AI), or Pause."""
+        taste.share(settings_dir, agreed_ai(given.share, given.ai))
+        return taste_view()
+
+    @app.post("/api/taste/restore")
+    def restore_taste(given: TasteRestore) -> dict:
+        if not taste.restore(settings_dir, given.at):
+            raise HTTPException(404, "No such version")
+        return taste_view()
+
+    @app.delete("/api/taste")
+    def erase_taste() -> dict:
+        taste.erase(settings_dir)
+        return taste_view()
+
+    @app.post("/api/taste/talk")
+    def taste_talk(given: Talk) -> dict:
+        """One turn of the onboarding chat with the Default AI: the next question, or the draft notes. Only this
+        conversation goes to the AI; nothing is saved."""
+        turns = [turn.model_dump() for turn in given.turns]
+        if not turns:
+            return {"question": taste.FIRST_QUESTION}
+        write = taste.must_write(turns, given.review)
+        if write and not any((turn["answer"] or "").strip() for turn in turns):
+            return {"notes": ""}  # every question skipped: they write their own
+        id = ai.id()
+        if not id:
+            raise HTTPException(409, "No AI is set up.")
+        name = AI_NAMES.get(id, id)
+        cwd = room / "taste"  # an empty folder: nothing of the library is near
+        cwd.mkdir(parents=True, exist_ok=True)
+        try:
+            reply = engines[id].ask_once(cwd, taste.TALK_INSTRUCTIONS, taste.talk_text(turns, given.review),
+                                         threading.Event(), taste.TALK_SECONDS, model=model(id))
+        except claude_cli.HelperFailed as failed:
+            raise HTTPException(502, f"{name} stopped: {failed}")
+        if reply.problem == "signed_out":
+            raise HTTPException(409, f"{name} isn't signed in.")
+        if reply.problem == "usage_limit":
+            raise HTTPException(429, f"{name} hit its usage limit.")
+        if reply.error or reply.stopped:
+            raise HTTPException(502, reply.error or f"{name} took too long to answer.")
+        try:
+            return taste.talk_reply(reply.text, write)
+        except taste.BadTalk:
+            raise HTTPException(502, f"{name}'s answer didn't come out right.")
 
     @app.post("/api/episodes/{id}/chats", status_code=201)
     def new_chat(id: str, new: NewChat) -> dict:

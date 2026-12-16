@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Download, FolderOpen, Power, RotateCcw } from 'lucide-react'
+import { ArrowLeft, Check, Download, FolderOpen, MessageCircle, Power, RotateCcw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { CopyButton } from '@/components/ChatPane'
 import { ErrorDetails } from '@/components/ErrorDetails'
@@ -7,7 +7,14 @@ import { Logo } from '@/components/TopBar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
+  aiName,
   changeSettings,
+  eraseTaste,
+  getTaste,
+  restoreTaste,
+  saveTaste,
+  shareTaste,
+  type Taste,
   getSettings,
   getSummaryPrompt,
   moveEpisodeFolder,
@@ -24,15 +31,15 @@ import {
   type SettingsAI,
   type SettingsChange,
 } from '@/lib/api'
-import { about, size } from '@/lib/format'
+import { about, size, writtenAt } from '@/lib/format'
 import { onLive } from '@/lib/live'
-import { openHome } from '@/lib/route'
+import { openHome, openTalk } from '@/lib/route'
 import { useSignIn } from '@/lib/signin'
 import { useUpdate } from '@/lib/update'
 import { setLightStyle, setLook } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
-const SECTIONS = ['AI', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About'] as const
+const SECTIONS = ['AI', 'Taste', 'Transcript', 'Summary prompt', 'Storage', 'Look', 'About'] as const
 const PROMPT_SAVE_MS = 700 // the Summary prompt saves this long after the last key
 const CREDIT = 'https://sponsor.ajay.app/'
 // Updating by hand = the install line again (when Update and restart can't): `uv tool upgrade` alone never sees new
@@ -47,6 +54,7 @@ const sectionId = (name: string) => `settings-${name.toLowerCase().replace(/ /g,
 export function Settings() {
   const [settings, setSettings] = useState<SettingsData | null>(null)
   const [on, setOn] = useState<string>(SECTIONS[0])
+  const [aiLanded, setAiLanded] = useState(0) // counts Default AI changes the server has taken
 
   useEffect(() => {
     void getSettings().then(setSettings)
@@ -61,6 +69,7 @@ export function Settings() {
     setSettings((now) => now && { ...now, ...wanted, ...(wanted.models && { ais: withModels(now.ais, wanted.models) }) })
     const saved = await changeSettings(wanted)
     if (saved) setSettings(saved)
+    if (wanted.default_ai !== undefined) setAiLanded((n) => n + 1) // only now does Taste see the new Default AI
   }, [])
 
   const jump = (name: string) => {
@@ -78,8 +87,8 @@ export function Settings() {
           Home
         </Button>
       </header>
-      <div className="mx-auto grid w-full max-w-settings grid-cols-[var(--spacing-settings-nav)_1fr] gap-settings-gap px-page-x pt-settings-y pb-settings-bottom">
-        <nav aria-label="Settings sections" className="sticky top-nav-top flex flex-col gap-px self-start text-button">
+      <div className="mx-auto grid w-full max-w-settings grid-cols-1 gap-settings-gap md:grid-cols-[var(--spacing-settings-nav)_1fr] px-page-x pt-settings-y pb-settings-bottom">
+        <nav aria-label="Settings sections" className="sticky top-nav-top hidden flex-col gap-px self-start text-button md:flex">
           {SECTIONS.map((name) => (
             <a
               key={name}
@@ -104,6 +113,9 @@ export function Settings() {
             <p className="mt-settings-note text-button text-muted-foreground">Changes save by themselves.</p>
           </div>
           <Group name="AI">{settings && <AISection settings={settings} change={change} />}</Group>
+          <Group name="Taste">
+            <TasteSection aiLanded={aiLanded} onReviewPrompt={() => jump('Summary prompt')} />
+          </Group>
           <Group name="Transcript">{settings && <TranscriptSection settings={settings} change={change} />}</Group>
           <Group name="Summary prompt">
             <PromptSection />
@@ -457,6 +469,187 @@ function PromptSection() {
           className="block h-prompt-height w-full resize-y rounded-lg bg-bg2 px-prompt-x py-prompt-y font-mono text-prompt text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
+    </>
+  )
+}
+
+const NOTES_SAVE_MS = 700 // the Taste notes save this long after the last key, like the Summary prompt
+
+/**
+ * Settings › Taste (ticket 50): the user's Taste notes, editable and saved by themselves, with the AI they go to named
+ * on the switch (Pause stops sharing; a new Default AI pauses it until they agree again), **Talk to … again**, the
+ * dated history with **Restore**, and **Erase taste data** after one confirm. Notes stay on this Mac.
+ */
+function TasteSection({ aiLanded, onReviewPrompt }: { aiLanded: number; onReviewPrompt: () => void }) {
+  const [taste, setTaste] = useState<Taste | null>(null)
+  const [notes, setNotes] = useState('')
+  const [erasing, setErasing] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const unsaved = useRef<string | null>(null)
+  const loads = useRef(0) // only the latest load shows: an older answer may name an AI that is no longer the Default
+
+  const show = useCallback((now: Taste | null) => {
+    if (!now) return
+    setTaste(now)
+    if (unsaved.current === null) setNotes(now.notes)
+  }, [])
+  const load = useCallback(async () => {
+    const mine = ++loads.current
+    const now = await getTaste()
+    if (mine === loads.current) show(now)
+  }, [show])
+  useEffect(() => {
+    void load() // again once a Default AI change has landed: the switch must name the AI that would get the notes
+  }, [load, aiLanded])
+  const save = useCallback(async () => {
+    clearTimeout(timer.current)
+    const text = unsaved.current
+    if (text === null) return
+    unsaved.current = null
+    show(await saveTaste(text))
+  }, [show])
+  useEffect(() => () => void save(), [save]) // leaving the page saves what was typed
+
+  if (!taste) return null
+  const ai = taste.ai ? aiName(taste.ai) : null
+  const switched = !taste.sharing && taste.shared_with && taste.ai && taste.shared_with !== taste.ai
+  const state = !ai
+    ? 'Set up an AI in Settings › AI first. Your notes stay here meanwhile.'
+    : taste.sharing
+      ? `${ai} gets these notes with each new Worth it? (new Videos and Rewrites).`
+      : switched
+        ? `Paused because the Default AI is now ${ai}. Turn this on to share these notes with ${ai}.`
+        : notes.trim()
+          ? `Paused. ${ai} won’t get these notes. Turn this on to share them with ${ai}.`
+          : `Write your notes or talk to ${ai}. Then turn this on to share them with ${ai}.`
+
+  return (
+    <>
+      <Row title="Personalize Worth it?" small={state}>
+        {ai && (
+          <button
+            role="switch"
+            aria-checked={taste.sharing}
+            aria-label={`Share Taste notes with ${ai}`}
+            disabled={!notes.trim()}
+            onClick={async () => {
+              await save()
+              const now = await shareTaste(!taste.sharing, taste.ai)
+              if (now) show(now)
+              else void load() // refused: the Default AI changed meanwhile, so show who it is now
+            }}
+            className={cn(
+              'relative h-switch-h w-switch-w shrink-0 rounded-pill p-switch-pad disabled:opacity-50',
+              taste.sharing ? 'bg-primary' : 'bg-line-strong',
+            )}
+          >
+            <i
+              aria-hidden
+              className={cn(
+                'block size-switch-knob rounded-pill bg-background transition-transform',
+                taste.sharing && 'translate-x-switch-on',
+              )}
+            />
+          </button>
+        )}
+      </Row>
+      <div className="border-t px-row-x py-row-y">
+        <div className="mb-meta-gap flex flex-wrap items-center justify-between gap-note-gap">
+          <label htmlFor="taste-notes" className="font-semibold">Taste notes</label>
+          {ai && (
+            <Button size="sm" variant="ghost" onClick={() => openTalk('settings')}
+              className="h-auto min-h-small-button-height whitespace-normal bg-card2 px-small-button-x text-left">
+              <MessageCircle aria-hidden className="size-icon-sm" />
+              {taste.notes.trim() ? `Talk to ${ai} again` : `Talk to ${ai}`}
+            </Button>
+          )}
+        </div>
+        <textarea
+          id="taste-notes"
+          aria-label="Taste notes"
+          value={notes}
+          placeholder="What makes a Video worth your time?"
+          onChange={(event) => {
+            setNotes(event.target.value)
+            unsaved.current = event.target.value
+            clearTimeout(timer.current)
+            timer.current = setTimeout(() => void save(), NOTES_SAVE_MS)
+          }}
+          onBlur={() => void save()}
+          className="block h-notes-height w-full resize-y rounded-lg bg-bg2 px-prompt-x py-prompt-y text-read text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        />
+        <p className="mt-meta-gap text-settings-small text-muted-foreground">
+          Saved on this Mac · Applies to new Summaries and Rewrites.
+        </p>
+        {taste.old_prompt && (
+          <p className="mt-meta-gap text-settings-small text-muted-foreground">
+            Your own Summary prompt still says most videos don’t need a full watch, which works against your notes.{' '}
+            <button onClick={onReviewPrompt} className="font-medium text-primary underline">
+              Review it
+            </button>
+          </p>
+        )}
+      </div>
+      {taste.history.length > 0 && (
+        <div className="border-t px-row-x py-row-y">
+          <b className="mb-meta-gap block font-semibold">Earlier versions</b>
+          <ul className="flex flex-col gap-meta-gap">
+            {taste.history.map((version) => (
+              <li key={version.at}>
+                <div className="flex flex-wrap items-center justify-between gap-note-gap">
+                  <small className="text-settings-small text-muted-foreground">{writtenAt(version.at)}</small>
+                  <Button size="sm" variant="ghost" aria-label={`Restore the version from ${writtenAt(version.at)}`}
+                    onClick={async () => {
+                      unsaved.current = null
+                      clearTimeout(timer.current)
+                      const now = await restoreTaste(version.at)
+                      if (now) {
+                        setTaste(now)
+                        setNotes(now.notes)
+                      }
+                    }}
+                    className="h-small-button-height bg-card2 px-small-button-x">
+                    <RotateCcw aria-hidden className="size-icon-sm" />
+                    Restore
+                  </Button>
+                </div>
+                <span className="line-clamp-2 text-settings-small">{version.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <Row
+        title="Privacy and deletion"
+        small="Notes go only to the AI named above, only when it writes Worth it?, never into Chat or the rest of the Summary. Nothing is learned from what you open or play. Erasing removes your notes and their history; existing Summaries, and what was already sent to your AI, stay."
+      >
+        {erasing ? (
+          <div className="flex gap-button-gap">
+            <Button size="sm" variant="destructive"
+              onClick={async () => {
+                unsaved.current = null
+                clearTimeout(timer.current)
+                const now = await eraseTaste()
+                setErasing(false)
+                if (now) {
+                  setTaste(now)
+                  setNotes(now.notes)
+                }
+              }}
+              className="h-small-button-height px-small-button-x">
+              Erase
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setErasing(false)} className="h-small-button-height px-small-button-x">
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setErasing(true)}
+            className="h-small-button-height bg-transparent px-small-button-x text-destructive">
+            Erase taste data…
+          </Button>
+        )}
+      </Row>
     </>
   )
 }

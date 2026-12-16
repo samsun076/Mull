@@ -1,7 +1,7 @@
 import { Play, Star } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import type { Brief, Verdict } from '@/lib/api'
-import { clock } from '@/lib/format'
+import { clock, partsLength } from '@/lib/format'
 import { openHub, openMoment } from '@/lib/route'
 import { cn } from '@/lib/utils'
 import { FloatingTip } from './FloatingTip'
@@ -19,12 +19,13 @@ const LOOK: Record<Verdict, string> = {
   full: 'bg-verdict-full text-verdict-full-foreground',
 }
 
-/** Hovering (or focusing) it shows the TL;DR: where it is while hovered, and the props that do it. */
-function useTldr(tldr?: string[]) {
+/** Hovering (or focusing) it shows the TL;DR (and, from a stamp's brief, For you, the reason, "Worth it if…" and
+ * where the first part starts): where it is while hovered, and the props that do it. */
+function useTldr(tldr?: string[], worth?: Brief) {
   const tip = useId()
   const [near, setNear] = useState<DOMRect | null>(null)
   const show = (event: { currentTarget: HTMLElement }) => {
-    if (tldr?.length) setNear(event.currentTarget.getBoundingClientRect())
+    if (tldr?.length || worth?.reason) setNear(event.currentTarget.getBoundingClientRect())
   }
   const hide = () => setNear(null)
   const props = {
@@ -34,14 +35,27 @@ function useTldr(tldr?: string[]) {
     onFocus: show,
     onBlur: hide,
   }
-  const box = near && tldr && (
+  const starts = worth?.verdict !== 'tldr' && worth?.parts ? worth.best_at : null
+  const box = near && (
     <FloatingTip id={tip} near={near}>
-      <b className="block font-semibold">TL;DR</b>
-      {tldr.map((line, i) => (
-        <span key={i} className="block">
-          {line}
+      {worth?.reason && (
+        <span className="mb-meta-gap block">
+          {worth.for_you && <b className="font-semibold">For you </b>}
+          {worth.reason}
         </span>
-      ))}
+      )}
+      {worth?.if && <span className="mb-meta-gap block">{worth.if}</span>}
+      {starts != null && <span className="mb-meta-gap block">Starts at {clock(starts)}</span>}
+      {!!tldr?.length && (
+        <>
+          <b className="block font-semibold">TL;DR</b>
+          {tldr.map((line, i) => (
+            <span key={i} className="block">
+              {line}
+            </span>
+          ))}
+        </>
+      )}
     </FloatingTip>
   )
   return { props, box }
@@ -87,7 +101,7 @@ export function VerdictStamp({
   onPage?: boolean
   className?: string
 }) {
-  const { props, box } = useTldr(worth.tldr)
+  const { props, box } = useTldr(worth.tldr, worth)
   const faint = worth.verdict === 'tldr'
   if (faint && small) return null
   const icon = small ? 'size-stamp-icon-sm' : 'size-stamp-icon'
@@ -101,10 +115,18 @@ export function VerdictStamp({
   let stamp: ReactNode
   if (worth.verdict === 'best_part') {
     const at = worth.best_at ?? null
+    const total = worth.parts && worth.total !== undefined ? partsLength(worth.total) : null // a card saved before parts: its time
+    const words = VERDICT_WORDS.best_part + (worth.for_you ? ' for you' : '')
+    const label =
+      at === null
+        ? words
+        : total
+          ? `${words}: ${worth.parts} ${worth.parts === 1 ? 'part' : 'parts'}, ${total} in all, from ${clock(at)}`
+          : `${words}, from ${clock(at)}`
     stamp = (
       <button
         type="button"
-        aria-label={at === null ? VERDICT_WORDS.best_part : `${VERDICT_WORDS.best_part}, from ${clock(at)}`}
+        aria-label={label}
         {...props}
         onClick={(event) => {
           event.stopPropagation()
@@ -120,7 +142,7 @@ export function VerdictStamp({
         )}
       >
         <Play aria-hidden className={cn(icon, 'fill-current')} />
-        {at === null ? <span className="font-sans">Best part</span> : clock(at)}
+        {at === null ? <span className="font-sans">Best part</span> : total ? <span className="font-sans">{total}</span> : clock(at)}
       </button>
     )
   } else {
@@ -138,7 +160,7 @@ export function VerdictStamp({
               : 'bg-stamp-faint text-stamp-faint-foreground backdrop-blur-stamp',
         )}
       >
-        <span className="sr-only">{VERDICT_WORDS[worth.verdict]}</span>
+        <span className="sr-only">{VERDICT_WORDS[worth.verdict] + (worth.for_you ? ' for you' : '')}</span>
         {full && <Star aria-hidden className={cn(icon, 'fill-current')} />}
         <span aria-hidden>{full ? (small ? 'Worth it' : 'Full watch') : 'TL;DR'}</span>
       </span>

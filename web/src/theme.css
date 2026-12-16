@@ -673,6 +673,18 @@
   --spacing-collage-gap: 14px;
   --spacing-setup-glow: 640px;
   --radius-cmd: 8px;
+  /* Taste: the onboarding chat (in the Setup card) and Settings › Taste */
+  --spacing-talk-gap: 16px; /* between the chat's turns */
+  --spacing-bubble-x: 14px; /* the listener's reply */
+  --spacing-bubble-y: 10px;
+  --spacing-bubble-indent: 72px; /* replies sit to the right */
+  --spacing-talk-log: 360px; /* the chat scrolls past this height */
+  --spacing-notes-height: 168px; /* the Taste notes and draft boxes */
+  --spacing-switch-w: 40px; /* Share Taste notes */
+  --spacing-switch-h: 24px;
+  --spacing-switch-knob: 18px;
+  --spacing-switch-pad: 3px;
+  --spacing-switch-on: 16px; /* how far the knob moves */
   /* Search (⌘K) */
   --spacing-search-gap: 8px;
   --spacing-kbd-x: 5px;

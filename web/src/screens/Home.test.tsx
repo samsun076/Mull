@@ -265,6 +265,36 @@ test('hovering or focusing a stamp shows the TL;DR', async () => {
   expect(screen.getByRole('tooltip')).toHaveTextContent('Every minute counts.')
 })
 
+test('a parts stamp shows their total minutes, says it all to screen readers, and opens the first pick', async () => {
+  library = [
+    card('dhh', 'Lex Fridman', {
+      worth_it: {
+        verdict: 'best_part', tldr: ['Agents at Basecamp.'], best_at: 914, parts: 3, total: 1407,
+        reason: 'You get the failed build and his setup.', if: 'Worth it in full if you’re also curious about politics.',
+        for_you: true,
+      },
+    }),
+    card('short', 'Lex Fridman', {
+      worth_it: { verdict: 'best_part', tldr: ['Short.'], best_at: 30, parts: 1, total: 45, reason: 'One bit.', if: null },
+    }),
+  ]
+  render(<App />)
+
+  const [dhh, short] = within(await screen.findByRole('region', { name: 'Lex Fridman' })).getAllByRole('article')
+  const stamp = within(dhh).getByRole('button', {
+    name: 'Watch the best part for you: 3 parts, 23 min in all, from 15:14',
+  })
+  expect(stamp).toHaveTextContent('23 min')
+  expect(within(short).getByRole('button', { name: /1 part, 45 s in all/ })).toHaveTextContent('45 s')
+  fireEvent.mouseEnter(stamp)
+  expect(screen.getByRole('tooltip')).toHaveTextContent('You get the failed build and his setup.')
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Worth it in full if you’re also curious about politics.')
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Agents at Basecamp.')
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Starts at 15:14')
+  fireEvent.click(stamp)
+  expect(location.hash).toBe('#/episode/dhh/at/914')
+})
+
 test('clicking a best-part stamp opens the Hub playing from that moment; the rest of the card opens the Hub', async () => {
   library = verdicts()
   render(<App />)

@@ -1,4 +1,4 @@
-import { Bot, Box, Check, RotateCcw, TriangleAlert } from 'lucide-react'
+import { ArrowRight, Bot, Box, Check, MessageCircle, RotateCcw, TriangleAlert } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ErrorDetails } from '@/components/ErrorDetails'
 import { Progress } from '@/components/Progress'
@@ -8,6 +8,7 @@ import {
   aiSignedIn,
   aiName,
   getSetup,
+  getTaste,
   listEpisodes,
   retryModels,
   setupSeen,
@@ -17,7 +18,7 @@ import {
 } from '@/lib/api'
 import { about, size } from '@/lib/format'
 import { onLive } from '@/lib/live'
-import { openHome, openSettings } from '@/lib/route'
+import { openHome, openSettings, openTalk } from '@/lib/route'
 import { useSignIn } from '@/lib/signin'
 import { cn } from '@/lib/utils'
 
@@ -69,6 +70,7 @@ export function Setup() {
             {setup && <ModelsRow models={setup.models} />}
             {setup && <AIRow setup={setup} checkAgain={() => void getSetup().then((now) => now && setSetup(now))} />}
           </ul>
+          <TasteInvite />
           <div className="mt-setup-go flex items-center gap-setup-go-gap">
             <Button onClick={openHome}>Go to Home</Button>
             <small className="text-settings-small text-muted-foreground">
@@ -221,5 +223,30 @@ function AIRow({ setup, checkAgain }: { setup: SetupData; checkAgain: () => void
         : `Found ${name} on this Mac. Checking sign-in…`}
       end={signedIn === false && <Button size="sm" onClick={signIn} className="h-small-button-height px-small-button-x">Sign in</Button>}
     />
+  )
+}
+
+/** Once the Default AI is signed in: an optional chat to make Worth it? personal (ticket 50). Nothing depends on it. */
+function TasteInvite() {
+  const [ai, setAi] = useState<string | null>(null)
+  useEffect(() => {
+    void getTaste().then((taste) => setAi(taste?.ai ?? null))
+  }, [])
+  const { signedIn } = useSignIn(!!ai, ai ?? 'claude')
+  if (!ai || !signedIn) return null
+  return (
+    <button
+      onClick={() => openTalk('setup')}
+      className="mt-setup-rows flex w-full items-center gap-setup-row-gap rounded-xl bg-card p-setup-row text-left shadow-hairline hover:bg-card2"
+    >
+      <span aria-hidden className="grid size-setup-mark shrink-0 place-items-center rounded-pill bg-soft text-primary">
+        <MessageCircle className="size-icon-sm" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <b className="block font-semibold">Make Worth it? personal</b>
+        <small className="block text-settings-small text-muted-foreground">Talk with {aiName(ai)} for 2 minutes.</small>
+      </span>
+      <ArrowRight aria-hidden className="size-icon-sm text-muted-foreground" />
+    </button>
   )
 }
