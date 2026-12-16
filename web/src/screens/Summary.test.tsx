@@ -175,11 +175,15 @@ test('a verdict shaped by Taste notes says For you, which opens Settings', async
 
 test('once Taste notes are shared, a verdict written without them, or with older notes, offers Rewrite with current notes', async () => {
   taste = sharing
-  for (const written_with of [null, 'rev-1']) {
+  for (const [written_with, says] of [
+    [null, 'Judged without your Taste notes.'],
+    ['rev-1', 'Your Taste notes changed since this verdict.'],
+  ] as const) {
     summary = { ...written, worth_it: { ...written.worth_it!, taste: written_with } }
     const { unmount } = render(<App />)
     const worth = await screen.findByRole('region', { name: 'Worth it?' })
     expect(await within(worth).findByRole('button', { name: 'Rewrite with current notes' })).toBeInTheDocument()
+    expect(worth).toHaveTextContent(says)
     unmount()
   }
 

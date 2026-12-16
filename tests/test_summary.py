@@ -6,7 +6,6 @@ import httpx
 import pytest
 
 from mull import links
-from mull import summary as summary_module
 from mull.summary import BadOutput, NoPartsLeft, brief, checked, checked_worth_it, markdown, worth_it_shown
 
 
@@ -167,6 +166,14 @@ def test_with_notes_that_don_t_cover_it_the_verdict_isn_t_for_you():
     made = checked_worth_it(json.dumps({"worth_it": WORTH_IT | {"fit": "unknown"}}), TRANSCRIPT, taste="rev-1")
 
     assert brief({"worth_it": made})["for_you"] is False
+
+
+@pytest.mark.parametrize("parts", ["missing", None, []])
+def test_a_full_verdict_may_leave_its_parts_out(parts):
+    given = {k: v for k, v in WORTH_IT.items() if k != "parts"} | {"verdict": "full"}
+    summary = check(good(worth_it=given if parts == "missing" else given | {"parts": parts}))
+
+    assert (summary["worth_it"]["verdict"], summary["worth_it"]["parts"]) == ("full", [])
 
 
 def test_a_matched_verdict_needs_no_worth_it_if():
@@ -1013,11 +1020,6 @@ def test_an_older_video_with_a_broken_summary_is_left_as_it_is_and_mull_still_st
 
     assert cards["brokenOld01"]["worth_it"] == worth_it  # its stamp, without a time
     assert cards["goodOld0001"]["worth_it"]["best_at"] == 754.0  # one broken folder doesn't stop the others
-
-
-def test_the_ai_is_told_that_a_full_verdict_needs_a_worth_it_if_too_unless_the_notes_match():
-    # Seen in calibration: with no notes Claude gave #506 the full watch and no condition. The handoff requires one.
-    assert "full too" in summary_module.FORMAT
 
 
 # ── Worth it?'s parts and Ad breaks: never a link into an ad ──

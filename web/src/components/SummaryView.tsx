@@ -237,7 +237,7 @@ export function WorthItPart({
         </dl>
         {stale && (
           <p className="flex flex-wrap items-center gap-note-gap border-t border-border pt-kp-y text-meta text-muted-foreground">
-            Your Taste notes changed since this verdict.
+            {worth.taste ? 'Your Taste notes changed since this verdict.' : 'Judged without your Taste notes.'}
             <Button
               size="sm"
               variant="secondary"

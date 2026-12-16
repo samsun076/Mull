@@ -7,6 +7,7 @@ Each change of the text gets a new revision id, which a verdict keeps instead of
 """
 
 import json
+import os
 import re
 import threading
 import time
@@ -63,7 +64,8 @@ def save_notes(settings_dir: Path, notes: str, share_with: str | None = None) ->
         before = saved.get("notes") if isinstance(saved.get("notes"), str) else ""
         now = time.time()
         if notes != before:
-            if before.strip() and (share_with or now - float(saved.get("changed_at") or 0) >= SESSION_SECONDS):
+            session = float(os.environ.get("MULL_TASTE_SESSION_SECONDS", SESSION_SECONDS))  # debug: quicker
+            if before.strip() and (share_with or now - float(saved.get("changed_at") or 0) >= session):
                 _remember(saved, before)
             saved |= {"notes": notes, "revision": uuid.uuid4().hex[:12], "changed_at": 0 if share_with else now}
         if share_with:

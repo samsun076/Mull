@@ -3,6 +3,7 @@ to, and only with the first Summary job (Worth it?)."""
 
 import json
 
+import httpx
 import pytest
 
 from mull import summary, taste
@@ -42,7 +43,7 @@ def test_edits_in_one_typing_session_are_one_change_and_restore_brings_an_older_
     client.put("/api/taste/notes", json={"notes": "First, then more."})  # still typing: no new history
     assert [h["text"] for h in get(client)["history"]] == []
 
-    monkeypatch.setattr(taste, "SESSION_SECONDS", 0)  # the next edit is a new typing session
+    monkeypatch.setenv("MULL_TASTE_SESSION_SECONDS", "0")  # a minute later, sped up: the next edit is a new session
     got = client.put("/api/taste/notes", json={"notes": "Second."}).json()
     assert [h["text"] for h in got["history"]] == ["First, then more."] and got["history"][0]["at"]
 
@@ -128,9 +129,8 @@ def test_switching_back_to_the_ai_the_user_agreed_to_resumes_sharing(opened):
     assert (get(client)["sharing"], get(client)["shared_with"]) == (True, "claude")
 
 
-def test_erase_deletes_the_notes_and_their_history(opened, settings_dir, monkeypatch):
+def test_erase_deletes_the_notes_and_their_history(opened, settings_dir):
     _, client = opened
-    monkeypatch.setattr(taste, "SESSION_SECONDS", 0)
     client.put("/api/taste/notes", json={"notes": "Old.", "share": True, "ai": "claude"})
     client.put("/api/taste/notes", json={"notes": NOTES})
 
@@ -212,6 +212,34 @@ def test_paused_notes_or_notes_agreed_for_another_ai_are_not_sent(opened, claude
     [_, first, _] = asked(claude)
     assert NOTES not in first and summary.TASTE_NOTES not in first
     assert (written(client)["worth_it"]["taste"], written(client)["worth_it"]["for_you"]) == (None, False)
+
+
+@pytest.mark.parametrize("meanwhile", ["switch to Codex", "Pause", "Erase"])
+def test_notes_stopped_while_the_worth_it_job_runs_never_reach_its_retry_or_another_ai(
+        start_server, claude, codex, monkeypatch, meanwhile):
+    monkeypatch.setenv("MULL_SUMMARY_SECONDS", "2")  # 10 min, sped up
+    claude.set(answers=[NAMES, {"hold": True}, json.dumps({"worth_it": EARLY}), REST])
+    codex.set(answer=REST)
+    app, base = start_server()
+    with httpx.Client(base_url=base) as client:
+        client.get(f"/open?code={app.state.codes.new()}")
+        client.put("/api/taste/notes", json={"notes": NOTES, "share": True, "ai": "claude"})
+        add(client, ID)
+        wait_for(lambda: any(NOTES in text for text in asked(claude)))  # the first try has them, and hangs
+        if meanwhile == "switch to Codex":
+            client.patch("/api/settings", json={"default_ai": "codex"})
+            assert get(client)["sharing"] is False  # Settings: paused because the Default AI is now Codex
+        elif meanwhile == "Pause":
+            client.patch("/api/taste", json={"share": False})
+        else:
+            client.delete("/api/taste")
+        wait_for(lambda: status(client, ID)["status"] in ("ready", "failed"), seconds=15)
+
+        assert NOTES not in json.dumps(codex.log())
+        assert status(client, ID)["status"] == "ready"
+        [_, first, retry, *_] = asked(claude)  # the retry stays with the AI the job started with
+        assert NOTES in first and NOTES not in retry and summary.TASTE_NOTES not in retry
+        assert (written(client)["worth_it"]["taste"], written(client)["worth_it"]["for_you"]) == (None, False)
 
 
 # ── the onboarding chat: up to 4 questions, then a draft the user edits before anything is saved ──

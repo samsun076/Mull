@@ -37,7 +37,7 @@ They ship in the product but are only for tests and trying things by hand. Users
 - Where things live: `MULL_SETTINGS_DIR`, `MULL_PORT`, `MULL_BROWSER_ARGS` (extra args for the window's browser), `MULL_HELPER_URL` (fetch the speaker-label helper from elsewhere), `MULL_SOURCE` (install.sh installs from this folder).
 - Mull's own update: `MULL_UPDATE_URL` (where to ask for main's latest commit; it answers the commit as plain text).
 - Make things fail: `MULL_FAIL_UPDATE=1` (Update and restart's upgrade), `MULL_FAIL_SPEECH=1` (main speech engine, so the fallback runs), `MULL_FAIL_NEMOTRON=1` (main speaker-label model), `MULL_FAIL_SUMMARY`, `MULL_FAIL_MODELS=1` (every model download), `MULL_FREE_GB_FILE=<file holding GB free>` (pretend the Mac is nearly full).
-- Make things quicker: `MULL_FRESH_AT_PERCENT`, `MULL_CHAT_IDLE_SECONDS`, `MULL_CODEX_LINGER_SECONDS`, `MULL_SUMMARY_SECONDS`, `MULL_DISK_CHECK_SECONDS`, `MULL_MODEL_RETRY_SECONDS`.
+- Make things quicker: `MULL_FRESH_AT_PERCENT`, `MULL_CHAT_IDLE_SECONDS`, `MULL_CODEX_LINGER_SECONDS`, `MULL_SUMMARY_SECONDS`, `MULL_DISK_CHECK_SECONDS`, `MULL_MODEL_RETRY_SECONDS`, `MULL_TASTE_SESSION_SECONDS` (Taste notes' typing session; 0: every edit is a new change).
 
 ## Rules
 - Small behaviour tests through public interfaces. Fakes only at the outer edges (YouTube, model engines, AI CLIs, network). pytest + vitest only.

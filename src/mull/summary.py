@@ -334,9 +334,9 @@ def rules(transcript: dict) -> dict:
 def _worth_it(given, lines: list[dict], taste: str | None = None) -> dict:
     """Worth it?: the TL;DR (cut to 3 lines, each at most MOST_TLDR_CHARS long and pointing at the Transcript line it
     comes from), who it's for, one of the three verdicts with its reason, its parts (whole Transcript lines, in order,
-    not overlapping: 1–3 for "best_part", 0–3 for "full", none for "tldr"), "Worth it if…" and how the Taste notes
-    fit (no notes: "unknown"; "mixed" and "unknown" need a "Worth it if…", unless it is the full watch). Anything else
-    is bad output."""
+    not overlapping: 1–3 for "best_part"; 0–3 for "full", where "parts" may also be missing or null; none for "tldr"),
+    "Worth it if…" and how the Taste notes fit (no notes: "unknown"; "mixed" and "unknown" need a "Worth it if…" on
+    every verdict, full too). Anything else is bad output."""
     if not isinstance(given, dict):
         raise BadOutput('"worth_it" isn\'t an entry.')
     tldr = given.get("tldr")
@@ -350,7 +350,8 @@ def _worth_it(given, lines: list[dict], taste: str | None = None) -> dict:
     verdict = given.get("verdict")
     if verdict not in VERDICTS:
         raise BadOutput(f"The verdict {verdict!r} isn't one of {', '.join(VERDICTS)}.")
-    parts = [] if verdict == "tldr" else _parts(given.get("parts"), lines)
+    optional = verdict == "full" and given.get("parts") is None  # parts are optional for the full watch
+    parts = [] if verdict == "tldr" or optional else _parts(given.get("parts"), lines)
     if verdict == "best_part" and not parts:
         raise BadOutput("The verdict is to watch the best part, but there is none.")
     fit = given.get("fit") if taste else "unknown"  # no notes: they can't have shaped it
