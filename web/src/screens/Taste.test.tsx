@@ -1,19 +1,21 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from '../App'
-import type { Taste, TalkTurn } from '../lib/api'
+import type { Recheck, Taste, TalkTurn } from '../lib/api'
+import { FakeSource } from '../test-fakes'
 
 /** Stands in for the server (the network edge): Taste, the onboarding chat's AI, Setup and Settings. `talks` is
  * every turn sent to the chat; `replies` what the AI answers next, in order. */
 const FIRST = 'What’s the last conversation you didn’t want to end?'
 let taste: Taste
 let sent: { method: string; url: string; body?: unknown }[]
-let talks: { turns: TalkTurn[]; review: boolean }[]
+let talks: { turns: TalkTurn[]; review: boolean; ai?: string | null }[]
 let replies: ({ question: string } | { notes: string } | { status: number; detail: string })[]
 let setupShow: boolean
 let signedIn: boolean
 let defaultAi: string | null // null: the settings endpoint isn't there
 let settingsGate: Promise<void> | null // a Default AI change lands on the server only once this resolves
+let recheck: Recheck // Re-check all stamps: the run, and how many Videos a new one would re-check
 
 const settingsWith = (ai: string) => ({
   default_ai: ai,
@@ -35,6 +37,7 @@ beforeEach(() => {
   signedIn = true
   defaultAi = null
   settingsGate = null
+  recheck = { stale: 42, state: 'idle', ai: null, total: 0, done: 0, checked: 0, failed: [], why: null }
   location.hash = ''
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
@@ -45,6 +48,7 @@ beforeEach(() => {
     if (url === '/api/taste/talk') {
       talks.push(body)
       if (!body.turns.length) return reply(200, { question: FIRST })
+      if (body.ai !== taste.ai) return reply(409, { detail: `The Default AI is now ${taste.ai}. Your reply wasn't sent.` })
       const next = replies.shift() ?? { notes: '' }
       return 'status' in next ? reply(next.status, { detail: next.detail }) : reply(200, next)
     }
@@ -69,6 +73,13 @@ beforeEach(() => {
       taste = { ...taste, notes: found.text, history: [{ at: 'now', text: taste.notes }] }
       return reply(200, taste)
     }
+    if (url === '/api/taste/recheck' && method === 'POST') {
+      if (body.ai !== taste.ai) return reply(409, { detail: 'The Default AI is now someone else. Nothing was sent.' })
+      recheck = { ...recheck, state: 'running', ai: body.ai, total: body.retry ? recheck.failed.length : recheck.stale, done: 0, checked: 0, failed: [] }
+      return reply(200, recheck)
+    }
+    if (url === '/api/taste/recheck/stop') return reply(200, (recheck = { ...recheck, state: 'stopping' }))
+    if (url === '/api/taste/recheck') return reply(200, recheck)
     if (url === '/api/taste') return reply(200, taste)
     if (url === '/api/setup')
       return reply(200, {
@@ -309,4 +320,104 @@ test('the chat: when the AI fails, the user can write the notes themselves inste
   fireEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Write them myself' }))
 
   expect(await screen.findByRole('textbox', { name: 'Draft taste notes' })).toHaveValue('')
+})
+
+test('the chat: each turn names the AI on screen; after a switch elsewhere nothing is sent and the chat names the new AI', async () => {
+  location.hash = '#/talk'
+  render(<App />)
+  await screen.findByText(FIRST)
+  await screen.findByText(/Claude sees your replies/)
+  taste = { ...taste, ai: 'codex' } // switched in another window
+  replies = [{ question: 'Q2?' }]
+
+  await answer('My answer.')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('The Default AI is now Codex')
+  expect(talks.at(-1)!.ai).toBe('claude')
+  expect(replies).toHaveLength(1) // refused: no AI answered
+  expect(await screen.findByText(/Codex sees your replies/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('Q2?')).toBeInTheDocument()
+  expect(talks.at(-1)).toMatchObject({ ai: 'codex', turns: [{ question: FIRST, answer: 'My answer.' }] })
+})
+
+const shared: Taste = { ...empty, notes: 'Notes.', revision: 'r1', shared_with: 'claude', sharing: true }
+const live = (now: Partial<Recheck>) => act(async () => FakeSource.emit('recheck', (recheck = { ...recheck, ...now })))
+
+test('Settings › Taste: Re-check all stamps shows only with notes shared with the Default AI', async () => {
+  taste = { ...empty, notes: 'Notes.', revision: 'r1' } // not shared
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+  await within(section).findByRole('switch', { name: 'Share Taste notes with Claude' })
+  expect(within(section).queryByRole('button', { name: 'Re-check all stamps with my taste' })).not.toBeInTheDocument()
+
+  fireEvent.click(within(section).getByRole('switch', { name: 'Share Taste notes with Claude' }))
+
+  expect(await within(tasteSection()).findByRole('button', { name: 'Re-check all stamps with my taste' })).toBeInTheDocument()
+})
+
+test('Settings › Taste: Re-check asks once in the page, naming the AI and how many Videos, then starts', async () => {
+  taste = shared
+  const dialog = vi.fn()
+  vi.stubGlobal('confirm', dialog)
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+
+  fireEvent.click(await within(section).findByRole('button', { name: 'Re-check all stamps with my taste' }))
+
+  expect(await within(section).findByText(
+    'Re-check 42 Videos with Claude? This redoes only Worth it?, about a minute each, and uses some of your Claude usage.',
+  )).toBeInTheDocument()
+  expect(sent.some((s) => s.url === '/api/taste/recheck')).toBe(false)
+  fireEvent.click(within(section).getByRole('button', { name: 'Re-check' }))
+  await waitFor(() => expect(sent).toContainEqual({ method: 'POST', url: '/api/taste/recheck', body: { ai: 'claude', retry: false } }))
+  expect(await within(section).findByText('Re-checking 1 of 42…')).toBeInTheDocument()
+  expect(dialog).not.toHaveBeenCalled()
+})
+
+test('Settings › Taste: Re-check with every stamp up to date says so instead of asking', async () => {
+  taste = shared
+  recheck = { ...recheck, stale: 0 }
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+
+  fireEvent.click(await within(section).findByRole('button', { name: 'Re-check all stamps with my taste' }))
+
+  expect(await within(section).findByText(/Every stamp already uses your current notes/)).toBeInTheDocument()
+  expect(within(section).queryByRole('button', { name: 'Re-check' })).not.toBeInTheDocument()
+})
+
+test('Settings › Taste: a run shows its progress live with Stop, then counts what couldn’t be re-checked, for Retry', async () => {
+  taste = shared
+  recheck = { ...recheck, state: 'running', ai: 'claude', total: 42, done: 2, checked: 2 }
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+  expect(await within(section).findByText('Re-checking 3 of 42…')).toBeInTheDocument()
+
+  await live({ done: 3, checked: 3 })
+  expect(within(section).getByText('Re-checking 4 of 42…')).toBeInTheDocument()
+  fireEvent.click(within(section).getByRole('button', { name: 'Stop' }))
+  await waitFor(() => expect(sent).toContainEqual({ method: 'POST', url: '/api/taste/recheck/stop' }))
+  expect(await within(section).findByText(/Stopping after this Video/)).toBeInTheDocument()
+
+  await live({ state: 'stopped', done: 4, checked: 2, failed: ['a', 'b'], stale: 40 })
+  expect(within(section).getByText(/Stopped\. Re-checked 2 of 42\./)).toBeInTheDocument()
+  expect(within(section).getByText(/2 couldn’t be re-checked\./)).toBeInTheDocument()
+  fireEvent.click(within(section).getByRole('button', { name: 'Retry them' }))
+  await waitFor(() => expect(sent).toContainEqual({ method: 'POST', url: '/api/taste/recheck', body: { ai: 'claude', retry: true } }))
+})
+
+test('Settings › Taste: a run stopped by a Default AI switch says why', async () => {
+  taste = { ...shared, ai: 'codex', sharing: false }
+  recheck = { ...recheck, state: 'stopped', ai: 'claude', total: 42, done: 3, checked: 3, why: 'switched' }
+  location.hash = '#/settings'
+  render(<App />)
+  const section = await screen.findByRole('region', { name: 'Taste' })
+
+  expect(await within(section).findByText(/Stopped because the Default AI is now Codex\. Re-checked 3 of 42\./)).toBeInTheDocument()
+  expect(within(section).queryByRole('button', { name: 'Re-check all stamps with my taste' })).not.toBeInTheDocument()
 })

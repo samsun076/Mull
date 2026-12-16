@@ -27,19 +27,37 @@ export function Talk({ from }: { from: 'setup' | 'settings' }) {
   const name = ai ? aiName(ai) : 'the AI'
   const done = () => (from === 'settings' ? openSettings() : openHome())
 
+  const named = useRef<string | null>(null) // the AI named on screen now: each turn goes only to it
+  const loaded = useRef<Promise<unknown> | null>(null)
+  const nameAi = (id: string | null) => {
+    named.current = id
+    setAi(id)
+  }
+
   const ask = async (sofar: TalkTurn[], review: boolean) => {
     setBusy(true)
     setError(null)
-    const got = await talk(sofar, review)
+    await loaded.current // the AI's name is on screen before anything goes to it
+    const sentTo = named.current
+    const got = await talk(sofar, review, sentTo)
+    if ('error' in got) {
+      const now = await getTaste() // refused if the Default AI changed meanwhile: name the new one
+      setBusy(false)
+      const switched = now?.ai && now.ai !== sentTo
+      if (switched) nameAi(now.ai)
+      const message = switched
+        ? `The Default AI is now ${aiName(now.ai!)}. Your reply wasn’t sent. Retry sends it to ${aiName(now.ai!)}.`
+        : got.error
+      return setError({ message, retry: () => void ask(sofar, review) })
+    }
     setBusy(false)
-    if ('error' in got) return setError({ message: got.error, retry: () => void ask(sofar, review) })
     if ('notes' in got) return setDraft(got.notes)
     setQuestion(got.question)
   }
 
   useEffect(() => {
-    void getTaste().then((taste) => {
-      setAi(taste?.ai ?? null)
+    loaded.current = getTaste().then((taste) => {
+      nameAi(taste?.ai ?? null)
       setCurrent(taste?.notes || null)
     })
     void ask([], false)
@@ -174,7 +192,7 @@ export function Talk({ from }: { from: 'setup' | 'settings' }) {
                     const now = await getTaste() // refused if the Default AI changed meanwhile: name the new one
                     setSaving(false)
                     if (now?.ai && now.ai !== ai) {
-                      setAi(now.ai)
+                      nameAi(now.ai)
                       setError({ message: `The Default AI is now ${aiName(now.ai)}. Nothing was saved. Use these notes shares them with ${aiName(now.ai)}.`, retry: () => {} })
                     } else setError({ message: 'Mull couldn’t save the notes. Try again.', retry: () => {} })
                   }}

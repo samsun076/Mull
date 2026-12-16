@@ -21,6 +21,7 @@ from mull import claude as claude_cli
 from mull import codex as codex_cli
 from mull import settings
 from mull import names, speakers, summary, taste
+from mull.recheck import CantRecheck, Recheck
 from mull import speech as speech_slot
 from mull import sponsorblock as sponsorblock_api
 from mull.chats import AI_NAMES, FRESH_AT, IDLE_SECONDS, Chats, Locked, NotAnswer, NotFound
@@ -189,6 +190,11 @@ class TasteRestore(BaseModel):
     at: str
 
 
+class RecheckStart(BaseModel):
+    ai: str | None = None  # the AI named in the confirm, which must still be the Default AI
+    retry: bool = False  # only the Videos that couldn't be re-checked last time
+
+
 class TalkTurn(BaseModel):
     question: str
     answer: str | None = None  # None: skipped
@@ -197,6 +203,7 @@ class TalkTurn(BaseModel):
 class Talk(BaseModel):
     turns: list[TalkTurn] = []
     review: bool = False  # Review notes: write the draft now
+    ai: str | None = None  # the AI named on screen, which must still be the Default AI
 
 
 class NewEpisode(BaseModel):
@@ -263,6 +270,7 @@ def create_app(
 
     def episode_saved(episode: dict) -> None:
         """The banner changes when an Episode starts or stops waiting for an AI."""
+        recheck.wake()  # the line's work changed: a waiting Re-check may go on
         now = ai_wait(episode)
         if ai_waits.get(episode["id"]) != now:
             ai_waits[episode["id"]] = now
@@ -336,6 +344,11 @@ def create_app(
     line = Line(library, steps, events, mac, models_ready=lambda: models.ready(), room=disk.room,
                 room_seconds=float(os.environ.get("MULL_DISK_CHECK_SECONDS", 60)), saved=episode_saved)
 
+    write_summary = next((step for step in steps if isinstance(step, WriteSummary)), None) or \
+        WriteSummary(ai, settings_dir, sponsorblock or sponsorblock_api.segments)
+    recheck = Recheck(library, write_summary, settings_dir, events, busy=lambda: processing(), note=line.note,
+                      ai_id=ai.id, keep_awake=mac.keep_awake)
+
     def fetch_model(part: str, progress: Callable[[float], None]) -> None:
         """Download one model part (see models.PARTS, and "best"), resuming."""
         if os.environ.get("MULL_FAIL_MODELS") == "1":  # debug only: every model download fails
@@ -366,6 +379,8 @@ def create_app(
             return "A Chat is answering."
         if processing():
             return "A Video is being processed."
+        if recheck.running():
+            return "Stamps are being re-checked."
         return None
 
     self_update = SelfUpdate(release or GitHubRelease(), events, working_on=working_on, restart=restart)
@@ -384,6 +399,7 @@ def create_app(
         self_update.stop()
         models.stop()
         line.stop()
+        recheck.close()
         chats.close()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -416,7 +432,7 @@ def create_app(
 
     def busy() -> bool:
         """Something is working: an Episode being processed, or the models downloading."""
-        return models.state()["state"] == "downloading" or processing()
+        return models.state()["state"] == "downloading" or processing() or recheck.running()
 
     def processing() -> bool:
         """An Episode in line, working or waiting (also for a usage limit to lift: it carries on by itself then; not
@@ -661,6 +677,7 @@ def create_app(
                     raise HTTPException(422, "No such model")
             changes["models"] = (settings.read(settings_dir).get("models") or {}) | changes["models"]
         settings.save(settings_dir, **changes)
+        recheck.check()  # a new Default AI stops a Re-check run at once
         if changes.get("transcript_quality") == "best":
             best.download()  # 4.3 GB: fetched now, so the next Episode doesn't wait for it
         return settings_view()
@@ -722,6 +739,7 @@ def create_app(
         return summary.save_prompt(settings_dir, "")
 
     def taste_view() -> dict:
+        recheck.check()  # a Pause, an Erase or a new Default AI stops a Re-check run at once
         return taste.view(settings_dir, ais()[1]) | {"old_prompt": taste.old_prompt(summary.prompt(settings_dir))}
 
     @app.get("/api/taste")
@@ -762,6 +780,23 @@ def create_app(
         taste.erase(settings_dir)
         return taste_view()
 
+    @app.get("/api/taste/recheck")
+    def get_recheck() -> dict:
+        return recheck.view()
+
+    @app.post("/api/taste/recheck")
+    def start_recheck(given: RecheckStart) -> dict:
+        """Re-check all stamps with my taste: Worth it? again for every Video whose verdict wasn't made with the
+        current notes, with the AI named in the confirm (409 unless it is still the Default AI, sharing the notes)."""
+        try:
+            return recheck.start(given.ai, given.retry)
+        except CantRecheck as refused:
+            raise HTTPException(409, str(refused))
+
+    @app.post("/api/taste/recheck/stop")
+    def stop_recheck() -> dict:
+        return recheck.stop()
+
     @app.post("/api/taste/talk")
     def taste_talk(given: Talk) -> dict:
         """One turn of the onboarding chat with the Default AI: the next question, or the draft notes. Only this
@@ -776,6 +811,8 @@ def create_app(
         if not id:
             raise HTTPException(409, "No AI is set up.")
         name = AI_NAMES.get(id, id)
+        if given.ai != id:  # the screen is behind a switch: the reply must not go to an AI the user didn't see
+            raise HTTPException(409, f"The Default AI is now {name}. Your reply wasn't sent.")
         cwd = room / "taste"  # an empty folder: nothing of the library is near
         cwd.mkdir(parents=True, exist_ok=True)
         try:

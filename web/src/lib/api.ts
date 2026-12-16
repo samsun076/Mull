@@ -626,16 +626,48 @@ export const shareTaste = (share: boolean, ai?: string | null) =>
 export const restoreTaste = (at: string) => tasteCall('/api/taste/restore', 'POST', { at })
 export const eraseTaste = () => tasteCall('/api/taste', 'DELETE')
 
+/** Re-check all stamps with my taste (ticket 52): the run (`idle` before the first), and how many Videos a new run
+ * would re-check now (`stale`). `done` counts Videos finished, `checked` those re-judged, `failed` the ids that
+ * couldn't be (for Retry). `why` a run stopped by itself: the notes were paused or erased, the Default AI switched,
+ * or the AI was signed out, at its limit or gone. */
+export type Recheck = {
+  stale: number
+  state: 'idle' | 'running' | 'stopping' | 'done' | 'stopped'
+  ai: string | null
+  total: number
+  done: number
+  checked: number
+  failed: string[]
+  why: null | 'paused' | 'erased' | 'switched' | 'signed_out' | 'usage_limit' | 'no_ai'
+}
+
+async function recheckCall(url: string, method: string, body?: unknown): Promise<Recheck | { error: string }> {
+  const response = await fetch(url, { method, ...(body === undefined ? {} : json(body)) }).catch(() => null)
+  if (!response) return { error: 'Mull didn’t answer.' }
+  const got = await response.json().catch(() => ({}))
+  if (!response.ok) return { error: typeof got.detail === 'string' ? got.detail : 'That didn’t work.' }
+  return got
+}
+
+export const getRecheck = () => recheckCall('/api/taste/recheck', 'GET')
+/** Start a run with `ai`, the AI named in the confirm (refused if it isn't the Default AI sharing the notes any more).
+ * `retry`: only the Videos that couldn't be re-checked last time. */
+export const startRecheck = (ai: string | null, retry = false) => recheckCall('/api/taste/recheck', 'POST', { ai, retry })
+/** Stop: the current Video finishes, the rest are left. */
+export const stopRecheck = () => recheckCall('/api/taste/recheck/stop', 'POST')
+
 /** One turn of the onboarding chat: a question and the answer (null: skipped). */
 export type TalkTurn = { question: string; answer: string | null }
 
 /** The next turn of the onboarding chat with the Default AI: its next question, or the draft notes (`review`: write
- * them now). `error`: it didn't work, in words to show (the conversation is kept, for Retry). */
+ * them now). `ai`: the AI named on screen; refused (an error) if it isn't the Default AI any more. `error`: it didn't
+ * work, in words to show (the conversation is kept, for Retry). */
 export async function talk(
   turns: TalkTurn[],
   review = false,
+  ai: string | null = null,
 ): Promise<{ question: string } | { notes: string } | { error: string }> {
-  const response = await fetch('/api/taste/talk', { method: 'POST', ...json({ turns, review }) }).catch(() => null)
+  const response = await fetch('/api/taste/talk', { method: 'POST', ...json({ turns, review, ai }) }).catch(() => null)
   if (!response) return { error: 'Mull didn’t answer.' }
   const got = await response.json().catch(() => ({}))
   return response.ok ? got : { error: typeof got.detail === 'string' ? got.detail : 'That didn’t work.' }
